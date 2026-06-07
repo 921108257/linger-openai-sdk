@@ -207,3 +207,39 @@ impl SkillVersionPage {
         self.request_id.as_ref()
     }
 }
+
+/// EN: Deletion result returned by `DELETE /v1/skills/{skill_id}/versions/{version}`.
+/// 中文：`DELETE /v1/skills/{skill_id}/versions/{version}` 返回的删除结果。
+#[derive(Clone, Debug, Deserialize, PartialEq, Eq)]
+#[non_exhaustive]
+pub struct SkillVersionDeletion {
+    /// EN: API object type, normally `skill.version.deleted`.
+    /// 中文：API 对象类型，通常为 `skill.version.deleted`。
+    pub object: String,
+    /// EN: Whether the skill version was deleted.
+    /// 中文：skill version 是否已删除。
+    pub deleted: bool,
+    /// EN: Deleted skill version id.
+    /// 中文：已删除的 skill version ID。
+    pub id: String,
+    /// EN: Deleted skill version number.
+    /// 中文：已删除的 skill version 版本号。
+    pub version: String,
+    /// EN: OpenAI request id from response headers.
+    /// 中文：响应头中的 OpenAI 请求 ID。
+    #[serde(skip)]
+    request_id: Option<RequestId>,
+}
+
+impl SkillVersionDeletion {
+    pub(crate) fn with_request_id(mut self, request_id: Option<RequestId>) -> Self {
+        self.request_id = request_id;
+        self
+    }
+
+    /// EN: Returns the OpenAI request id, when present.
+    /// 中文：返回 OpenAI 请求 ID，如存在。
+    pub fn request_id(&self) -> Option<&RequestId> {
+        self.request_id.as_ref()
+    }
+}

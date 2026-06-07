@@ -50,7 +50,9 @@ use crate::responses::{
     ResponseStream,
 };
 use crate::retry::RetryDecision;
-use crate::skills::{Skill, SkillDeletion, SkillPage, SkillVersion, SkillVersionPage};
+use crate::skills::{
+    Skill, SkillDeletion, SkillPage, SkillVersion, SkillVersionDeletion, SkillVersionPage,
+};
 use crate::threads::{
     CreateThreadAndRunRequest, CreateThreadMessageRequest, CreateThreadRequest,
     CreateThreadRunRequest, ModifyThreadMessageRequest, ModifyThreadRequest,
@@ -3536,6 +3538,28 @@ impl SkillVersionsResource {
         let (headers, body) = client.send_retryable_get(&path).await?;
         let request_id = request_id_from_headers(&headers);
         let response = serde_json::from_slice::<SkillVersion>(&body)?.with_request_id(request_id);
+        Ok(response)
+    }
+
+    /// EN: Deletes a skill version with `DELETE /v1/skills/{skill_id}/versions/{version}`.
+    /// 中文：使用 `DELETE /v1/skills/{skill_id}/versions/{version}` 删除 skill version。
+    pub async fn delete(&self, version: &str) -> Result<SkillVersionDeletion, LingerError> {
+        let skill_id = validate_skill_id(&self.skill_id)?;
+        let version = validate_skill_version(version)?;
+        let client = Client {
+            config: self.config.clone(),
+            transport: self.transport.clone(),
+        };
+        let path = format!("/v1/skills/{skill_id}/versions/{version}");
+        let request = client.build_empty_request(HttpMethod::Delete, &path);
+        let response = self.transport.send(request).await?;
+        let (status, headers, body) = response.into_bytes().await?;
+        if !(200..300).contains(&status) {
+            return Err(parse_api_error(status, headers, &body));
+        }
+        let request_id = request_id_from_headers(&headers);
+        let response =
+            serde_json::from_slice::<SkillVersionDeletion>(&body)?.with_request_id(request_id);
         Ok(response)
     }
 }
