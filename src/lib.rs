@@ -171,5 +171,7 @@ pub use crate::vector_stores::{
     VectorStoreFileDeletion, VectorStoreFilePage, VectorStorePage, VectorStoreSearchPage,
     VectorStoreSearchResult,
 };
-pub use crate::videos::{Video, VideoContent, VideoContentVariant, VideoDeletion, VideoError};
+pub use crate::videos::{
+    Video, VideoContent, VideoContentVariant, VideoDeletion, VideoError, VideoPage,
+};
 pub use crate::webhooks::WebhookVerifier;

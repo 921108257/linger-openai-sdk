@@ -65,6 +65,46 @@ impl Video {
     }
 }
 
+/// EN: Page of videos returned by `GET /v1/videos`.
+/// 中文：`GET /v1/videos` 返回的视频分页。
+#[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
+#[non_exhaustive]
+pub struct VideoPage {
+    /// EN: API list object type.
+    /// 中文：API 列表对象类型。
+    pub object: String,
+    /// EN: Videos on this page.
+    /// 中文：本页视频。
+    #[serde(default)]
+    pub data: Vec<Video>,
+    /// EN: First video id on this page.
+    /// 中文：本页第一个视频 ID。
+    pub first_id: Option<String>,
+    /// EN: Last video id on this page.
+    /// 中文：本页最后一个视频 ID。
+    pub last_id: Option<String>,
+    /// EN: Whether more videos are available.
+    /// 中文：是否还有更多视频。
+    pub has_more: bool,
+    /// EN: OpenAI request id from response headers.
+    /// 中文：响应头中的 OpenAI 请求 ID。
+    #[serde(skip)]
+    request_id: Option<RequestId>,
+}
+
+impl VideoPage {
+    pub(crate) fn with_request_id(mut self, request_id: Option<RequestId>) -> Self {
+        self.request_id = request_id;
+        self
+    }
+
+    /// EN: Returns the OpenAI request id, when present.
+    /// 中文：返回 OpenAI 请求 ID，如存在。
+    pub fn request_id(&self) -> Option<&RequestId> {
+        self.request_id.as_ref()
+    }
+}
+
 /// EN: Error payload embedded in failed video jobs.
 /// 中文：失败视频任务中嵌入的错误载荷。
 #[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]

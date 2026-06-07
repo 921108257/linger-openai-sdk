@@ -71,7 +71,7 @@ use crate::vector_stores::{
     VectorStoreFileContentPage, VectorStoreFileDeletion, VectorStoreFilePage, VectorStorePage,
     VectorStoreSearchPage,
 };
-use crate::videos::{Video, VideoContent, VideoContentVariant, VideoDeletion};
+use crate::videos::{Video, VideoContent, VideoContentVariant, VideoDeletion, VideoPage};
 use bytes::Bytes;
 
 /// EN: OpenAI SDK client.
@@ -3451,6 +3451,19 @@ pub struct VideosResource {
 }
 
 impl VideosResource {
+    /// EN: Lists videos with `GET /v1/videos`.
+    /// 中文：使用 `GET /v1/videos` 列出 videos。
+    pub async fn list(&self) -> Result<VideoPage, LingerError> {
+        let client = Client {
+            config: self.config.clone(),
+            transport: self.transport.clone(),
+        };
+        let (headers, body) = client.send_retryable_get("/v1/videos").await?;
+        let request_id = request_id_from_headers(&headers);
+        let response = serde_json::from_slice::<VideoPage>(&body)?.with_request_id(request_id);
+        Ok(response)
+    }
+
     /// EN: Retrieves a video with `GET /v1/videos/{video_id}`.
     /// 中文：使用 `GET /v1/videos/{video_id}` 获取 video。
     pub async fn retrieve(&self, video_id: &str) -> Result<Video, LingerError> {
