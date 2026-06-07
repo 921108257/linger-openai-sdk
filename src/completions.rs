@@ -274,6 +274,14 @@ impl CreateCompletionRequestBuilder {
                 "presence_penalty must be between -2.0 and 2.0",
             ));
         }
+        if self
+            .temperature
+            .is_some_and(|temperature| !(0.0..=2.0).contains(&temperature))
+        {
+            return Err(LingerError::invalid_config(
+                "temperature must be between 0.0 and 2.0",
+            ));
+        }
         validate_extra_fields(&self.extra)?;
         Ok(CreateCompletionRequest {
             model,
