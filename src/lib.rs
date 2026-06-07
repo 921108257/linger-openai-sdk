@@ -1,0 +1,148 @@
+//! EN: Rust-native SDK for OpenAI APIs.
+//! 中文：面向 OpenAI API 的 Rust 原生 SDK。
+
+pub mod assistants;
+pub mod audio;
+pub mod batches;
+pub mod chat;
+pub mod containers;
+pub mod conversations;
+pub mod embeddings;
+pub mod error;
+pub mod evals;
+pub mod files;
+pub mod fine_tuning;
+pub mod images;
+pub mod models;
+pub mod moderations;
+pub mod realtime;
+pub mod responses;
+pub mod retry;
+pub mod stream;
+pub mod threads;
+pub mod transport;
+pub mod uploads;
+pub mod vector_stores;
+pub mod webhooks;
+
+mod client;
+mod config;
+
+pub use crate::assistants::{
+    Assistant, AssistantDeletion, AssistantPage, CreateAssistantRequest,
+    CreateAssistantRequestBuilder,
+};
+pub use crate::audio::{
+    AudioSpeechResponse, AudioTranscription, AudioTranslation, AudioUpload, CreateSpeechRequest,
+    CreateSpeechRequestBuilder, CreateTranscriptionRequest, CreateTranscriptionRequestBuilder,
+    CreateTranslationRequest, CreateTranslationRequestBuilder,
+};
+pub use crate::batches::{
+    Batch, BatchListPage, BatchRequestCounts, CreateBatchRequest, CreateBatchRequestBuilder,
+};
+pub use crate::chat::{
+    ChatCompletion, ChatCompletionChoice, ChatCompletionDeletion, ChatCompletionMessage,
+    ChatCompletionMessagePage, ChatCompletionPage, ChatCompletionStoredMessage,
+    ChatCompletionUsage, ChatMessage, CreateChatCompletionRequest,
+    CreateChatCompletionRequestBuilder, ModifyChatCompletionRequest,
+    ModifyChatCompletionRequestBuilder,
+};
+pub use crate::client::{
+    AssistantsResource, AudioResource, AudioSpeechResource, BatchesResource,
+    ChatCompletionMessagesResource, ChatCompletionsResource, ChatResource, Client,
+    ContainerFilesResource, ContainersResource, ConversationItemsResource, ConversationsResource,
+    EmbeddingsResource, EvalRunOutputItemsResource, EvalRunsResource, EvalsResource, FilesResource,
+    FineTuningJobsResource, FineTuningResource, ImagesResource, ModelsResource,
+    ModerationsResource, RealtimeClientSecretsResource, RealtimeResource, ResponsesResource,
+    RunStepsResource, ThreadMessagesResource, ThreadRunsResource, ThreadsResource,
+    UploadPartsResource, UploadsResource, VectorStoreFileBatchesResource, VectorStoreFilesResource,
+    VectorStoresResource,
+};
+pub use crate::config::{ClientConfig, ClientConfigBuilder};
+pub use crate::containers::{
+    Container, ContainerDeletion, ContainerFile, ContainerFileContent, ContainerFileDeletion,
+    ContainerFilePage, ContainerFileUpload, ContainerPage, CreateContainerFileRequest,
+    CreateContainerFileRequestBuilder, CreateContainerRequest, CreateContainerRequestBuilder,
+};
+pub use crate::conversations::{
+    Conversation, ConversationDeletion, ConversationItem, ConversationItemDeletion,
+    ConversationItemPage, CreateConversationItemRequest, CreateConversationItemRequestBuilder,
+    CreateConversationRequest, CreateConversationRequestBuilder, ModifyConversationRequest,
+    ModifyConversationRequestBuilder,
+};
+pub use crate::embeddings::{
+    CreateEmbeddingRequest, CreateEmbeddingRequestBuilder, Embedding, EmbeddingEncodingFormat,
+    EmbeddingInput, EmbeddingResponse, EmbeddingUsage,
+};
+pub use crate::error::{
+    ApiError, ApiErrorBody, ErrorKind, HeaderMap, LingerError, OpenAiError, RequestId,
+    RetryExhausted,
+};
+pub use crate::evals::{
+    CreateEvalRequest, CreateEvalRequestBuilder, CreateEvalRunRequest, CreateEvalRunRequestBuilder,
+    Eval, EvalDeletion, EvalPage, EvalRun, EvalRunDeletion, EvalRunOutputItem,
+    EvalRunOutputItemPage, EvalRunPage, ModifyEvalRequest, ModifyEvalRequestBuilder,
+};
+pub use crate::files::{
+    CreateFileRequest, CreateFileRequestBuilder, FileContent, FileDeletion, FileExpirationPolicy,
+    FileObject, FileUpload, FilesPage,
+};
+pub use crate::fine_tuning::{
+    CreateFineTuningJobRequest, CreateFineTuningJobRequestBuilder, FineTuningCheckpoint,
+    FineTuningCheckpointPage, FineTuningEvent, FineTuningEventPage, FineTuningJob,
+    FineTuningJobPage,
+};
+pub use crate::images::{
+    CreateImageEditRequest, CreateImageEditRequestBuilder, CreateImageRequest,
+    CreateImageRequestBuilder, CreateImageVariationRequest, CreateImageVariationRequestBuilder,
+    Image, ImageInput, ImageTokenDetails, ImageUpload, ImageUsage, ImagesResponse,
+};
+pub use crate::models::{Model, ModelDeletion, ModelsPage};
+pub use crate::moderations::{
+    CreateModerationRequest, CreateModerationRequestBuilder, ModerationCreateResponse,
+    ModerationImageUrl, ModerationInput, ModerationInputItem, ModerationResult,
+};
+pub use crate::realtime::{
+    CreateRealtimeClientSecretRequest, CreateRealtimeClientSecretRequestBuilder,
+    RealtimeClientSecret, RealtimeClientSecretValue, RealtimeSessionConfig,
+    RealtimeSessionConfigBuilder,
+};
+pub use crate::responses::{
+    CompactResponseRequest, CompactResponseRequestBuilder, CreateResponseInputTokensRequest,
+    CreateResponseInputTokensRequestBuilder, CreateResponseRequest, CreateResponseRequestBuilder,
+    Response, ResponseCompaction, ResponseContent, ResponseDeletion, ResponseInput,
+    ResponseInputItem, ResponseInputItemContent, ResponseInputItemMessage, ResponseInputItemsPage,
+    ResponseInputMessage, ResponseInputMessageContent, ResponseInputTokens, ResponseOutput,
+    ResponseOutputMessage, ResponseStream, ResponseStreamEvent, ResponseStreamItem,
+    ResponseTextConfig, ResponseTextFormat, ResponseUsage, StreamOptions,
+};
+pub use crate::retry::{NoopRetrySleeper, RetryDecision, RetryPolicy, RetrySleeper};
+pub use crate::threads::{
+    CreateThreadAndRunRequest, CreateThreadAndRunRequestBuilder, CreateThreadMessageRequest,
+    CreateThreadMessageRequestBuilder, CreateThreadRequest, CreateThreadRequestBuilder,
+    CreateThreadRunRequest, CreateThreadRunRequestBuilder, ModifyThreadMessageRequest,
+    ModifyThreadMessageRequestBuilder, ModifyThreadRequest, ModifyThreadRequestBuilder,
+    ModifyThreadRunRequest, ModifyThreadRunRequestBuilder, RunStep, RunStepPage, SubmitToolOutput,
+    SubmitToolOutputsRequest, SubmitToolOutputsRequestBuilder, Thread, ThreadDeletion,
+    ThreadMessage, ThreadMessageDeletion, ThreadMessagePage, ThreadRun, ThreadRunPage,
+};
+pub use crate::transport::{
+    HttpMethod, HttpRequest, HttpRequestBody, HttpResponse, SharedTransport, Transport,
+};
+pub use crate::uploads::{
+    CompleteUploadRequest, CompleteUploadRequestBuilder, CreateUploadPartRequest,
+    CreateUploadPartRequestBuilder, CreateUploadRequest, CreateUploadRequestBuilder, Upload,
+    UploadPart, UploadPartData, UploadStatus,
+};
+pub use crate::vector_stores::{
+    CreateVectorStoreFileBatchRequest, CreateVectorStoreFileBatchRequestBuilder,
+    CreateVectorStoreFileRequest, CreateVectorStoreFileRequestBuilder, CreateVectorStoreRequest,
+    CreateVectorStoreRequestBuilder, CreateVectorStoreSearchRequest,
+    CreateVectorStoreSearchRequestBuilder, ModifyVectorStoreFileRequest,
+    ModifyVectorStoreFileRequestBuilder, ModifyVectorStoreRequest, ModifyVectorStoreRequestBuilder,
+    VectorStore, VectorStoreDeletion, VectorStoreFile, VectorStoreFileBatch,
+    VectorStoreFileContent, VectorStoreFileContentPage, VectorStoreFileCounts,
+    VectorStoreFileDeletion, VectorStoreFilePage, VectorStorePage, VectorStoreSearchPage,
+    VectorStoreSearchResult,
+};
+pub use crate::webhooks::WebhookVerifier;

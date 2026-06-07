@@ -1,0 +1,211 @@
+use crate::error::LingerError;
+use crate::RequestId;
+use serde::{Deserialize, Serialize};
+use serde_json::Value;
+use std::collections::BTreeMap;
+use std::fmt;
+
+/// EN: Request body for `POST /v1/realtime/client_secrets`.
+/// 中文：`POST /v1/realtime/client_secrets` 的请求体。
+#[derive(Clone, Debug, Serialize, PartialEq)]
+#[non_exhaustive]
+pub struct CreateRealtimeClientSecretRequest {
+    /// EN: Realtime or transcription session configuration.
+    /// 中文：Realtime 或转录会话配置。
+    pub session: RealtimeSessionConfig,
+}
+
+impl CreateRealtimeClientSecretRequest {
+    /// EN: Starts building a realtime client secret creation request.
+    /// 中文：开始构建 realtime client secret 创建请求。
+    pub fn builder() -> CreateRealtimeClientSecretRequestBuilder {
+        CreateRealtimeClientSecretRequestBuilder::default()
+    }
+}
+
+/// EN: Builder for realtime client secret creation requests.
+/// 中文：realtime client secret 创建请求的构建器。
+#[derive(Clone, Debug, Default)]
+#[non_exhaustive]
+pub struct CreateRealtimeClientSecretRequestBuilder {
+    session: Option<RealtimeSessionConfig>,
+}
+
+impl CreateRealtimeClientSecretRequestBuilder {
+    /// EN: Sets the session configuration.
+    /// 中文：设置会话配置。
+    pub fn session(mut self, session: RealtimeSessionConfig) -> Self {
+        self.session = Some(session);
+        self
+    }
+
+    /// EN: Builds and validates the request.
+    /// 中文：构建并校验请求。
+    pub fn build(self) -> Result<CreateRealtimeClientSecretRequest, LingerError> {
+        Ok(CreateRealtimeClientSecretRequest {
+            session: self
+                .session
+                .ok_or_else(|| LingerError::invalid_config("session is required"))?,
+        })
+    }
+}
+
+/// EN: Forward-compatible realtime session configuration.
+/// 中文：前向兼容的 realtime 会话配置。
+#[derive(Clone, Debug, Serialize, PartialEq)]
+#[non_exhaustive]
+pub struct RealtimeSessionConfig {
+    /// EN: Session kind, for example `realtime` or `transcription`.
+    /// 中文：会话类型，例如 `realtime` 或 `transcription`。
+    #[serde(rename = "type")]
+    pub kind: String,
+    /// EN: Optional realtime model.
+    /// 中文：可选的 realtime 模型。
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub model: Option<String>,
+    /// EN: Forward-compatible optional fields not yet covered by handwritten types.
+    /// 中文：手写类型尚未覆盖的前向兼容可选字段。
+    #[serde(flatten)]
+    pub extra: BTreeMap<String, Value>,
+}
+
+impl RealtimeSessionConfig {
+    /// EN: Starts building a session config with the documented session type.
+    /// 中文：使用文档中的会话类型开始构建会话配置。
+    pub fn builder(kind: impl Into<String>) -> RealtimeSessionConfigBuilder {
+        RealtimeSessionConfigBuilder {
+            kind: Some(kind.into()),
+            model: None,
+            extra: BTreeMap::new(),
+        }
+    }
+}
+
+/// EN: Builder for realtime session configuration.
+/// 中文：realtime 会话配置的构建器。
+#[derive(Clone, Debug, Default)]
+#[non_exhaustive]
+pub struct RealtimeSessionConfigBuilder {
+    kind: Option<String>,
+    model: Option<String>,
+    extra: BTreeMap<String, Value>,
+}
+
+impl RealtimeSessionConfigBuilder {
+    /// EN: Sets the realtime model.
+    /// 中文：设置 realtime 模型。
+    pub fn model(mut self, model: impl Into<String>) -> Self {
+        self.model = Some(model.into());
+        self
+    }
+
+    /// EN: Adds a forward-compatible JSON field.
+    /// 中文：添加一个前向兼容 JSON 字段。
+    pub fn extra(mut self, name: impl Into<String>, value: Value) -> Self {
+        self.extra.insert(name.into(), value);
+        self
+    }
+
+    /// EN: Builds and validates the session configuration.
+    /// 中文：构建并校验会话配置。
+    pub fn build(self) -> Result<RealtimeSessionConfig, LingerError> {
+        validate_optional_string("model", self.model.as_deref())?;
+        validate_extra_fields(&self.extra)?;
+        Ok(RealtimeSessionConfig {
+            kind: required_string("type", self.kind)?,
+            model: self.model,
+            extra: self.extra,
+        })
+    }
+}
+
+/// EN: Realtime client secret response.
+/// 中文：Realtime client secret 响应。
+#[derive(Clone, Debug, Deserialize, Serialize, PartialEq)]
+#[non_exhaustive]
+pub struct RealtimeClientSecret {
+    /// EN: Ephemeral client secret value.
+    /// 中文：临时 client secret 值。
+    pub value: RealtimeClientSecretValue,
+    /// EN: Unix timestamp for expiration, when returned.
+    /// 中文：响应中存在时的过期 Unix 时间戳。
+    #[serde(default)]
+    pub expires_at: Option<u64>,
+    /// EN: Session configuration returned by the API.
+    /// 中文：API 返回的会话配置。
+    #[serde(default)]
+    pub session: Value,
+    /// EN: Additional fields preserved for forward compatibility.
+    /// 中文：为前向兼容保留的额外字段。
+    #[serde(flatten)]
+    pub extra: BTreeMap<String, Value>,
+    /// EN: OpenAI request id from response headers.
+    /// 中文：响应头中的 OpenAI 请求 ID。
+    #[serde(skip)]
+    request_id: Option<RequestId>,
+}
+
+impl RealtimeClientSecret {
+    pub(crate) fn with_request_id(mut self, request_id: Option<RequestId>) -> Self {
+        self.request_id = request_id;
+        self
+    }
+
+    /// EN: Returns the OpenAI request id, when present.
+    /// 中文：返回 OpenAI 请求 ID，如存在。
+    pub fn request_id(&self) -> Option<&RequestId> {
+        self.request_id.as_ref()
+    }
+}
+
+/// EN: Redacted wrapper for ephemeral realtime client secret values.
+/// 中文：临时 realtime client secret 值的脱敏包装。
+#[derive(Clone, Deserialize, Serialize, PartialEq, Eq)]
+#[serde(transparent)]
+#[non_exhaustive]
+pub struct RealtimeClientSecretValue(String);
+
+impl RealtimeClientSecretValue {
+    /// EN: Returns the raw secret value for callers that need to pass it to a client.
+    /// 中文：返回原始 secret 值，供需要传给客户端的调用方使用。
+    pub fn as_str(&self) -> &str {
+        &self.0
+    }
+}
+
+impl fmt::Debug for RealtimeClientSecretValue {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str("\"<redacted>\"")
+    }
+}
+
+fn required_string(name: &str, value: Option<String>) -> Result<String, LingerError> {
+    value
+        .filter(|value| !value.trim().is_empty())
+        .ok_or_else(|| LingerError::invalid_config(format!("{name} is required")))
+}
+
+fn validate_optional_string(name: &str, value: Option<&str>) -> Result<(), LingerError> {
+    if value.is_some_and(|value| value.trim().is_empty()) {
+        return Err(LingerError::invalid_config(format!(
+            "{name} must not be empty"
+        )));
+    }
+    Ok(())
+}
+
+fn validate_extra_fields(extra: &BTreeMap<String, Value>) -> Result<(), LingerError> {
+    for (key, value) in extra {
+        if key.trim().is_empty() {
+            return Err(LingerError::invalid_config(
+                "extra field names must not be empty",
+            ));
+        }
+        if value.is_null() {
+            return Err(LingerError::invalid_config(format!(
+                "extra field {key} must not be null"
+            )));
+        }
+    }
+    Ok(())
+}

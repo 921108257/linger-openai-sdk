@@ -1,0 +1,926 @@
+use crate::error::LingerError;
+use crate::stream::{SseEvent, SseStream};
+use crate::transport::BodyStream;
+use crate::RequestId;
+use futures_core::Stream;
+use serde::{Deserialize, Serialize};
+use serde_json::Value;
+use std::collections::BTreeMap;
+use std::pin::Pin;
+use std::task::{Context, Poll};
+
+/// EN: Request body for `POST /v1/responses`.
+/// 中文：`POST /v1/responses` 的请求体。
+#[derive(Clone, Debug, Serialize, PartialEq)]
+#[non_exhaustive]
+pub struct CreateResponseRequest {
+    /// EN: Model id used to generate the response.
+    /// 中文：用于生成响应的模型 ID。
+    pub model: String,
+    /// EN: Input text or message list.
+    /// 中文：输入文本或消息列表。
+    pub input: ResponseInput,
+    /// EN: Optional text generation configuration.
+    /// 中文：可选的文本生成配置。
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub text: Option<ResponseTextConfig>,
+    /// EN: Optional stream flag set by streaming convenience methods.
+    /// 中文：由流式便捷方法设置的可选 stream 标志。
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub stream: Option<bool>,
+    /// EN: Forward-compatible optional fields not yet covered by handwritten types.
+    /// 中文：手写类型尚未覆盖的前向兼容可选字段。
+    #[serde(flatten)]
+    pub extra: BTreeMap<String, Value>,
+}
+
+impl CreateResponseRequest {
+    /// EN: Starts building a create-response request.
+    /// 中文：开始构建创建响应请求。
+    pub fn builder() -> CreateResponseRequestBuilder {
+        CreateResponseRequestBuilder::default()
+    }
+
+    pub(crate) fn into_streaming(mut self) -> Self {
+        self.stream = Some(true);
+        self
+    }
+}
+
+/// EN: Builder for create-response requests.
+/// 中文：创建响应请求的构建器。
+#[derive(Clone, Debug, Default)]
+#[non_exhaustive]
+pub struct CreateResponseRequestBuilder {
+    model: Option<String>,
+    input: Option<ResponseInput>,
+    text: Option<ResponseTextConfig>,
+    extra: BTreeMap<String, Value>,
+}
+
+impl CreateResponseRequestBuilder {
+    /// EN: Sets the model id.
+    /// 中文：设置模型 ID。
+    pub fn model(mut self, model: impl Into<String>) -> Self {
+        self.model = Some(model.into());
+        self
+    }
+
+    /// EN: Sets the request input.
+    /// 中文：设置请求输入。
+    pub fn input(mut self, input: impl Into<ResponseInput>) -> Self {
+        self.input = Some(input.into());
+        self
+    }
+
+    /// EN: Sets text generation configuration.
+    /// 中文：设置文本生成配置。
+    pub fn text(mut self, text: ResponseTextConfig) -> Self {
+        self.text = Some(text);
+        self
+    }
+
+    /// EN: Adds a forward-compatible JSON field.
+    /// 中文：添加前向兼容的 JSON 字段。
+    pub fn extra(mut self, name: impl Into<String>, value: Value) -> Self {
+        self.extra.insert(name.into(), value);
+        self
+    }
+
+    /// EN: Builds and validates the request.
+    /// 中文：构建并校验请求。
+    pub fn build(self) -> Result<CreateResponseRequest, LingerError> {
+        let model = self
+            .model
+            .filter(|value| !value.trim().is_empty())
+            .ok_or_else(|| LingerError::invalid_config("model is required"))?;
+        let input = self
+            .input
+            .ok_or_else(|| LingerError::invalid_config("input is required"))?;
+        validate_extra_fields(&self.extra)?;
+        Ok(CreateResponseRequest {
+            model,
+            input,
+            text: self.text,
+            stream: None,
+            extra: self.extra,
+        })
+    }
+}
+
+/// EN: Request body for `POST /v1/responses/input_tokens`.
+/// 中文：`POST /v1/responses/input_tokens` 的请求体。
+#[derive(Clone, Debug, Default, Serialize, PartialEq)]
+#[non_exhaustive]
+pub struct CreateResponseInputTokensRequest {
+    /// EN: Optional model id used for token accounting.
+    /// 中文：用于 token 计数的可选模型 ID。
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub model: Option<String>,
+    /// EN: Optional response input to count.
+    /// 中文：要计数的可选响应输入。
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub input: Option<ResponseInput>,
+    /// EN: Optional system or developer instructions.
+    /// 中文：可选的系统或开发者指令。
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub instructions: Option<String>,
+    /// EN: Optional previous response id for conversation state.
+    /// 中文：用于会话状态的可选上一条响应 ID。
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub previous_response_id: Option<String>,
+    /// EN: Optional text configuration used for token accounting.
+    /// 中文：用于 token 计数的可选文本配置。
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub text: Option<ResponseTextConfig>,
+    /// EN: Forward-compatible optional fields not yet covered by handwritten types.
+    /// 中文：手写类型尚未覆盖的前向兼容可选字段。
+    #[serde(flatten)]
+    pub extra: BTreeMap<String, Value>,
+}
+
+impl CreateResponseInputTokensRequest {
+    /// EN: Starts building an input-token count request.
+    /// 中文：开始构建输入 token 计数请求。
+    pub fn builder() -> CreateResponseInputTokensRequestBuilder {
+        CreateResponseInputTokensRequestBuilder::default()
+    }
+}
+
+/// EN: Builder for input-token count requests.
+/// 中文：输入 token 计数请求的构建器。
+#[derive(Clone, Debug, Default)]
+#[non_exhaustive]
+pub struct CreateResponseInputTokensRequestBuilder {
+    model: Option<String>,
+    input: Option<ResponseInput>,
+    instructions: Option<String>,
+    previous_response_id: Option<String>,
+    text: Option<ResponseTextConfig>,
+    extra: BTreeMap<String, Value>,
+}
+
+impl CreateResponseInputTokensRequestBuilder {
+    /// EN: Sets the optional model id.
+    /// 中文：设置可选模型 ID。
+    pub fn model(mut self, model: impl Into<String>) -> Self {
+        self.model = Some(model.into());
+        self
+    }
+
+    /// EN: Sets the optional input value.
+    /// 中文：设置可选输入值。
+    pub fn input(mut self, input: impl Into<ResponseInput>) -> Self {
+        self.input = Some(input.into());
+        self
+    }
+
+    /// EN: Sets optional system or developer instructions.
+    /// 中文：设置可选系统或开发者指令。
+    pub fn instructions(mut self, instructions: impl Into<String>) -> Self {
+        self.instructions = Some(instructions.into());
+        self
+    }
+
+    /// EN: Sets the optional previous response id.
+    /// 中文：设置可选上一条响应 ID。
+    pub fn previous_response_id(mut self, previous_response_id: impl Into<String>) -> Self {
+        self.previous_response_id = Some(previous_response_id.into());
+        self
+    }
+
+    /// EN: Sets optional text configuration.
+    /// 中文：设置可选文本配置。
+    pub fn text(mut self, text: ResponseTextConfig) -> Self {
+        self.text = Some(text);
+        self
+    }
+
+    /// EN: Adds a forward-compatible JSON field.
+    /// 中文：添加前向兼容的 JSON 字段。
+    pub fn extra(mut self, name: impl Into<String>, value: Value) -> Self {
+        self.extra.insert(name.into(), value);
+        self
+    }
+
+    /// EN: Builds and validates the request.
+    /// 中文：构建并校验请求。
+    pub fn build(self) -> Result<CreateResponseInputTokensRequest, LingerError> {
+        validate_optional_string("model", self.model.as_deref())?;
+        validate_optional_string("instructions", self.instructions.as_deref())?;
+        validate_optional_string("previous_response_id", self.previous_response_id.as_deref())?;
+        if self.input.is_none() && self.extra.is_empty() {
+            return Err(LingerError::invalid_config("input is required"));
+        }
+        validate_extra_fields(&self.extra)?;
+        Ok(CreateResponseInputTokensRequest {
+            model: self.model,
+            input: self.input,
+            instructions: self.instructions,
+            previous_response_id: self.previous_response_id,
+            text: self.text,
+            extra: self.extra,
+        })
+    }
+}
+
+/// EN: Request body for `POST /v1/responses/compact`.
+/// 中文：`POST /v1/responses/compact` 的请求体。
+#[derive(Clone, Debug, Serialize, PartialEq)]
+#[non_exhaustive]
+pub struct CompactResponseRequest {
+    /// EN: Model id used for compaction.
+    /// 中文：用于压缩上下文的模型 ID。
+    pub model: String,
+    /// EN: Optional input to compact.
+    /// 中文：要压缩的可选输入。
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub input: Option<ResponseInput>,
+    /// EN: Optional system or developer instructions.
+    /// 中文：可选的系统或开发者指令。
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub instructions: Option<String>,
+    /// EN: Optional previous response id for conversation state.
+    /// 中文：用于会话状态的可选上一条响应 ID。
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub previous_response_id: Option<String>,
+    /// EN: Forward-compatible optional fields not yet covered by handwritten types.
+    /// 中文：手写类型尚未覆盖的前向兼容可选字段。
+    #[serde(flatten)]
+    pub extra: BTreeMap<String, Value>,
+}
+
+impl CompactResponseRequest {
+    /// EN: Starts building a response compaction request.
+    /// 中文：开始构建响应压缩请求。
+    pub fn builder() -> CompactResponseRequestBuilder {
+        CompactResponseRequestBuilder::default()
+    }
+}
+
+/// EN: Builder for response compaction requests.
+/// 中文：响应压缩请求的构建器。
+#[derive(Clone, Debug, Default)]
+#[non_exhaustive]
+pub struct CompactResponseRequestBuilder {
+    model: Option<String>,
+    input: Option<ResponseInput>,
+    instructions: Option<String>,
+    previous_response_id: Option<String>,
+    extra: BTreeMap<String, Value>,
+}
+
+impl CompactResponseRequestBuilder {
+    /// EN: Sets the model id.
+    /// 中文：设置模型 ID。
+    pub fn model(mut self, model: impl Into<String>) -> Self {
+        self.model = Some(model.into());
+        self
+    }
+
+    /// EN: Sets optional input.
+    /// 中文：设置可选输入。
+    pub fn input(mut self, input: impl Into<ResponseInput>) -> Self {
+        self.input = Some(input.into());
+        self
+    }
+
+    /// EN: Sets optional system or developer instructions.
+    /// 中文：设置可选系统或开发者指令。
+    pub fn instructions(mut self, instructions: impl Into<String>) -> Self {
+        self.instructions = Some(instructions.into());
+        self
+    }
+
+    /// EN: Sets the optional previous response id.
+    /// 中文：设置可选上一条响应 ID。
+    pub fn previous_response_id(mut self, previous_response_id: impl Into<String>) -> Self {
+        self.previous_response_id = Some(previous_response_id.into());
+        self
+    }
+
+    /// EN: Adds a forward-compatible JSON field.
+    /// 中文：添加前向兼容的 JSON 字段。
+    pub fn extra(mut self, name: impl Into<String>, value: Value) -> Self {
+        self.extra.insert(name.into(), value);
+        self
+    }
+
+    /// EN: Builds and validates the request.
+    /// 中文：构建并校验请求。
+    pub fn build(self) -> Result<CompactResponseRequest, LingerError> {
+        let model = self
+            .model
+            .filter(|value| !value.trim().is_empty())
+            .ok_or_else(|| LingerError::invalid_config("model is required"))?;
+        validate_optional_string("instructions", self.instructions.as_deref())?;
+        validate_optional_string("previous_response_id", self.previous_response_id.as_deref())?;
+        validate_extra_fields(&self.extra)?;
+        Ok(CompactResponseRequest {
+            model,
+            input: self.input,
+            instructions: self.instructions,
+            previous_response_id: self.previous_response_id,
+            extra: self.extra,
+        })
+    }
+}
+
+/// EN: Responses API input value.
+/// 中文：Responses API 输入值。
+#[derive(Clone, Debug, Serialize, PartialEq)]
+#[serde(untagged)]
+#[non_exhaustive]
+pub enum ResponseInput {
+    /// EN: Plain text input.
+    /// 中文：纯文本输入。
+    Text(String),
+    /// EN: Structured input messages.
+    /// 中文：结构化输入消息。
+    Messages(Vec<ResponseInputMessage>),
+}
+
+impl From<&str> for ResponseInput {
+    fn from(value: &str) -> Self {
+        Self::Text(value.to_string())
+    }
+}
+
+impl From<String> for ResponseInput {
+    fn from(value: String) -> Self {
+        Self::Text(value)
+    }
+}
+
+impl From<Vec<ResponseInputMessage>> for ResponseInput {
+    fn from(value: Vec<ResponseInputMessage>) -> Self {
+        Self::Messages(value)
+    }
+}
+
+/// EN: Structured input message.
+/// 中文：结构化输入消息。
+#[derive(Clone, Debug, Serialize, PartialEq)]
+#[non_exhaustive]
+pub struct ResponseInputMessage {
+    /// EN: Message role.
+    /// 中文：消息角色。
+    pub role: String,
+    /// EN: Message content.
+    /// 中文：消息内容。
+    pub content: Vec<ResponseInputMessageContent>,
+}
+
+/// EN: Structured input message content.
+/// 中文：结构化输入消息内容。
+#[derive(Clone, Debug, Serialize, PartialEq)]
+#[serde(tag = "type")]
+#[non_exhaustive]
+pub enum ResponseInputMessageContent {
+    /// EN: Input text content.
+    /// 中文：输入文本内容。
+    #[serde(rename = "input_text")]
+    InputText {
+        /// EN: Text content.
+        /// 中文：文本内容。
+        text: String,
+    },
+}
+
+/// EN: Text output configuration.
+/// 中文：文本输出配置。
+#[derive(Clone, Debug, Default, Serialize, PartialEq)]
+#[non_exhaustive]
+pub struct ResponseTextConfig {
+    /// EN: Optional text format configuration.
+    /// 中文：可选的文本格式配置。
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub format: Option<ResponseTextFormat>,
+}
+
+/// EN: Text output format configuration.
+/// 中文：文本输出格式配置。
+#[derive(Clone, Debug, Serialize, PartialEq)]
+#[serde(tag = "type")]
+#[non_exhaustive]
+pub enum ResponseTextFormat {
+    /// EN: Plain text output.
+    /// 中文：纯文本输出。
+    #[serde(rename = "text")]
+    Text,
+    /// EN: JSON object output.
+    /// 中文：JSON 对象输出。
+    #[serde(rename = "json_object")]
+    JsonObject,
+}
+
+/// EN: Placeholder for stream options as the public API grows.
+/// 中文：为后续公共 API 扩展保留的流选项。
+#[derive(Clone, Debug, Default, Serialize, PartialEq, Eq)]
+#[non_exhaustive]
+pub struct StreamOptions {}
+
+/// EN: Response object returned by the Responses API.
+/// 中文：Responses API 返回的响应对象。
+#[derive(Clone, Debug, Deserialize, Serialize, PartialEq)]
+#[non_exhaustive]
+pub struct Response {
+    /// EN: Response id.
+    /// 中文：响应 ID。
+    pub id: String,
+    /// EN: API object type.
+    /// 中文：API 对象类型。
+    pub object: String,
+    /// EN: Model that produced the response.
+    /// 中文：生成响应的模型。
+    pub model: String,
+    /// EN: Output items returned by the model.
+    /// 中文：模型返回的输出项。
+    #[serde(default)]
+    pub output: Vec<ResponseOutput>,
+    /// EN: OpenAI request id from response headers.
+    /// 中文：响应头中的 OpenAI 请求 ID。
+    #[serde(skip)]
+    request_id: Option<RequestId>,
+}
+
+impl Response {
+    pub(crate) fn with_request_id(mut self, request_id: Option<RequestId>) -> Self {
+        self.request_id = request_id;
+        self
+    }
+
+    /// EN: Returns the OpenAI request id, when present.
+    /// 中文：返回 OpenAI 请求 ID，如存在。
+    pub fn request_id(&self) -> Option<&RequestId> {
+        self.request_id.as_ref()
+    }
+
+    /// EN: Concatenates text from `output_text` content items.
+    /// 中文：拼接 `output_text` 内容项中的文本。
+    pub fn output_text(&self) -> String {
+        let mut text = String::new();
+        for item in &self.output {
+            if let ResponseOutput::Message(message) = item {
+                for content in &message.content {
+                    if let ResponseContent::OutputText { text: value, .. } = content {
+                        text.push_str(value);
+                    }
+                }
+            }
+        }
+        text
+    }
+}
+
+/// EN: Input-token count returned by `POST /v1/responses/input_tokens`.
+/// 中文：`POST /v1/responses/input_tokens` 返回的输入 token 计数。
+#[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
+#[non_exhaustive]
+pub struct ResponseInputTokens {
+    /// EN: API object type, normally `response.input_tokens`.
+    /// 中文：API 对象类型，通常为 `response.input_tokens`。
+    pub object: String,
+    /// EN: Count of input tokens.
+    /// 中文：输入 token 数量。
+    pub input_tokens: u64,
+    /// EN: OpenAI request id from response headers.
+    /// 中文：响应头中的 OpenAI 请求 ID。
+    #[serde(skip)]
+    request_id: Option<RequestId>,
+}
+
+impl ResponseInputTokens {
+    pub(crate) fn with_request_id(mut self, request_id: Option<RequestId>) -> Self {
+        self.request_id = request_id;
+        self
+    }
+
+    /// EN: Returns the OpenAI request id, when present.
+    /// 中文：返回 OpenAI 请求 ID，如存在。
+    pub fn request_id(&self) -> Option<&RequestId> {
+        self.request_id.as_ref()
+    }
+}
+
+/// EN: Compacted response object returned by `POST /v1/responses/compact`.
+/// 中文：`POST /v1/responses/compact` 返回的压缩响应对象。
+#[derive(Clone, Debug, Deserialize, Serialize, PartialEq)]
+#[non_exhaustive]
+pub struct ResponseCompaction {
+    /// EN: Compacted response id.
+    /// 中文：压缩响应 ID。
+    pub id: String,
+    /// EN: API object type, normally `response.compaction`.
+    /// 中文：API 对象类型，通常为 `response.compaction`。
+    pub object: String,
+    /// EN: Unix timestamp when the compacted response was created.
+    /// 中文：压缩响应创建时的 Unix 时间戳。
+    pub created_at: u64,
+    /// EN: Compacted output items preserved as JSON for forward compatibility.
+    /// 中文：以 JSON 形式保留的压缩输出项，用于前向兼容。
+    #[serde(default)]
+    pub output: Vec<Value>,
+    /// EN: Token usage for the compaction pass.
+    /// 中文：压缩过程的 token 用量。
+    pub usage: ResponseUsage,
+    /// EN: Additional fields preserved for forward compatibility.
+    /// 中文：为前向兼容保留的额外字段。
+    #[serde(flatten)]
+    pub extra: BTreeMap<String, Value>,
+    /// EN: OpenAI request id from response headers.
+    /// 中文：响应头中的 OpenAI 请求 ID。
+    #[serde(skip)]
+    request_id: Option<RequestId>,
+}
+
+impl ResponseCompaction {
+    pub(crate) fn with_request_id(mut self, request_id: Option<RequestId>) -> Self {
+        self.request_id = request_id;
+        self
+    }
+
+    /// EN: Returns the OpenAI request id, when present.
+    /// 中文：返回 OpenAI 请求 ID，如存在。
+    pub fn request_id(&self) -> Option<&RequestId> {
+        self.request_id.as_ref()
+    }
+}
+
+/// EN: Token usage returned by Responses endpoints.
+/// 中文：Responses 端点返回的 token 用量。
+#[derive(Clone, Debug, Default, Deserialize, Serialize, PartialEq, Eq)]
+#[non_exhaustive]
+pub struct ResponseUsage {
+    /// EN: Input token count.
+    /// 中文：输入 token 数量。
+    pub input_tokens: u64,
+    /// EN: Output token count.
+    /// 中文：输出 token 数量。
+    pub output_tokens: u64,
+    /// EN: Total token count.
+    /// 中文：总 token 数量。
+    pub total_tokens: u64,
+    /// EN: Input token detail fields preserved for forward compatibility.
+    /// 中文：为前向兼容保留的输入 token 详情字段。
+    #[serde(default)]
+    pub input_tokens_details: BTreeMap<String, Value>,
+    /// EN: Output token detail fields preserved for forward compatibility.
+    /// 中文：为前向兼容保留的输出 token 详情字段。
+    #[serde(default)]
+    pub output_tokens_details: BTreeMap<String, Value>,
+    /// EN: Additional usage fields preserved for forward compatibility.
+    /// 中文：为前向兼容保留的额外用量字段。
+    #[serde(flatten)]
+    pub extra: BTreeMap<String, Value>,
+}
+
+/// EN: Deletion result returned by the Responses API.
+/// 中文：Responses API 返回的删除结果。
+#[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
+#[non_exhaustive]
+pub struct ResponseDeletion {
+    /// EN: Deleted response id.
+    /// 中文：已删除的响应 ID。
+    pub id: String,
+    /// EN: API object type.
+    /// 中文：API 对象类型。
+    pub object: String,
+    /// EN: Whether the response was deleted.
+    /// 中文：响应是否已删除。
+    pub deleted: bool,
+    /// EN: OpenAI request id from response headers.
+    /// 中文：响应头中的 OpenAI 请求 ID。
+    #[serde(skip)]
+    request_id: Option<RequestId>,
+}
+
+impl ResponseDeletion {
+    pub(crate) fn with_request_id(mut self, request_id: Option<RequestId>) -> Self {
+        self.request_id = request_id;
+        self
+    }
+
+    /// EN: Returns the OpenAI request id, when present.
+    /// 中文：返回 OpenAI 请求 ID，如存在。
+    pub fn request_id(&self) -> Option<&RequestId> {
+        self.request_id.as_ref()
+    }
+}
+
+/// EN: Paginated input items returned by the Responses API.
+/// 中文：Responses API 返回的分页输入项。
+#[derive(Clone, Debug, Deserialize, Serialize, PartialEq)]
+#[non_exhaustive]
+pub struct ResponseInputItemsPage {
+    /// EN: API list object type.
+    /// 中文：API 列表对象类型。
+    pub object: String,
+    /// EN: Input items on this page.
+    /// 中文：本页输入项。
+    #[serde(default)]
+    pub data: Vec<ResponseInputItem>,
+    /// EN: First item id on this page.
+    /// 中文：本页第一个项目 ID。
+    #[serde(default)]
+    pub first_id: Option<String>,
+    /// EN: Last item id on this page.
+    /// 中文：本页最后一个项目 ID。
+    #[serde(default)]
+    pub last_id: Option<String>,
+    /// EN: Whether more items are available.
+    /// 中文：是否还有更多项目。
+    pub has_more: bool,
+    /// EN: OpenAI request id from response headers.
+    /// 中文：响应头中的 OpenAI 请求 ID。
+    #[serde(skip)]
+    request_id: Option<RequestId>,
+}
+
+impl ResponseInputItemsPage {
+    pub(crate) fn with_request_id(mut self, request_id: Option<RequestId>) -> Self {
+        self.request_id = request_id;
+        self
+    }
+
+    /// EN: Returns the OpenAI request id, when present.
+    /// 中文：返回 OpenAI 请求 ID，如存在。
+    pub fn request_id(&self) -> Option<&RequestId> {
+        self.request_id.as_ref()
+    }
+}
+
+/// EN: Response input item.
+/// 中文：响应输入项。
+#[derive(Clone, Debug, Deserialize, Serialize, PartialEq)]
+#[serde(tag = "type")]
+#[non_exhaustive]
+pub enum ResponseInputItem {
+    /// EN: Message input item.
+    /// 中文：消息输入项。
+    #[serde(rename = "message")]
+    Message(ResponseInputItemMessage),
+    /// EN: Forward-compatible unknown input item.
+    /// 中文：前向兼容的未知输入项。
+    #[serde(other)]
+    Unknown,
+}
+
+/// EN: Message input item returned by the Responses API.
+/// 中文：Responses API 返回的消息输入项。
+#[derive(Clone, Debug, Deserialize, Serialize, PartialEq)]
+#[non_exhaustive]
+pub struct ResponseInputItemMessage {
+    /// EN: Input item id.
+    /// 中文：输入项 ID。
+    pub id: String,
+    /// EN: Message role.
+    /// 中文：消息角色。
+    pub role: String,
+    /// EN: Message content.
+    /// 中文：消息内容。
+    #[serde(default)]
+    pub content: Vec<ResponseInputItemContent>,
+}
+
+impl ResponseInputItemMessage {
+    /// EN: Concatenates `input_text` content.
+    /// 中文：拼接 `input_text` 内容。
+    pub fn input_text(&self) -> String {
+        let mut text = String::new();
+        for content in &self.content {
+            if let ResponseInputItemContent::InputText { text: value, .. } = content {
+                text.push_str(value);
+            }
+        }
+        text
+    }
+}
+
+/// EN: Input item message content.
+/// 中文：输入项消息内容。
+#[derive(Clone, Debug, Deserialize, Serialize, PartialEq)]
+#[serde(tag = "type")]
+#[non_exhaustive]
+pub enum ResponseInputItemContent {
+    /// EN: Input text content.
+    /// 中文：输入文本内容。
+    #[serde(rename = "input_text")]
+    InputText {
+        /// EN: Text content.
+        /// 中文：文本内容。
+        text: String,
+        /// EN: Additional fields preserved for forward compatibility.
+        /// 中文：为前向兼容保留的额外字段。
+        #[serde(flatten)]
+        extra: BTreeMap<String, Value>,
+    },
+    /// EN: Forward-compatible unknown content item.
+    /// 中文：前向兼容的未知内容项。
+    #[serde(other)]
+    Unknown,
+}
+
+/// EN: Response output item.
+/// 中文：响应输出项。
+#[derive(Clone, Debug, Deserialize, Serialize, PartialEq)]
+#[serde(tag = "type")]
+#[non_exhaustive]
+pub enum ResponseOutput {
+    /// EN: Assistant message output.
+    /// 中文：助手消息输出。
+    #[serde(rename = "message")]
+    Message(ResponseOutputMessage),
+    /// EN: Forward-compatible unknown output item.
+    /// 中文：前向兼容的未知输出项。
+    #[serde(other)]
+    Unknown,
+}
+
+/// EN: Assistant message output item.
+/// 中文：助手消息输出项。
+#[derive(Clone, Debug, Deserialize, Serialize, PartialEq)]
+#[non_exhaustive]
+pub struct ResponseOutputMessage {
+    /// EN: Output item id.
+    /// 中文：输出项 ID。
+    pub id: String,
+    /// EN: Message role.
+    /// 中文：消息角色。
+    pub role: String,
+    /// EN: Message content.
+    /// 中文：消息内容。
+    #[serde(default)]
+    pub content: Vec<ResponseContent>,
+}
+
+/// EN: Response message content.
+/// 中文：响应消息内容。
+#[derive(Clone, Debug, Deserialize, Serialize, PartialEq)]
+#[serde(tag = "type")]
+#[non_exhaustive]
+pub enum ResponseContent {
+    /// EN: Output text content.
+    /// 中文：输出文本内容。
+    #[serde(rename = "output_text")]
+    OutputText {
+        /// EN: Text content.
+        /// 中文：文本内容。
+        text: String,
+        /// EN: Additional fields preserved for forward compatibility.
+        /// 中文：为前向兼容保留的额外字段。
+        #[serde(flatten)]
+        extra: BTreeMap<String, Value>,
+    },
+    /// EN: Forward-compatible unknown content item.
+    /// 中文：前向兼容的未知内容项。
+    #[serde(other)]
+    Unknown,
+}
+
+/// EN: Typed Responses streaming event.
+/// 中文：类型化的 Responses 流式事件。
+#[derive(Clone, Debug, PartialEq)]
+#[non_exhaustive]
+pub enum ResponseStreamEvent {
+    /// EN: Incremental output text delta.
+    /// 中文：增量输出文本片段。
+    OutputTextDelta {
+        /// EN: Delta text.
+        /// 中文：文本增量。
+        delta: String,
+    },
+    /// EN: Completed response event.
+    /// 中文：响应完成事件。
+    Completed {
+        /// EN: Completed response.
+        /// 中文：已完成的响应。
+        response: Response,
+    },
+    /// EN: Forward-compatible unknown event.
+    /// 中文：前向兼容的未知事件。
+    Unknown {
+        /// EN: Event type.
+        /// 中文：事件类型。
+        event_type: String,
+        /// EN: Raw JSON data.
+        /// 中文：原始 JSON 数据。
+        data: Value,
+    },
+}
+
+/// EN: Streaming item with typed and raw event access.
+/// 中文：同时提供类型化和原始事件访问的流式项。
+#[derive(Clone, Debug, PartialEq)]
+#[non_exhaustive]
+pub struct ResponseStreamItem {
+    /// EN: Typed event.
+    /// 中文：类型化事件。
+    pub event: ResponseStreamEvent,
+    /// EN: Raw SSE frame.
+    /// 中文：原始 SSE 帧。
+    pub raw: SseEvent,
+}
+
+impl ResponseStreamItem {
+    /// EN: Returns the event type.
+    /// 中文：返回事件类型。
+    pub fn event_type(&self) -> &str {
+        self.raw.event_type.as_deref().unwrap_or("")
+    }
+
+    /// EN: Returns output text delta when this is a delta event.
+    /// 中文：当事件为文本增量时返回输出文本增量。
+    pub fn output_text_delta(&self) -> Option<&str> {
+        match &self.event {
+            ResponseStreamEvent::OutputTextDelta { delta } => Some(delta),
+            _ => None,
+        }
+    }
+}
+
+/// EN: Incremental Responses stream.
+/// 中文：增量 Responses 流。
+pub struct ResponseStream {
+    inner: SseStream,
+}
+
+impl ResponseStream {
+    /// EN: Creates a response stream from an HTTP body stream.
+    /// 中文：通过 HTTP 响应体流创建响应流。
+    pub fn new(body: BodyStream) -> Self {
+        Self {
+            inner: SseStream::new(body),
+        }
+    }
+}
+
+impl Stream for ResponseStream {
+    type Item = Result<ResponseStreamItem, LingerError>;
+
+    fn poll_next(self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<Option<Self::Item>> {
+        let this = self.get_mut();
+        match Pin::new(&mut this.inner).poll_next(cx) {
+            Poll::Ready(Some(Ok(raw))) => Poll::Ready(Some(parse_response_event(raw))),
+            Poll::Ready(Some(Err(error))) => Poll::Ready(Some(Err(error))),
+            Poll::Ready(None) => Poll::Ready(None),
+            Poll::Pending => Poll::Pending,
+        }
+    }
+}
+
+fn parse_response_event(raw: SseEvent) -> Result<ResponseStreamItem, LingerError> {
+    let event_type = raw.event_type.clone().unwrap_or_default();
+    let value: Value = serde_json::from_str(&raw.data).map_err(|error| {
+        LingerError::streaming(format!("invalid response stream JSON: {error}"))
+    })?;
+    let event = match event_type.as_str() {
+        "response.output_text.delta" => {
+            let delta = value
+                .get("delta")
+                .and_then(Value::as_str)
+                .unwrap_or_default()
+                .to_string();
+            ResponseStreamEvent::OutputTextDelta { delta }
+        }
+        "response.completed" => {
+            let response = value.get("response").cloned().ok_or_else(|| {
+                LingerError::streaming("response.completed event is missing response")
+            })?;
+            let response = serde_json::from_value(response).map_err(|error| {
+                LingerError::streaming(format!("invalid completed response: {error}"))
+            })?;
+            ResponseStreamEvent::Completed { response }
+        }
+        _ => ResponseStreamEvent::Unknown {
+            event_type,
+            data: value,
+        },
+    };
+    Ok(ResponseStreamItem { event, raw })
+}
+
+fn validate_optional_string(name: &str, value: Option<&str>) -> Result<(), LingerError> {
+    if value.is_some_and(|value| value.trim().is_empty()) {
+        return Err(LingerError::invalid_config(format!(
+            "{name} must not be empty"
+        )));
+    }
+    Ok(())
+}
+
+fn validate_extra_fields(extra: &BTreeMap<String, Value>) -> Result<(), LingerError> {
+    for (key, value) in extra {
+        if key.trim().is_empty() {
+            return Err(LingerError::invalid_config(
+                "extra field names must not be empty",
+            ));
+        }
+        if value.is_null() {
+            return Err(LingerError::invalid_config(format!(
+                "extra field {key} must not be null"
+            )));
+        }
+    }
+    Ok(())
+}
