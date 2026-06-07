@@ -21,6 +21,7 @@ Initial API coverage focuses on the current Responses API:
 - `GET /v1/skills` via `client.skills().list()`
 - `GET /v1/skills/{skill_id}` via `client.skills().retrieve(...)`
 - `DELETE /v1/skills/{skill_id}` via `client.skills().delete(...)`
+- streaming `GET /v1/skills/{skill_id}/content` via `client.skills().content(...)`
 - `GET /v1/skills/{skill_id}/versions` via `client.skills().versions(...).list()`
 - `GET /v1/skills/{skill_id}/versions/{version}` via `client.skills().versions(...).retrieve(...)`
 - `DELETE /v1/skills/{skill_id}/versions/{version}` via `client.skills().versions(...).delete(...)`

@@ -51,7 +51,8 @@ use crate::responses::{
 };
 use crate::retry::RetryDecision;
 use crate::skills::{
-    Skill, SkillDeletion, SkillPage, SkillVersion, SkillVersionDeletion, SkillVersionPage,
+    Skill, SkillContent, SkillDeletion, SkillPage, SkillVersion, SkillVersionDeletion,
+    SkillVersionPage,
 };
 use crate::threads::{
     CreateThreadAndRunRequest, CreateThreadMessageRequest, CreateThreadRequest,
@@ -3486,6 +3487,26 @@ impl SkillsResource {
         let request_id = request_id_from_headers(&headers);
         let response = serde_json::from_slice::<SkillDeletion>(&body)?.with_request_id(request_id);
         Ok(response)
+    }
+
+    /// EN: Downloads skill bundle content with `GET /v1/skills/{skill_id}/content`.
+    /// 中文：使用 `GET /v1/skills/{skill_id}/content` 下载 skill bundle 内容。
+    pub async fn content(&self, skill_id: &str) -> Result<SkillContent, LingerError> {
+        let skill_id = validate_skill_id(skill_id)?;
+        let client = Client {
+            config: self.config.clone(),
+            transport: self.transport.clone(),
+        };
+        let path = format!("/v1/skills/{skill_id}/content");
+        let request = client.build_empty_request(HttpMethod::Get, &path);
+        let response = self.transport.send(request).await?;
+        let status = response.status();
+        if !(200..300).contains(&status) {
+            let (status, headers, body) = response.into_bytes().await?;
+            return Err(parse_api_error(status, headers, &body));
+        }
+        let request_id = request_id_from_headers(response.headers());
+        Ok(SkillContent::new(request_id, response.into_body_stream()))
     }
 
     /// EN: Returns the Skill Versions subresource for a skill id.

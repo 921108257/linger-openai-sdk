@@ -1,3 +1,4 @@
+use crate::transport::BodyStream;
 use crate::RequestId;
 use serde::Deserialize;
 
@@ -118,6 +119,31 @@ impl SkillDeletion {
     /// 中文：返回 OpenAI 请求 ID，如存在。
     pub fn request_id(&self) -> Option<&RequestId> {
         self.request_id.as_ref()
+    }
+}
+
+/// EN: Incremental skill bundle content response.
+/// 中文：增量 skill bundle 内容响应。
+pub struct SkillContent {
+    request_id: Option<RequestId>,
+    body: BodyStream,
+}
+
+impl SkillContent {
+    pub(crate) fn new(request_id: Option<RequestId>, body: BodyStream) -> Self {
+        Self { request_id, body }
+    }
+
+    /// EN: Returns the OpenAI request id, when present.
+    /// 中文：返回 OpenAI 请求 ID，如存在。
+    pub fn request_id(&self) -> Option<&RequestId> {
+        self.request_id.as_ref()
+    }
+
+    /// EN: Consumes this response and returns the incremental content stream.
+    /// 中文：消耗此响应并返回增量内容流。
+    pub fn into_stream(self) -> BodyStream {
+        self.body
     }
 }
 
