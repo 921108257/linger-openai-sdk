@@ -44,6 +44,10 @@ pub struct CreateResponseRequest {
     /// 中文：可选的采样温度。
     #[serde(skip_serializing_if = "Option::is_none")]
     pub temperature: Option<f64>,
+    /// EN: Optional nucleus sampling value.
+    /// 中文：可选的 nucleus sampling 值。
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub top_p: Option<f64>,
     /// EN: Optional text generation configuration.
     /// 中文：可选的文本生成配置。
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -84,6 +88,7 @@ pub struct CreateResponseRequestBuilder {
     store: Option<bool>,
     parallel_tool_calls: Option<bool>,
     temperature: Option<f64>,
+    top_p: Option<f64>,
     text: Option<ResponseTextConfig>,
     extra: BTreeMap<String, Value>,
 }
@@ -145,6 +150,13 @@ impl CreateResponseRequestBuilder {
         self
     }
 
+    /// EN: Sets the nucleus sampling value.
+    /// 中文：设置 nucleus sampling 值。
+    pub fn top_p(mut self, top_p: f64) -> Self {
+        self.top_p = Some(top_p);
+        self
+    }
+
     /// EN: Sets text generation configuration.
     /// 中文：设置文本生成配置。
     pub fn text(mut self, text: ResponseTextConfig) -> Self {
@@ -185,6 +197,14 @@ impl CreateResponseRequestBuilder {
                 "temperature must be between 0.0 and 2.0",
             ));
         }
+        if self
+            .top_p
+            .is_some_and(|top_p| !(0.0..=1.0).contains(&top_p))
+        {
+            return Err(LingerError::invalid_config(
+                "top_p must be between 0.0 and 1.0",
+            ));
+        }
         validate_extra_fields(&self.extra)?;
         Ok(CreateResponseRequest {
             model,
@@ -195,6 +215,7 @@ impl CreateResponseRequestBuilder {
             store: self.store,
             parallel_tool_calls: self.parallel_tool_calls,
             temperature: self.temperature,
+            top_p: self.top_p,
             text: self.text,
             stream: None,
             extra: self.extra,
