@@ -157,6 +157,32 @@ impl CreateFineTuningJobRequestBuilder {
     }
 }
 
+/// EN: Request body for checkpoint permission creation.
+/// 中文：创建 checkpoint permission 的请求体。
+#[derive(Clone, Debug, Serialize, PartialEq, Eq)]
+#[non_exhaustive]
+pub struct CreateFineTuningCheckpointPermissionRequest {
+    /// EN: Project ids to grant access to.
+    /// 中文：要授予访问权限的项目 ID。
+    pub project_ids: Vec<String>,
+}
+
+impl CreateFineTuningCheckpointPermissionRequest {
+    /// EN: Creates and validates a checkpoint-permission request.
+    /// 中文：创建并校验 checkpoint permission 请求。
+    pub fn new<I, T>(project_ids: I) -> Result<Self, LingerError>
+    where
+        I: IntoIterator<Item = T>,
+        T: Into<String>,
+    {
+        let project_ids = project_ids.into_iter().map(Into::into).collect::<Vec<_>>();
+        if project_ids.is_empty() || project_ids.iter().any(|value| value.trim().is_empty()) {
+            return Err(LingerError::invalid_config("project_ids is required"));
+        }
+        Ok(Self { project_ids })
+    }
+}
+
 /// EN: Fine-tuning job object returned by the API.
 /// 中文：API 返回的 fine-tuning job 对象。
 #[derive(Clone, Debug, Deserialize, Serialize, PartialEq)]
@@ -428,6 +454,100 @@ pub struct FineTuningCheckpointPage {
 }
 
 impl FineTuningCheckpointPage {
+    pub(crate) fn with_request_id(mut self, request_id: Option<RequestId>) -> Self {
+        self.request_id = request_id;
+        self
+    }
+
+    /// EN: Returns the OpenAI request id, when present.
+    /// 中文：返回 OpenAI 请求 ID，如存在。
+    pub fn request_id(&self) -> Option<&RequestId> {
+        self.request_id.as_ref()
+    }
+}
+
+/// EN: A permission for a fine-tuned model checkpoint.
+/// 中文：微调模型 checkpoint 的权限对象。
+#[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
+#[non_exhaustive]
+pub struct FineTuningCheckpointPermission {
+    /// EN: Permission id.
+    /// 中文：权限 ID。
+    pub id: String,
+    /// EN: API object type, normally `checkpoint.permission`.
+    /// 中文：API 对象类型，通常为 `checkpoint.permission`。
+    pub object: String,
+    /// EN: Unix timestamp for permission creation.
+    /// 中文：权限创建时间的 Unix 时间戳。
+    pub created_at: u64,
+    /// EN: Project id this permission grants access to.
+    /// 中文：此权限授予访问权限的项目 ID。
+    pub project_id: String,
+}
+
+/// EN: Paginated checkpoint permission list.
+/// 中文：分页 checkpoint permission 列表。
+#[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
+#[non_exhaustive]
+pub struct FineTuningCheckpointPermissionPage {
+    /// EN: API list object type.
+    /// 中文：API 列表对象类型。
+    pub object: String,
+    /// EN: Permissions on this page.
+    /// 中文：本页权限。
+    #[serde(default)]
+    pub data: Vec<FineTuningCheckpointPermission>,
+    /// EN: First permission id on this page.
+    /// 中文：本页第一个权限 ID。
+    #[serde(default)]
+    pub first_id: Option<String>,
+    /// EN: Last permission id on this page.
+    /// 中文：本页最后一个权限 ID。
+    #[serde(default)]
+    pub last_id: Option<String>,
+    /// EN: Whether more permissions are available.
+    /// 中文：是否还有更多权限。
+    pub has_more: bool,
+    /// EN: OpenAI request id from response headers.
+    /// 中文：响应头中的 OpenAI 请求 ID。
+    #[serde(skip)]
+    request_id: Option<RequestId>,
+}
+
+impl FineTuningCheckpointPermissionPage {
+    pub(crate) fn with_request_id(mut self, request_id: Option<RequestId>) -> Self {
+        self.request_id = request_id;
+        self
+    }
+
+    /// EN: Returns the OpenAI request id, when present.
+    /// 中文：返回 OpenAI 请求 ID，如存在。
+    pub fn request_id(&self) -> Option<&RequestId> {
+        self.request_id.as_ref()
+    }
+}
+
+/// EN: Deletion result returned for checkpoint permissions.
+/// 中文：checkpoint permission 的删除结果。
+#[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
+#[non_exhaustive]
+pub struct FineTuningCheckpointPermissionDeletion {
+    /// EN: Deleted permission id.
+    /// 中文：已删除的权限 ID。
+    pub id: String,
+    /// EN: API object type, normally `checkpoint.permission`.
+    /// 中文：API 对象类型，通常为 `checkpoint.permission`。
+    pub object: String,
+    /// EN: Whether the permission was deleted.
+    /// 中文：权限是否已删除。
+    pub deleted: bool,
+    /// EN: OpenAI request id from response headers.
+    /// 中文：响应头中的 OpenAI 请求 ID。
+    #[serde(skip)]
+    request_id: Option<RequestId>,
+}
+
+impl FineTuningCheckpointPermissionDeletion {
     pub(crate) fn with_request_id(mut self, request_id: Option<RequestId>) -> Self {
         self.request_id = request_id;
         self

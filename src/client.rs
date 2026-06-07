@@ -27,8 +27,9 @@ use crate::evals::{
 };
 use crate::files::{CreateFileRequest, FileContent, FileDeletion, FileObject, FilesPage};
 use crate::fine_tuning::{
-    CreateFineTuningJobRequest, FineTuningCheckpointPage, FineTuningEventPage, FineTuningJob,
-    FineTuningJobPage,
+    CreateFineTuningCheckpointPermissionRequest, CreateFineTuningJobRequest,
+    FineTuningCheckpointPage, FineTuningCheckpointPermissionDeletion,
+    FineTuningCheckpointPermissionPage, FineTuningEventPage, FineTuningJob, FineTuningJobPage,
 };
 use crate::images::{
     CreateImageEditRequest, CreateImageRequest, CreateImageVariationRequest, ImagesResponse,
@@ -1618,6 +1619,125 @@ impl FineTuningResource {
             transport: self.transport.clone(),
         }
     }
+
+    /// EN: Returns the Fine-tuning Checkpoints API resource.
+    /// 中文：返回 Fine-tuning Checkpoints API 资源。
+    pub fn checkpoints(&self) -> FineTuningCheckpointsResource {
+        FineTuningCheckpointsResource {
+            config: self.config.clone(),
+            transport: self.transport.clone(),
+        }
+    }
+}
+
+/// EN: Fine-tuning Checkpoints API resource.
+/// 中文：Fine-tuning Checkpoints API 资源。
+#[derive(Clone, Debug)]
+pub struct FineTuningCheckpointsResource {
+    config: ClientConfig,
+    transport: SharedTransport,
+}
+
+impl FineTuningCheckpointsResource {
+    /// EN: Returns the permissions resource for a fine-tuned model checkpoint.
+    /// 中文：返回微调模型 checkpoint 的 permissions 资源。
+    pub fn permissions(
+        &self,
+        fine_tuned_model_checkpoint: impl Into<String>,
+    ) -> FineTuningCheckpointPermissionsResource {
+        FineTuningCheckpointPermissionsResource {
+            config: self.config.clone(),
+            transport: self.transport.clone(),
+            fine_tuned_model_checkpoint: fine_tuned_model_checkpoint.into(),
+        }
+    }
+}
+
+/// EN: Fine-tuning Checkpoint Permissions API resource.
+/// 中文：Fine-tuning Checkpoint Permissions API 资源。
+#[derive(Clone, Debug)]
+pub struct FineTuningCheckpointPermissionsResource {
+    config: ClientConfig,
+    transport: SharedTransport,
+    fine_tuned_model_checkpoint: String,
+}
+
+impl FineTuningCheckpointPermissionsResource {
+    /// EN: Creates checkpoint permissions.
+    /// 中文：创建 checkpoint permissions。
+    pub async fn create<I, T>(
+        &self,
+        project_ids: I,
+    ) -> Result<FineTuningCheckpointPermissionPage, LingerError>
+    where
+        I: IntoIterator<Item = T>,
+        T: Into<String>,
+    {
+        let checkpoint = validate_fine_tuned_model_checkpoint(&self.fine_tuned_model_checkpoint)?;
+        let body = CreateFineTuningCheckpointPermissionRequest::new(project_ids)?;
+        let client = Client {
+            config: self.config.clone(),
+            transport: self.transport.clone(),
+        };
+        let path = format!("/v1/fine_tuning/checkpoints/{checkpoint}/permissions");
+        let request = client.build_json_request(HttpMethod::Post, &path, &body)?;
+        let response = self.transport.send(request).await?;
+        let (status, headers, body) = response.into_bytes().await?;
+        if !(200..300).contains(&status) {
+            return Err(parse_api_error(status, headers, &body));
+        }
+        let request_id = request_id_from_headers(&headers);
+        let response = serde_json::from_slice::<FineTuningCheckpointPermissionPage>(&body)?
+            .with_request_id(request_id);
+        Ok(response)
+    }
+
+    /// EN: Lists checkpoint permissions.
+    /// 中文：列出 checkpoint permissions。
+    pub async fn list(&self) -> Result<FineTuningCheckpointPermissionPage, LingerError> {
+        let checkpoint = validate_fine_tuned_model_checkpoint(&self.fine_tuned_model_checkpoint)?;
+        let client = Client {
+            config: self.config.clone(),
+            transport: self.transport.clone(),
+        };
+        let path = format!("/v1/fine_tuning/checkpoints/{checkpoint}/permissions");
+        let (headers, body) = client.send_retryable_get(&path).await?;
+        let request_id = request_id_from_headers(&headers);
+        let response = serde_json::from_slice::<FineTuningCheckpointPermissionPage>(&body)?
+            .with_request_id(request_id);
+        Ok(response)
+    }
+
+    /// EN: Retrieves checkpoint permissions using the deprecated retrieve endpoint.
+    /// 中文：使用已弃用的 retrieve 端点获取 checkpoint permissions。
+    pub async fn retrieve(&self) -> Result<FineTuningCheckpointPermissionPage, LingerError> {
+        self.list().await
+    }
+
+    /// EN: Deletes a checkpoint permission.
+    /// 中文：删除 checkpoint permission。
+    pub async fn delete(
+        &self,
+        permission_id: &str,
+    ) -> Result<FineTuningCheckpointPermissionDeletion, LingerError> {
+        let checkpoint = validate_fine_tuned_model_checkpoint(&self.fine_tuned_model_checkpoint)?;
+        let permission_id = validate_checkpoint_permission_id(permission_id)?;
+        let client = Client {
+            config: self.config.clone(),
+            transport: self.transport.clone(),
+        };
+        let path = format!("/v1/fine_tuning/checkpoints/{checkpoint}/permissions/{permission_id}");
+        let request = client.build_empty_request(HttpMethod::Delete, &path);
+        let response = self.transport.send(request).await?;
+        let (status, headers, body) = response.into_bytes().await?;
+        if !(200..300).contains(&status) {
+            return Err(parse_api_error(status, headers, &body));
+        }
+        let request_id = request_id_from_headers(&headers);
+        let response = serde_json::from_slice::<FineTuningCheckpointPermissionDeletion>(&body)?
+            .with_request_id(request_id);
+        Ok(response)
+    }
 }
 
 /// EN: Fine-tuning Jobs API resource.
@@ -3206,6 +3326,24 @@ fn validate_fine_tuning_job_id(value: &str) -> Result<&str, LingerError> {
         return Err(LingerError::invalid_config(
             "fine_tuning_job_id is required",
         ));
+    }
+    Ok(value)
+}
+
+fn validate_fine_tuned_model_checkpoint(value: &str) -> Result<&str, LingerError> {
+    let value = value.trim();
+    if value.is_empty() {
+        return Err(LingerError::invalid_config(
+            "fine_tuned_model_checkpoint is required",
+        ));
+    }
+    Ok(value)
+}
+
+fn validate_checkpoint_permission_id(value: &str) -> Result<&str, LingerError> {
+    let value = value.trim();
+    if value.is_empty() {
+        return Err(LingerError::invalid_config("permission_id is required"));
     }
     Ok(value)
 }

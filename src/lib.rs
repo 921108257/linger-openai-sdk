@@ -53,7 +53,8 @@ pub use crate::client::{
     ChatCompletionMessagesResource, ChatCompletionsResource, ChatResource, Client,
     CompletionsResource, ContainerFilesResource, ContainersResource, ConversationItemsResource,
     ConversationsResource, EmbeddingsResource, EvalRunOutputItemsResource, EvalRunsResource,
-    EvalsResource, FilesResource, FineTuningJobsResource, FineTuningResource, ImagesResource,
+    EvalsResource, FilesResource, FineTuningCheckpointPermissionsResource,
+    FineTuningCheckpointsResource, FineTuningJobsResource, FineTuningResource, ImagesResource,
     ModelsResource, ModerationsResource, RealtimeClientSecretsResource, RealtimeResource,
     ResponsesResource, RunStepsResource, ThreadMessagesResource, ThreadRunsResource,
     ThreadsResource, UploadPartsResource, UploadsResource, VectorStoreFileBatchesResource,
@@ -95,8 +96,10 @@ pub use crate::files::{
     FileObject, FileUpload, FilesPage,
 };
 pub use crate::fine_tuning::{
-    CreateFineTuningJobRequest, CreateFineTuningJobRequestBuilder, FineTuningCheckpoint,
-    FineTuningCheckpointPage, FineTuningEvent, FineTuningEventPage, FineTuningJob,
+    CreateFineTuningCheckpointPermissionRequest, CreateFineTuningJobRequest,
+    CreateFineTuningJobRequestBuilder, FineTuningCheckpoint, FineTuningCheckpointPage,
+    FineTuningCheckpointPermission, FineTuningCheckpointPermissionDeletion,
+    FineTuningCheckpointPermissionPage, FineTuningEvent, FineTuningEventPage, FineTuningJob,
     FineTuningJobPage,
 };
 pub use crate::images::{

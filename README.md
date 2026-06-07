@@ -55,6 +55,10 @@ Initial API coverage focuses on the current Responses API:
 - `POST /v1/fine_tuning/jobs/{fine_tuning_job_id}/cancel` via `client.fine_tuning().jobs().cancel(...)`
 - `POST /v1/fine_tuning/jobs/{fine_tuning_job_id}/pause` via `client.fine_tuning().jobs().pause(...)`
 - `POST /v1/fine_tuning/jobs/{fine_tuning_job_id}/resume` via `client.fine_tuning().jobs().resume(...)`
+- `POST /v1/fine_tuning/checkpoints/{fine_tuned_model_checkpoint}/permissions` via `client.fine_tuning().checkpoints().permissions(...).create(...)`
+- `GET /v1/fine_tuning/checkpoints/{fine_tuned_model_checkpoint}/permissions` via `client.fine_tuning().checkpoints().permissions(...).list()`
+- deprecated `GET /v1/fine_tuning/checkpoints/{fine_tuned_model_checkpoint}/permissions` via `client.fine_tuning().checkpoints().permissions(...).retrieve()`
+- `DELETE /v1/fine_tuning/checkpoints/{fine_tuned_model_checkpoint}/permissions/{permission_id}` via `client.fine_tuning().checkpoints().permissions(...).delete(...)`
 - `POST /v1/images/generations` via `client.images().generate(...)`
 - `POST /v1/images/edits` via `client.images().edit(...)`
 - `POST /v1/images/variations` via `client.images().variation(...)`
@@ -183,6 +187,7 @@ Official docs consulted:
 - `https://platform.openai.com/docs/api-reference/fine-tuning/cancel`
 - `https://platform.openai.com/docs/api-reference/fine-tuning/pause`
 - `https://platform.openai.com/docs/api-reference/fine-tuning/resume`
+- `https://unpkg.com/openai@latest/resources/fine-tuning/checkpoints/permissions.d.ts`
 - `https://platform.openai.com/docs/api-reference/images/create`
 - `https://platform.openai.com/docs/api-reference/images/createEdit`
 - `https://platform.openai.com/docs/api-reference/images/createVariation`
