@@ -34,7 +34,8 @@ pub use crate::assistants::{
     CreateAssistantRequestBuilder,
 };
 pub use crate::audio::{
-    AudioSpeechResponse, AudioTranscription, AudioTranslation, AudioUpload, CreateSpeechRequest,
+    AudioSpeechResponse, AudioTranscription, AudioTranslation, AudioUpload, AudioVoiceConsent,
+    AudioVoiceConsentDeletion, AudioVoiceConsentPage, CreateSpeechRequest,
     CreateSpeechRequestBuilder, CreateTranscriptionRequest, CreateTranscriptionRequestBuilder,
     CreateTranslationRequest, CreateTranslationRequestBuilder,
 };
@@ -49,8 +50,8 @@ pub use crate::chat::{
     ModifyChatCompletionRequestBuilder,
 };
 pub use crate::client::{
-    AssistantsResource, AudioResource, AudioSpeechResource, BatchesResource,
-    ChatCompletionMessagesResource, ChatCompletionsResource, ChatResource, Client,
+    AssistantsResource, AudioResource, AudioSpeechResource, AudioVoiceConsentsResource,
+    BatchesResource, ChatCompletionMessagesResource, ChatCompletionsResource, ChatResource, Client,
     CompletionsResource, ContainerFilesResource, ContainersResource, ConversationItemsResource,
     ConversationsResource, EmbeddingsResource, EvalRunOutputItemsResource, EvalRunsResource,
     EvalsResource, FilesResource, FineTuningCheckpointPermissionsResource,

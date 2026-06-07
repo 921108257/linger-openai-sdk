@@ -1,6 +1,7 @@
 use crate::assistants::{Assistant, AssistantDeletion, AssistantPage, CreateAssistantRequest};
 use crate::audio::{
-    AudioSpeechResponse, AudioTranscription, AudioTranslation, CreateSpeechRequest,
+    AudioSpeechResponse, AudioTranscription, AudioTranslation, AudioVoiceConsent,
+    AudioVoiceConsentDeletion, AudioVoiceConsentPage, CreateSpeechRequest,
     CreateTranscriptionRequest, CreateTranslationRequest,
 };
 use crate::batches::{Batch, BatchListPage, CreateBatchRequest};
@@ -1420,6 +1421,15 @@ impl AudioResource {
             transport: self.transport.clone(),
         }
     }
+
+    /// EN: Returns the Audio Voice Consents API resource.
+    /// 中文：返回 Audio Voice Consents API 资源。
+    pub fn voice_consents(&self) -> AudioVoiceConsentsResource {
+        AudioVoiceConsentsResource {
+            config: self.config.clone(),
+            transport: self.transport.clone(),
+        }
+    }
 }
 
 /// EN: Audio Speech API resource.
@@ -1522,6 +1532,72 @@ impl AudioTranslationsResource {
         let request_id = request_id_from_headers(&headers);
         let response =
             serde_json::from_slice::<AudioTranslation>(&body)?.with_request_id(request_id);
+        Ok(response)
+    }
+}
+
+/// EN: Audio Voice Consents API resource.
+/// 中文：Audio Voice Consents API 资源。
+#[derive(Clone, Debug)]
+pub struct AudioVoiceConsentsResource {
+    config: ClientConfig,
+    transport: SharedTransport,
+}
+
+impl AudioVoiceConsentsResource {
+    /// EN: Lists voice consent recordings with `GET /v1/audio/voice_consents`.
+    /// 中文：使用 `GET /v1/audio/voice_consents` 列出 voice consent 录音。
+    pub async fn list(&self) -> Result<AudioVoiceConsentPage, LingerError> {
+        let client = Client {
+            config: self.config.clone(),
+            transport: self.transport.clone(),
+        };
+        let (headers, body) = client
+            .send_retryable_get("/v1/audio/voice_consents")
+            .await?;
+        let request_id = request_id_from_headers(&headers);
+        let response =
+            serde_json::from_slice::<AudioVoiceConsentPage>(&body)?.with_request_id(request_id);
+        Ok(response)
+    }
+
+    /// EN: Retrieves a voice consent recording.
+    /// 中文：获取 voice consent 录音。
+    pub async fn retrieve(&self, voice_consent_id: &str) -> Result<AudioVoiceConsent, LingerError> {
+        let voice_consent_id = validate_voice_consent_id(voice_consent_id)?;
+        let client = Client {
+            config: self.config.clone(),
+            transport: self.transport.clone(),
+        };
+        let path = format!("/v1/audio/voice_consents/{voice_consent_id}");
+        let (headers, body) = client.send_retryable_get(&path).await?;
+        let request_id = request_id_from_headers(&headers);
+        let response =
+            serde_json::from_slice::<AudioVoiceConsent>(&body)?.with_request_id(request_id);
+        Ok(response)
+    }
+
+    /// EN: Deletes a voice consent recording.
+    /// 中文：删除 voice consent 录音。
+    pub async fn delete(
+        &self,
+        voice_consent_id: &str,
+    ) -> Result<AudioVoiceConsentDeletion, LingerError> {
+        let voice_consent_id = validate_voice_consent_id(voice_consent_id)?;
+        let client = Client {
+            config: self.config.clone(),
+            transport: self.transport.clone(),
+        };
+        let path = format!("/v1/audio/voice_consents/{voice_consent_id}");
+        let request = client.build_empty_request(HttpMethod::Delete, &path);
+        let response = self.transport.send(request).await?;
+        let (status, headers, body) = response.into_bytes().await?;
+        if !(200..300).contains(&status) {
+            return Err(parse_api_error(status, headers, &body));
+        }
+        let request_id = request_id_from_headers(&headers);
+        let response =
+            serde_json::from_slice::<AudioVoiceConsentDeletion>(&body)?.with_request_id(request_id);
         Ok(response)
     }
 }
@@ -3376,6 +3452,14 @@ fn validate_container_file_id(value: &str) -> Result<&str, LingerError> {
     let value = value.trim();
     if value.is_empty() {
         return Err(LingerError::invalid_config("container_file_id is required"));
+    }
+    Ok(value)
+}
+
+fn validate_voice_consent_id(value: &str) -> Result<&str, LingerError> {
+    let value = value.trim();
+    if value.is_empty() {
+        return Err(LingerError::invalid_config("voice_consent_id is required"));
     }
     Ok(value)
 }

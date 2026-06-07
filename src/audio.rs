@@ -515,6 +515,120 @@ impl AudioTranslation {
     }
 }
 
+/// EN: Voice consent recording used to authorize custom voice creation.
+/// 中文：用于授权创建自定义语音的 voice consent 录音。
+#[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
+#[non_exhaustive]
+pub struct AudioVoiceConsent {
+    /// EN: API object type, normally `audio.voice_consent`.
+    /// 中文：API 对象类型，通常为 `audio.voice_consent`。
+    pub object: String,
+    /// EN: Consent recording id.
+    /// 中文：consent 录音 ID。
+    pub id: String,
+    /// EN: Label provided when the consent recording was uploaded.
+    /// 中文：上传 consent 录音时提供的标签。
+    pub name: String,
+    /// EN: BCP 47 language tag for the consent phrase.
+    /// 中文：consent 短语的 BCP 47 语言标签。
+    pub language: String,
+    /// EN: Unix timestamp for creation.
+    /// 中文：创建时间的 Unix 时间戳。
+    pub created_at: u64,
+    /// EN: OpenAI request id from response headers.
+    /// 中文：响应头中的 OpenAI 请求 ID。
+    #[serde(skip)]
+    request_id: Option<RequestId>,
+}
+
+impl AudioVoiceConsent {
+    pub(crate) fn with_request_id(mut self, request_id: Option<RequestId>) -> Self {
+        self.request_id = request_id;
+        self
+    }
+
+    /// EN: Returns the OpenAI request id, when present.
+    /// 中文：返回 OpenAI 请求 ID，如存在。
+    pub fn request_id(&self) -> Option<&RequestId> {
+        self.request_id.as_ref()
+    }
+}
+
+/// EN: Paginated voice consent list.
+/// 中文：分页 voice consent 列表。
+#[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
+#[non_exhaustive]
+pub struct AudioVoiceConsentPage {
+    /// EN: API list object type.
+    /// 中文：API 列表对象类型。
+    pub object: String,
+    /// EN: Voice consent recordings on this page.
+    /// 中文：本页 voice consent 录音。
+    #[serde(default)]
+    pub data: Vec<AudioVoiceConsent>,
+    /// EN: First voice consent id on this page.
+    /// 中文：本页第一个 voice consent ID。
+    #[serde(default)]
+    pub first_id: Option<String>,
+    /// EN: Last voice consent id on this page.
+    /// 中文：本页最后一个 voice consent ID。
+    #[serde(default)]
+    pub last_id: Option<String>,
+    /// EN: Whether more voice consents are available.
+    /// 中文：是否还有更多 voice consent。
+    pub has_more: bool,
+    /// EN: OpenAI request id from response headers.
+    /// 中文：响应头中的 OpenAI 请求 ID。
+    #[serde(skip)]
+    request_id: Option<RequestId>,
+}
+
+impl AudioVoiceConsentPage {
+    pub(crate) fn with_request_id(mut self, request_id: Option<RequestId>) -> Self {
+        self.request_id = request_id;
+        self
+    }
+
+    /// EN: Returns the OpenAI request id, when present.
+    /// 中文：返回 OpenAI 请求 ID，如存在。
+    pub fn request_id(&self) -> Option<&RequestId> {
+        self.request_id.as_ref()
+    }
+}
+
+/// EN: Deletion result returned for voice consent recordings.
+/// 中文：voice consent 录音的删除结果。
+#[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
+#[non_exhaustive]
+pub struct AudioVoiceConsentDeletion {
+    /// EN: Deleted voice consent id.
+    /// 中文：已删除的 voice consent ID。
+    pub id: String,
+    /// EN: API object type, normally `audio.voice_consent`.
+    /// 中文：API 对象类型，通常为 `audio.voice_consent`。
+    pub object: String,
+    /// EN: Whether the voice consent was deleted.
+    /// 中文：voice consent 是否已删除。
+    pub deleted: bool,
+    /// EN: OpenAI request id from response headers.
+    /// 中文：响应头中的 OpenAI 请求 ID。
+    #[serde(skip)]
+    request_id: Option<RequestId>,
+}
+
+impl AudioVoiceConsentDeletion {
+    pub(crate) fn with_request_id(mut self, request_id: Option<RequestId>) -> Self {
+        self.request_id = request_id;
+        self
+    }
+
+    /// EN: Returns the OpenAI request id, when present.
+    /// 中文：返回 OpenAI 请求 ID，如存在。
+    pub fn request_id(&self) -> Option<&RequestId> {
+        self.request_id.as_ref()
+    }
+}
+
 fn apply_audio_multipart(
     request: &mut HttpRequest,
     file: &AudioUpload,
