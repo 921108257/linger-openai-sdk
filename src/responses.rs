@@ -56,6 +56,10 @@ pub struct CreateResponseRequest {
     /// 中文：用于相似请求提示缓存分桶的可选键。
     #[serde(skip_serializing_if = "Option::is_none")]
     pub prompt_cache_key: Option<String>,
+    /// EN: Optional stable safety identifier for abuse detection.
+    /// 中文：用于滥用检测的可选稳定安全标识符。
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub safety_identifier: Option<String>,
     /// EN: Optional text generation configuration.
     /// 中文：可选的文本生成配置。
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -99,6 +103,7 @@ pub struct CreateResponseRequestBuilder {
     top_p: Option<f64>,
     truncation: Option<ResponseTruncation>,
     prompt_cache_key: Option<String>,
+    safety_identifier: Option<String>,
     text: Option<ResponseTextConfig>,
     extra: BTreeMap<String, Value>,
 }
@@ -181,6 +186,13 @@ impl CreateResponseRequestBuilder {
         self
     }
 
+    /// EN: Sets the stable safety identifier for abuse detection.
+    /// 中文：设置用于滥用检测的稳定安全标识符。
+    pub fn safety_identifier(mut self, safety_identifier: impl Into<String>) -> Self {
+        self.safety_identifier = Some(safety_identifier.into());
+        self
+    }
+
     /// EN: Sets text generation configuration.
     /// 中文：设置文本生成配置。
     pub fn text(mut self, text: ResponseTextConfig) -> Self {
@@ -230,6 +242,16 @@ impl CreateResponseRequestBuilder {
             ));
         }
         validate_optional_string("prompt_cache_key", self.prompt_cache_key.as_deref())?;
+        validate_optional_string("safety_identifier", self.safety_identifier.as_deref())?;
+        if self
+            .safety_identifier
+            .as_deref()
+            .is_some_and(|value| value.chars().count() > 64)
+        {
+            return Err(LingerError::invalid_config(
+                "safety_identifier must be at most 64 characters",
+            ));
+        }
         validate_extra_fields(&self.extra)?;
         Ok(CreateResponseRequest {
             model,
@@ -243,6 +265,7 @@ impl CreateResponseRequestBuilder {
             top_p: self.top_p,
             truncation: self.truncation,
             prompt_cache_key: self.prompt_cache_key,
+            safety_identifier: self.safety_identifier,
             text: self.text,
             stream: None,
             extra: self.extra,
