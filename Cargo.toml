@@ -1,0 +1,36 @@
+[package]
+name = "linger-openai-sdk"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.82"
+license = "MIT OR Apache-2.0"
+description = "Rust-native SDK for OpenAI APIs."
+
+[features]
+default = ["reqwest-transport", "rustls-tls"]
+reqwest-transport = ["dep:reqwest"]
+rustls-tls = ["reqwest?/rustls-tls"]
+native-tls = ["reqwest?/native-tls"]
+
+[dependencies]
+base64 = "0.22"
+bytes = "1.11"
+futures-core = "0.3"
+futures-util = "0.3"
+hmac = "0.12"
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+sha2 = "0.10"
+
+[dependencies.reqwest]
+version = "0.12"
+default-features = false
+features = ["charset", "http2", "json", "stream"]
+optional = true
+
+[dev-dependencies]
+futures = "0.3"
+
+[[example]]
+name = "responses_create"
+required-features = ["reqwest-transport"]

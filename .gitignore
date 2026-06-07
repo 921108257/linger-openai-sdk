@@ -1,0 +1,10 @@
+/target/
+/.codegraph/
+/.idea/
+**/*.rs.bk
+/.cursor/
+/tests/
+/examples/
+CONTEXT.md
+AGENTS.md
+/docs/

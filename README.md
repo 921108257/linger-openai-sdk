@@ -1,0 +1,297 @@
+# linger-openai-sdk
+
+Rust-native SDK for OpenAI APIs.
+
+This crate is built from the repository ADRs in `docs/adr/`:
+
+- runtime-neutral core request, response, error, and streaming types
+- default `reqwest` transport behind feature flags
+- structured non-exhaustive errors
+- redacted diagnostics by default
+- incremental SSE streaming
+- focused tests for request construction, error parsing, retry classification, and streaming decode
+
+## Implemented API Surface
+
+Initial API coverage focuses on the current Responses API:
+
+- `GET /v1/models` via `client.models().list()`
+- `GET /v1/models/{model}` via `client.models().retrieve(...)`
+- `DELETE /v1/models/{model}` via `client.models().delete(...)`
+- `POST /v1/files` via `client.files().create(...)`
+- `GET /v1/files` via `client.files().list()`
+- `GET /v1/files/{file_id}` via `client.files().retrieve(...)`
+- `DELETE /v1/files/{file_id}` via `client.files().delete(...)`
+- streaming `GET /v1/files/{file_id}/content` via `client.files().content(...)`
+- `POST /v1/uploads` via `client.uploads().create(...)`
+- `POST /v1/uploads/{upload_id}/parts` via `client.uploads().parts(...).create(...)`
+- `POST /v1/uploads/{upload_id}/complete` via `client.uploads().complete(...)`
+- `POST /v1/uploads/{upload_id}/cancel` via `client.uploads().cancel(...)`
+- `POST /v1/vector_stores` via `client.vector_stores().create(...)`
+- `GET /v1/vector_stores` via `client.vector_stores().list()`
+- `GET /v1/vector_stores/{vector_store_id}` via `client.vector_stores().retrieve(...)`
+- `POST /v1/vector_stores/{vector_store_id}` via `client.vector_stores().modify(...)`
+- `POST /v1/vector_stores/{vector_store_id}/search` via `client.vector_stores().search(...)`
+- `DELETE /v1/vector_stores/{vector_store_id}` via `client.vector_stores().delete(...)`
+- `POST /v1/vector_stores/{vector_store_id}/files` via `client.vector_stores().files(...).create(...)`
+- `GET /v1/vector_stores/{vector_store_id}/files` via `client.vector_stores().files(...).list()`
+- `GET /v1/vector_stores/{vector_store_id}/files/{file_id}` via `client.vector_stores().files(...).retrieve(...)`
+- `POST /v1/vector_stores/{vector_store_id}/files/{file_id}` via `client.vector_stores().files(...).modify(...)`
+- `GET /v1/vector_stores/{vector_store_id}/files/{file_id}/content` via `client.vector_stores().files(...).content(...)`
+- `DELETE /v1/vector_stores/{vector_store_id}/files/{file_id}` via `client.vector_stores().files(...).delete(...)`
+- `POST /v1/vector_stores/{vector_store_id}/file_batches` via `client.vector_stores().file_batches(...).create(...)`
+- `GET /v1/vector_stores/{vector_store_id}/file_batches/{batch_id}` via `client.vector_stores().file_batches(...).retrieve(...)`
+- `POST /v1/vector_stores/{vector_store_id}/file_batches/{batch_id}/cancel` via `client.vector_stores().file_batches(...).cancel(...)`
+- `GET /v1/vector_stores/{vector_store_id}/file_batches/{batch_id}/files` via `client.vector_stores().file_batches(...).list_files(...)`
+- `POST /v1/batches` via `client.batches().create(...)`
+- `GET /v1/batches` via `client.batches().list()`
+- `GET /v1/batches/{batch_id}` via `client.batches().retrieve(...)`
+- `POST /v1/batches/{batch_id}/cancel` via `client.batches().cancel(...)`
+- `POST /v1/fine_tuning/jobs` via `client.fine_tuning().jobs().create(...)`
+- `GET /v1/fine_tuning/jobs` via `client.fine_tuning().jobs().list()`
+- `GET /v1/fine_tuning/jobs/{fine_tuning_job_id}` via `client.fine_tuning().jobs().retrieve(...)`
+- `GET /v1/fine_tuning/jobs/{fine_tuning_job_id}/events` via `client.fine_tuning().jobs().list_events(...)`
+- `GET /v1/fine_tuning/jobs/{fine_tuning_job_id}/checkpoints` via `client.fine_tuning().jobs().list_checkpoints(...)`
+- `POST /v1/fine_tuning/jobs/{fine_tuning_job_id}/cancel` via `client.fine_tuning().jobs().cancel(...)`
+- `POST /v1/fine_tuning/jobs/{fine_tuning_job_id}/pause` via `client.fine_tuning().jobs().pause(...)`
+- `POST /v1/fine_tuning/jobs/{fine_tuning_job_id}/resume` via `client.fine_tuning().jobs().resume(...)`
+- `POST /v1/images/generations` via `client.images().generate(...)`
+- `POST /v1/images/edits` via `client.images().edit(...)`
+- `POST /v1/images/variations` via `client.images().variation(...)`
+- streaming `POST /v1/audio/speech` via `client.audio().speech().create(...)`
+- `POST /v1/audio/transcriptions` via `client.audio().transcriptions().create(...)`
+- `POST /v1/audio/translations` via `client.audio().translations().create(...)`
+- `POST /v1/chat/completions` via `client.chat().completions().create(...)`
+- `GET /v1/chat/completions` via `client.chat().completions().list()`
+- `GET /v1/chat/completions/{completion_id}` via `client.chat().completions().retrieve(...)`
+- `POST /v1/chat/completions/{completion_id}` via `client.chat().completions().modify(...)`
+- `DELETE /v1/chat/completions/{completion_id}` via `client.chat().completions().delete(...)`
+- `GET /v1/chat/completions/{completion_id}/messages` via `client.chat().completions().messages().list(...)`
+- `POST /v1/embeddings` via `client.embeddings().create(...)`
+- `POST /v1/moderations` via `client.moderations().create(...)`
+- `POST /v1/containers` via `client.containers().create(...)`
+- `GET /v1/containers` via `client.containers().list()`
+- `GET /v1/containers/{container_id}` via `client.containers().retrieve(...)`
+- `DELETE /v1/containers/{container_id}` via `client.containers().delete(...)`
+- `POST /v1/containers/{container_id}/files` via `client.containers().files(...).create(...)`
+- `GET /v1/containers/{container_id}/files` via `client.containers().files(...).list()`
+- `GET /v1/containers/{container_id}/files/{file_id}` via `client.containers().files(...).retrieve(...)`
+- `DELETE /v1/containers/{container_id}/files/{file_id}` via `client.containers().files(...).delete(...)`
+- streaming `GET /v1/containers/{container_id}/files/{file_id}/content` via `client.containers().files(...).content(...)`
+- `POST /v1/evals` via `client.evals().create(...)`
+- `GET /v1/evals` via `client.evals().list()`
+- `GET /v1/evals/{eval_id}` via `client.evals().retrieve(...)`
+- `POST /v1/evals/{eval_id}` via `client.evals().modify(...)`
+- `DELETE /v1/evals/{eval_id}` via `client.evals().delete(...)`
+- `POST /v1/evals/{eval_id}/runs` via `client.evals().runs(...).create(...)`
+- `GET /v1/evals/{eval_id}/runs` via `client.evals().runs(...).list()`
+- `GET /v1/evals/{eval_id}/runs/{run_id}` via `client.evals().runs(...).retrieve(...)`
+- `POST /v1/evals/{eval_id}/runs/{run_id}/cancel` via `client.evals().runs(...).cancel(...)`
+- `DELETE /v1/evals/{eval_id}/runs/{run_id}` via `client.evals().runs(...).delete(...)`
+- `GET /v1/evals/{eval_id}/runs/{run_id}/output_items` via `client.evals().runs(...).output_items(...).list()`
+- `GET /v1/evals/{eval_id}/runs/{run_id}/output_items/{output_item_id}` via `client.evals().runs(...).output_items(...).retrieve(...)`
+- `POST /v1/realtime/client_secrets` via `client.realtime().client_secrets().create(...)`
+- `POST /v1/conversations` via `client.conversations().create(...)`
+- `GET /v1/conversations/{conversation_id}` via `client.conversations().retrieve(...)`
+- `POST /v1/conversations/{conversation_id}` via `client.conversations().modify(...)`
+- `DELETE /v1/conversations/{conversation_id}` via `client.conversations().delete(...)`
+- `POST /v1/conversations/{conversation_id}/items` via `client.conversations().items(...).create(...)`
+- `GET /v1/conversations/{conversation_id}/items` via `client.conversations().items(...).list()`
+- `GET /v1/conversations/{conversation_id}/items/{item_id}` via `client.conversations().items(...).retrieve(...)`
+- `DELETE /v1/conversations/{conversation_id}/items/{item_id}` via `client.conversations().items(...).delete(...)`
+- deprecated Assistants v2:
+  - `POST /v1/assistants` via `client.assistants().create(...)`
+  - `GET /v1/assistants` via `client.assistants().list()`
+  - `GET /v1/assistants/{assistant_id}` via `client.assistants().retrieve(...)`
+  - `DELETE /v1/assistants/{assistant_id}` via `client.assistants().delete(...)`
+  - `POST /v1/threads` via `client.threads().create(...)`
+  - `GET /v1/threads/{thread_id}` via `client.threads().retrieve(...)`
+  - `POST /v1/threads/{thread_id}` via `client.threads().modify(...)`
+  - `DELETE /v1/threads/{thread_id}` via `client.threads().delete(...)`
+  - `POST /v1/threads/runs` via `client.threads().create_and_run(...)`
+  - `POST /v1/threads/{thread_id}/messages` via `client.threads().messages(...).create(...)`
+  - `GET /v1/threads/{thread_id}/messages` via `client.threads().messages(...).list()`
+  - `GET /v1/threads/{thread_id}/messages/{message_id}` via `client.threads().messages(...).retrieve(...)`
+  - `POST /v1/threads/{thread_id}/messages/{message_id}` via `client.threads().messages(...).modify(...)`
+  - `DELETE /v1/threads/{thread_id}/messages/{message_id}` via `client.threads().messages(...).delete(...)`
+  - `POST /v1/threads/{thread_id}/runs` via `client.threads().runs(...).create(...)`
+  - `GET /v1/threads/{thread_id}/runs` via `client.threads().runs(...).list()`
+  - `GET /v1/threads/{thread_id}/runs/{run_id}` via `client.threads().runs(...).retrieve(...)`
+  - `POST /v1/threads/{thread_id}/runs/{run_id}` via `client.threads().runs(...).modify(...)`
+  - `POST /v1/threads/{thread_id}/runs/{run_id}/cancel` via `client.threads().runs(...).cancel(...)`
+  - `POST /v1/threads/{thread_id}/runs/{run_id}/submit_tool_outputs` via `client.threads().runs(...).submit_tool_outputs(...)`
+  - `GET /v1/threads/{thread_id}/runs/{run_id}/steps` via `client.threads().runs(...).steps(...).list()`
+  - `GET /v1/threads/{thread_id}/runs/{run_id}/steps/{step_id}` via `client.threads().runs(...).steps(...).retrieve(...)`
+- `POST /v1/responses` via `client.responses().create(...)`
+- streaming `POST /v1/responses` via `client.responses().create_stream(...)`
+- `GET /v1/responses/{response_id}` via `client.responses().retrieve(...)`
+- `POST /v1/responses/{response_id}/cancel` via `client.responses().cancel(...)`
+- `DELETE /v1/responses/{response_id}` via `client.responses().delete(...)`
+- `GET /v1/responses/{response_id}/input_items` via `client.responses().list_input_items(...)`
+- `POST /v1/responses/input_tokens` via `client.responses().count_input_tokens(...)`
+- `POST /v1/responses/compact` via `client.responses().compact(...)`
+
+SDK utilities:
+
+- Standard Webhooks signature verification via `WebhookVerifier`
+
+Official docs consulted:
+
+- `https://platform.openai.com/docs/api-reference/models/list`
+- `https://platform.openai.com/docs/api-reference/models/retrieve`
+- `https://platform.openai.com/docs/api-reference/models/delete`
+- `https://unpkg.com/openai@latest/resources/models.d.ts`
+- `https://platform.openai.com/docs/api-reference/files/create`
+- `https://platform.openai.com/docs/api-reference/files/list`
+- `https://platform.openai.com/docs/api-reference/files/retrieve`
+- `https://platform.openai.com/docs/api-reference/files/delete`
+- `https://developers.openai.com/api/reference/resources/files/methods/content`
+- `https://platform.openai.com/docs/api-reference/uploads/create`
+- `https://platform.openai.com/docs/api-reference/uploads/add-part`
+- `https://platform.openai.com/docs/api-reference/uploads/complete`
+- `https://platform.openai.com/docs/api-reference/uploads/cancel`
+- `https://platform.openai.com/docs/api-reference/vector-stores/create`
+- `https://platform.openai.com/docs/api-reference/vector-stores/list`
+- `https://platform.openai.com/docs/api-reference/vector-stores/retrieve`
+- `https://platform.openai.com/docs/api-reference/vector-stores/modify`
+- `https://platform.openai.com/docs/api-reference/vector-stores/search`
+- `https://platform.openai.com/docs/api-reference/vector-stores/delete`
+- `https://unpkg.com/openai@6.8.0/resources/vector-stores/vector-stores.d.ts`
+- `https://platform.openai.com/docs/api-reference/vector-stores-files/createFile`
+- `https://platform.openai.com/docs/api-reference/vector-stores-files/listFiles`
+- `https://platform.openai.com/docs/api-reference/vector-stores-files/getFile`
+- `https://platform.openai.com/docs/api-reference/vector-stores-files/updateFileAttributes`
+- `https://platform.openai.com/docs/api-reference/vector-stores-files/getFileContent`
+- `https://platform.openai.com/docs/api-reference/vector-stores-files/deleteFile`
+- `https://unpkg.com/openai@6.8.0/resources/vector-stores/files.d.ts`
+- `https://unpkg.com/openai@latest/resources/vector-stores/files.d.ts`
+- `https://platform.openai.com/docs/api-reference/vector-stores-file-batches/createBatch`
+- `https://platform.openai.com/docs/api-reference/vector-stores-file-batches/getBatch`
+- `https://platform.openai.com/docs/api-reference/vector-stores-file-batches/cancelBatch`
+- `https://platform.openai.com/docs/api-reference/vector-stores-file-batches/listBatchFiles`
+- `https://platform.openai.com/docs/api-reference/batch/create`
+- `https://platform.openai.com/docs/api-reference/batch/list`
+- `https://platform.openai.com/docs/api-reference/batch/retrieve`
+- `https://platform.openai.com/docs/api-reference/batch/cancel`
+- `https://platform.openai.com/docs/api-reference/fine-tuning/create`
+- `https://platform.openai.com/docs/api-reference/fine-tuning/list`
+- `https://platform.openai.com/docs/api-reference/fine-tuning/retrieve`
+- `https://platform.openai.com/docs/api-reference/fine-tuning/list-events`
+- `https://platform.openai.com/docs/api-reference/fine-tuning/list-checkpoints`
+- `https://platform.openai.com/docs/api-reference/fine-tuning/cancel`
+- `https://platform.openai.com/docs/api-reference/fine-tuning/pause`
+- `https://platform.openai.com/docs/api-reference/fine-tuning/resume`
+- `https://platform.openai.com/docs/api-reference/images/create`
+- `https://platform.openai.com/docs/api-reference/images/createEdit`
+- `https://platform.openai.com/docs/api-reference/images/createVariation`
+- `https://platform.openai.com/docs/api-reference/audio/createSpeech`
+- `https://platform.openai.com/docs/api-reference/audio/createTranscription`
+- `https://platform.openai.com/docs/api-reference/audio/createTranslation`
+- `https://platform.openai.com/docs/api-reference/chat/create`
+- `https://platform.openai.com/docs/api-reference/chat/get`
+- `https://platform.openai.com/docs/api-reference/chat/list`
+- `https://platform.openai.com/docs/api-reference/chat/update`
+- `https://platform.openai.com/docs/api-reference/chat/delete`
+- `https://platform.openai.com/docs/api-reference/chat/getMessages`
+- `https://github.com/openai/openai-openapi/blob/master/openapi.yaml`
+- `https://unpkg.com/openai@latest/resources/chat/completions/completions.d.ts`
+- `https://unpkg.com/openai@latest/resources/chat/completions/messages.d.ts`
+- `https://platform.openai.com/docs/api-reference/embeddings/create`
+- `https://platform.openai.com/docs/api-reference/moderations/create`
+- `https://platform.openai.com/docs/api-reference/containers/create`
+- `https://platform.openai.com/docs/api-reference/containers/list`
+- `https://platform.openai.com/docs/api-reference/containers/retrieve`
+- `https://platform.openai.com/docs/api-reference/containers/delete`
+- `https://platform.openai.com/docs/api-reference/container-files/create`
+- `https://platform.openai.com/docs/api-reference/container-files/list`
+- `https://platform.openai.com/docs/api-reference/container-files/retrieve`
+- `https://platform.openai.com/docs/api-reference/container-files/delete`
+- `https://platform.openai.com/docs/api-reference/container-files/content`
+- `https://platform.openai.com/docs/api-reference/evals/create`
+- `https://platform.openai.com/docs/api-reference/evals/list`
+- `https://platform.openai.com/docs/api-reference/evals/retrieve`
+- `https://platform.openai.com/docs/api-reference/evals/update`
+- `https://platform.openai.com/docs/api-reference/evals/delete`
+- `https://platform.openai.com/docs/api-reference/evals/runs/create`
+- `https://platform.openai.com/docs/api-reference/evals/runs/list`
+- `https://platform.openai.com/docs/api-reference/evals/runs/retrieve`
+- `https://platform.openai.com/docs/api-reference/evals/runs/cancel`
+- `https://platform.openai.com/docs/api-reference/evals/runs/delete`
+- `https://platform.openai.com/docs/api-reference/evals/output-items/list`
+- `https://platform.openai.com/docs/api-reference/evals/output-items/retrieve`
+- `https://unpkg.com/openai@6.8.0/resources/evals/runs/runs.d.ts`
+- `https://unpkg.com/openai@6.8.0/resources/evals/runs/output-items.d.ts`
+- `https://platform.openai.com/docs/api-reference/realtime-sessions/create-client-secret`
+- `https://platform.openai.com/docs/api-reference/conversations/create`
+- `https://platform.openai.com/docs/api-reference/conversations/retrieve`
+- `https://platform.openai.com/docs/api-reference/conversations/update`
+- `https://platform.openai.com/docs/api-reference/conversations/delete`
+- `https://platform.openai.com/docs/api-reference/conversation-items/create`
+- `https://platform.openai.com/docs/api-reference/conversation-items/list`
+- `https://platform.openai.com/docs/api-reference/conversation-items/retrieve`
+- `https://platform.openai.com/docs/api-reference/conversation-items/delete`
+- `https://platform.openai.com/docs/api-reference/assistants/createAssistant`
+- `https://platform.openai.com/docs/api-reference/assistants/listAssistants`
+- `https://platform.openai.com/docs/api-reference/assistants/getAssistant`
+- `https://platform.openai.com/docs/api-reference/assistants/deleteAssistant`
+- `https://platform.openai.com/docs/api-reference/threads/createThread`
+- `https://platform.openai.com/docs/api-reference/threads/getThread`
+- `https://platform.openai.com/docs/api-reference/threads/modifyThread`
+- `https://platform.openai.com/docs/api-reference/threads/deleteThread`
+- `https://platform.openai.com/docs/api-reference/runs/createThreadAndRun`
+- `https://platform.openai.com/docs/api-reference/messages/createMessage`
+- `https://platform.openai.com/docs/api-reference/messages/listMessages`
+- `https://platform.openai.com/docs/api-reference/messages/getMessage`
+- `https://platform.openai.com/docs/api-reference/messages/modifyMessage`
+- `https://platform.openai.com/docs/api-reference/messages/deleteMessage`
+- `https://platform.openai.com/docs/api-reference/runs/createRun`
+- `https://platform.openai.com/docs/api-reference/runs/listRuns`
+- `https://platform.openai.com/docs/api-reference/runs/getRun`
+- `https://platform.openai.com/docs/api-reference/runs/modifyRun`
+- `https://platform.openai.com/docs/api-reference/runs/cancelRun`
+- `https://platform.openai.com/docs/api-reference/runs/submitToolOutputs`
+- `https://platform.openai.com/docs/api-reference/run-steps/listRunSteps`
+- `https://platform.openai.com/docs/api-reference/run-steps/getRunStep`
+- `https://platform.openai.com/docs/api-reference/responses/create?api-mode=responses`
+- `https://platform.openai.com/docs/api-reference/responses/retrieve?api-mode=responses`
+- `https://platform.openai.com/docs/api-reference/responses/cancel?api-mode=responses`
+- `https://platform.openai.com/docs/api-reference/responses/delete?api-mode=responses`
+- `https://platform.openai.com/docs/api-reference/responses/list-input-items?api-mode=responses`
+- `https://platform.openai.com/docs/api-reference/responses/input_tokens?api-mode=responses`
+- `https://platform.openai.com/docs/api-reference/responses/compact?api-mode=responses`
+- `https://developers.openai.com/api/docs/guides/text-generation`
+- `https://unpkg.com/openai@latest/resources/responses/input-tokens.d.ts`
+- `https://unpkg.com/openai@latest/resources/responses/responses.d.ts`
+- `https://platform.openai.com/docs/guides/webhooks`
+- `https://github.com/standard-webhooks/standard-webhooks/blob/main/spec/standard-webhooks.md`
+
+## Example
+
+```rust,no_run
+use linger_openai_sdk::{Client, CreateResponseRequest};
+
+# async fn run() -> Result<(), linger_openai_sdk::LingerError> {
+let client = Client::new(std::env::var("OPENAI_API_KEY").unwrap())?;
+let response = client
+    .responses()
+    .create(
+        CreateResponseRequest::builder()
+            .model("gpt-5.1")
+            .input("Say hello")
+            .build()?,
+    )
+    .await?;
+
+println!("{}", response.output_text());
+# Ok(())
+# }
+```
+
+## Feature Flags
+
+- `default`: enables `reqwest-transport` and `rustls-tls`
+- `reqwest-transport`: enables the default HTTP transport implementation
+- `rustls-tls`: enables rustls for reqwest
+- `native-tls`: enables native TLS for reqwest
+
+The core transport boundary remains usable without default features by supplying a custom `Transport`.
