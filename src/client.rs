@@ -35,8 +35,9 @@ use crate::files::{CreateFileRequest, FileContent, FileDeletion, FileObject, Fil
 use crate::fine_tuning::{
     CreateFineTuningCheckpointPermissionRequest, CreateFineTuningJobRequest,
     FineTuningCheckpointPage, FineTuningCheckpointPermissionDeletion,
-    FineTuningCheckpointPermissionPage, FineTuningEventPage, FineTuningGraderValidation,
-    FineTuningJob, FineTuningJobPage, ValidateFineTuningGraderRequest,
+    FineTuningCheckpointPermissionPage, FineTuningEventPage, FineTuningGraderRun,
+    FineTuningGraderValidation, FineTuningJob, FineTuningJobPage, RunFineTuningGraderRequest,
+    ValidateFineTuningGraderRequest,
 };
 use crate::images::{
     CreateImageEditRequest, CreateImageRequest, CreateImageVariationRequest, ImagesResponse,
@@ -1851,6 +1852,32 @@ pub struct FineTuningAlphaGradersResource {
 }
 
 impl FineTuningAlphaGradersResource {
+    /// EN: Runs a grader with `POST /v1/fine_tuning/alpha/graders/run`.
+    /// 中文：使用 `POST /v1/fine_tuning/alpha/graders/run` 运行 grader。
+    pub async fn run(
+        &self,
+        request: RunFineTuningGraderRequest,
+    ) -> Result<FineTuningGraderRun, LingerError> {
+        let client = Client {
+            config: self.config.clone(),
+            transport: self.transport.clone(),
+        };
+        let request = client.build_json_request(
+            HttpMethod::Post,
+            "/v1/fine_tuning/alpha/graders/run",
+            &request,
+        )?;
+        let response = self.transport.send(request).await?;
+        let (status, headers, body) = response.into_bytes().await?;
+        if !(200..300).contains(&status) {
+            return Err(parse_api_error(status, headers, &body));
+        }
+        let request_id = request_id_from_headers(&headers);
+        let response =
+            serde_json::from_slice::<FineTuningGraderRun>(&body)?.with_request_id(request_id);
+        Ok(response)
+    }
+
     /// EN: Validates a grader with `POST /v1/fine_tuning/alpha/graders/validate`.
     /// 中文：使用 `POST /v1/fine_tuning/alpha/graders/validate` 校验 grader。
     pub async fn validate(

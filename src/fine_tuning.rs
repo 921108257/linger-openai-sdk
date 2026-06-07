@@ -255,6 +255,118 @@ impl FineTuningGraderValidation {
     }
 }
 
+/// EN: Request body for `POST /v1/fine_tuning/alpha/graders/run`.
+/// 中文：`POST /v1/fine_tuning/alpha/graders/run` 的请求体。
+#[derive(Clone, Debug, Serialize, PartialEq)]
+#[non_exhaustive]
+pub struct RunFineTuningGraderRequest {
+    /// EN: Grader definition to run.
+    /// 中文：要运行的 grader 定义。
+    pub grader: Value,
+    /// EN: Optional dataset item used to populate the `item` namespace.
+    /// 中文：可选的数据集条目，用于填充 `item` 命名空间。
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub item: Option<Value>,
+    /// EN: Model sample to evaluate.
+    /// 中文：要评估的模型样本。
+    pub model_sample: String,
+}
+
+impl RunFineTuningGraderRequest {
+    /// EN: Starts building a grader run request.
+    /// 中文：开始构建 grader run 请求。
+    pub fn builder() -> RunFineTuningGraderRequestBuilder {
+        RunFineTuningGraderRequestBuilder::default()
+    }
+}
+
+/// EN: Builder for grader run requests.
+/// 中文：grader run 请求的构建器。
+#[derive(Clone, Debug, Default)]
+#[non_exhaustive]
+pub struct RunFineTuningGraderRequestBuilder {
+    grader: Option<Value>,
+    item: Option<Value>,
+    model_sample: Option<String>,
+}
+
+impl RunFineTuningGraderRequestBuilder {
+    /// EN: Sets the grader definition to run.
+    /// 中文：设置要运行的 grader 定义。
+    pub fn grader(mut self, grader: Value) -> Self {
+        self.grader = Some(grader);
+        self
+    }
+
+    /// EN: Sets the optional dataset item.
+    /// 中文：设置可选的数据集条目。
+    pub fn item(mut self, item: Value) -> Self {
+        self.item = Some(item);
+        self
+    }
+
+    /// EN: Sets the model sample to evaluate.
+    /// 中文：设置要评估的模型样本。
+    pub fn model_sample(mut self, model_sample: impl Into<String>) -> Self {
+        self.model_sample = Some(model_sample.into());
+        self
+    }
+
+    /// EN: Builds and validates the request.
+    /// 中文：构建并校验请求。
+    pub fn build(self) -> Result<RunFineTuningGraderRequest, LingerError> {
+        let grader = self
+            .grader
+            .filter(|value| !value.is_null())
+            .ok_or_else(|| LingerError::invalid_config("grader is required"))?;
+        let model_sample = self
+            .model_sample
+            .filter(|value| !value.trim().is_empty())
+            .ok_or_else(|| LingerError::invalid_config("model_sample is required"))?;
+        Ok(RunFineTuningGraderRequest {
+            grader,
+            item: self.item,
+            model_sample,
+        })
+    }
+}
+
+/// EN: Response returned after running a fine-tuning grader.
+/// 中文：运行 fine-tuning grader 后返回的响应。
+#[derive(Clone, Debug, Deserialize, Serialize, PartialEq)]
+#[non_exhaustive]
+pub struct FineTuningGraderRun {
+    /// EN: Numeric reward produced by the grader.
+    /// 中文：grader 产生的数值 reward。
+    pub reward: f64,
+    /// EN: Grader execution metadata.
+    /// 中文：grader 执行元数据。
+    pub metadata: Value,
+    /// EN: Sub-rewards returned by composite graders.
+    /// 中文：组合 grader 返回的子 reward。
+    pub sub_rewards: Value,
+    /// EN: Model grader token usage grouped by model.
+    /// 中文：按模型分组的 model grader token 用量。
+    pub model_grader_token_usage_per_model: Value,
+    /// EN: OpenAI request id from response headers.
+    /// 中文：响应头中的 OpenAI 请求 ID。
+    #[serde(skip)]
+    request_id: Option<RequestId>,
+}
+
+impl FineTuningGraderRun {
+    pub(crate) fn with_request_id(mut self, request_id: Option<RequestId>) -> Self {
+        self.request_id = request_id;
+        self
+    }
+
+    /// EN: Returns the OpenAI request id, when present.
+    /// 中文：返回 OpenAI 请求 ID，如存在。
+    pub fn request_id(&self) -> Option<&RequestId> {
+        self.request_id.as_ref()
+    }
+}
+
 /// EN: Fine-tuning job object returned by the API.
 /// 中文：API 返回的 fine-tuning job 对象。
 #[derive(Clone, Debug, Deserialize, Serialize, PartialEq)]

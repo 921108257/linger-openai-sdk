@@ -114,8 +114,9 @@ pub use crate::fine_tuning::{
     CreateFineTuningCheckpointPermissionRequest, CreateFineTuningJobRequest,
     CreateFineTuningJobRequestBuilder, FineTuningCheckpoint, FineTuningCheckpointPage,
     FineTuningCheckpointPermission, FineTuningCheckpointPermissionDeletion,
-    FineTuningCheckpointPermissionPage, FineTuningEvent, FineTuningEventPage,
-    FineTuningGraderValidation, FineTuningJob, FineTuningJobPage, ValidateFineTuningGraderRequest,
+    FineTuningCheckpointPermissionPage, FineTuningEvent, FineTuningEventPage, FineTuningGraderRun,
+    FineTuningGraderValidation, FineTuningJob, FineTuningJobPage, RunFineTuningGraderRequest,
+    RunFineTuningGraderRequestBuilder, ValidateFineTuningGraderRequest,
     ValidateFineTuningGraderRequestBuilder,
 };
 pub use crate::images::{

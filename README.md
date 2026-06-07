@@ -75,6 +75,7 @@ Initial API coverage focuses on the current Responses API:
 - `POST /v1/fine_tuning/jobs/{fine_tuning_job_id}/cancel` via `client.fine_tuning().jobs().cancel(...)`
 - `POST /v1/fine_tuning/jobs/{fine_tuning_job_id}/pause` via `client.fine_tuning().jobs().pause(...)`
 - `POST /v1/fine_tuning/jobs/{fine_tuning_job_id}/resume` via `client.fine_tuning().jobs().resume(...)`
+- `POST /v1/fine_tuning/alpha/graders/run` via `client.fine_tuning().alpha().graders().run(...)`
 - `POST /v1/fine_tuning/alpha/graders/validate` via `client.fine_tuning().alpha().graders().validate(...)`
 - `POST /v1/fine_tuning/checkpoints/{fine_tuned_model_checkpoint}/permissions` via `client.fine_tuning().checkpoints().permissions(...).create(...)`
 - `GET /v1/fine_tuning/checkpoints/{fine_tuned_model_checkpoint}/permissions` via `client.fine_tuning().checkpoints().permissions(...).list()`
