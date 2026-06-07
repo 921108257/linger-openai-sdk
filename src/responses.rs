@@ -20,6 +20,10 @@ pub struct CreateResponseRequest {
     /// EN: Input text or message list.
     /// 中文：输入文本或消息列表。
     pub input: ResponseInput,
+    /// EN: Optional system or developer instructions for this response.
+    /// 中文：此响应可选的系统或开发者指令。
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub instructions: Option<String>,
     /// EN: Optional text generation configuration.
     /// 中文：可选的文本生成配置。
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -54,6 +58,7 @@ impl CreateResponseRequest {
 pub struct CreateResponseRequestBuilder {
     model: Option<String>,
     input: Option<ResponseInput>,
+    instructions: Option<String>,
     text: Option<ResponseTextConfig>,
     extra: BTreeMap<String, Value>,
 }
@@ -70,6 +75,13 @@ impl CreateResponseRequestBuilder {
     /// 中文：设置请求输入。
     pub fn input(mut self, input: impl Into<ResponseInput>) -> Self {
         self.input = Some(input.into());
+        self
+    }
+
+    /// EN: Sets system or developer instructions for this response.
+    /// 中文：设置此响应的系统或开发者指令。
+    pub fn instructions(mut self, instructions: impl Into<String>) -> Self {
+        self.instructions = Some(instructions.into());
         self
     }
 
@@ -101,6 +113,7 @@ impl CreateResponseRequestBuilder {
         Ok(CreateResponseRequest {
             model,
             input,
+            instructions: self.instructions,
             text: self.text,
             stream: None,
             extra: self.extra,
