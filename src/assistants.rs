@@ -403,6 +403,136 @@ impl AssistantPage {
     }
 }
 
+/// EN: Sort order for Assistant list pagination.
+/// 中文：Assistant 列表分页的排序方向。
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[non_exhaustive]
+pub enum AssistantListOrder {
+    /// EN: Ascending order.
+    /// 中文：升序。
+    Asc,
+    /// EN: Descending order.
+    /// 中文：降序。
+    Desc,
+}
+
+impl AssistantListOrder {
+    pub(crate) fn as_query_value(self) -> &'static str {
+        match self {
+            Self::Asc => "asc",
+            Self::Desc => "desc",
+        }
+    }
+}
+
+/// EN: Query parameters for `GET /v1/assistants`.
+/// 中文：`GET /v1/assistants` 的查询参数。
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+#[non_exhaustive]
+pub struct AssistantListRequest {
+    /// EN: Maximum number of assistants to retrieve.
+    /// 中文：要获取的最大 Assistant 数量。
+    pub limit: Option<u8>,
+    /// EN: Sort order by creation timestamp.
+    /// 中文：按创建时间戳排序的方向。
+    pub order: Option<AssistantListOrder>,
+    /// EN: Cursor after which the next page starts.
+    /// 中文：下一页开始位置之前的游标。
+    pub after: Option<String>,
+    /// EN: Cursor before which the previous page starts.
+    /// 中文：上一页开始位置之后的游标。
+    pub before: Option<String>,
+}
+
+impl AssistantListRequest {
+    /// EN: Starts building Assistant list query parameters.
+    /// 中文：开始构建 Assistant 列表查询参数。
+    pub fn builder() -> AssistantListRequestBuilder {
+        AssistantListRequestBuilder::default()
+    }
+
+    pub(crate) fn path(&self) -> String {
+        path_with_query(
+            "/v1/assistants",
+            AssistantListQuery {
+                limit: self.limit,
+                order: self.order.map(AssistantListOrder::as_query_value),
+                after: self.after.as_deref(),
+                before: self.before.as_deref(),
+            },
+        )
+    }
+}
+
+/// EN: Builder for Assistant list query parameters.
+/// 中文：Assistant 列表查询参数的构建器。
+#[derive(Clone, Debug, Default)]
+#[non_exhaustive]
+pub struct AssistantListRequestBuilder {
+    limit: Option<u8>,
+    order: Option<AssistantListOrder>,
+    after: Option<String>,
+    before: Option<String>,
+}
+
+impl AssistantListRequestBuilder {
+    /// EN: Sets the maximum number of assistants to retrieve.
+    /// 中文：设置要获取的最大 Assistant 数量。
+    pub fn limit(mut self, limit: u8) -> Self {
+        self.limit = Some(limit);
+        self
+    }
+
+    /// EN: Sets the sort order by creation timestamp.
+    /// 中文：设置按创建时间戳排序的方向。
+    pub fn order(mut self, order: AssistantListOrder) -> Self {
+        self.order = Some(order);
+        self
+    }
+
+    /// EN: Sets the cursor after which the next page starts.
+    /// 中文：设置下一页开始位置之前的游标。
+    pub fn after(mut self, after: impl Into<String>) -> Self {
+        self.after = Some(after.into());
+        self
+    }
+
+    /// EN: Sets the cursor before which the previous page starts.
+    /// 中文：设置上一页开始位置之后的游标。
+    pub fn before(mut self, before: impl Into<String>) -> Self {
+        self.before = Some(before.into());
+        self
+    }
+
+    /// EN: Builds and validates the query parameters.
+    /// 中文：构建并校验查询参数。
+    pub fn build(self) -> Result<AssistantListRequest, LingerError> {
+        if let Some(limit) = self.limit {
+            if limit == 0 || limit > 100 {
+                return Err(LingerError::invalid_config(
+                    "limit must be between 1 and 100",
+                ));
+            }
+        }
+        if let Some(after) = &self.after {
+            if after.trim().is_empty() {
+                return Err(LingerError::invalid_config("after must not be empty"));
+            }
+        }
+        if let Some(before) = &self.before {
+            if before.trim().is_empty() {
+                return Err(LingerError::invalid_config("before must not be empty"));
+            }
+        }
+        Ok(AssistantListRequest {
+            limit: self.limit,
+            order: self.order,
+            after: self.after,
+            before: self.before,
+        })
+    }
+}
+
 /// EN: Deletion result returned by the Assistants API.
 /// 中文：Assistants API 返回的删除结果。
 #[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
@@ -449,4 +579,50 @@ fn validate_optional_string(name: &str, value: Option<&str>) -> Result<(), Linge
         )));
     }
     Ok(())
+}
+
+struct AssistantListQuery<'a> {
+    limit: Option<u8>,
+    order: Option<&'static str>,
+    after: Option<&'a str>,
+    before: Option<&'a str>,
+}
+
+fn path_with_query(base: &str, params: AssistantListQuery<'_>) -> String {
+    let mut query = Vec::new();
+    if let Some(limit) = params.limit {
+        query.push(format!("limit={limit}"));
+    }
+    if let Some(order) = params.order {
+        query.push(format!("order={order}"));
+    }
+    if let Some(after) = params.after {
+        query.push(format!("after={}", encode_query_value(after)));
+    }
+    if let Some(before) = params.before {
+        query.push(format!("before={}", encode_query_value(before)));
+    }
+    if query.is_empty() {
+        base.to_string()
+    } else {
+        format!("{base}?{}", query.join("&"))
+    }
+}
+
+fn encode_query_value(value: &str) -> String {
+    let mut encoded = String::new();
+    for byte in value.bytes() {
+        match byte {
+            b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'.' | b'_' | b'~' => {
+                encoded.push(byte as char);
+            }
+            _ => {
+                const HEX: &[u8; 16] = b"0123456789ABCDEF";
+                encoded.push('%');
+                encoded.push(HEX[(byte >> 4) as usize] as char);
+                encoded.push(HEX[(byte & 0x0F) as usize] as char);
+            }
+        }
+    }
+    encoded
 }

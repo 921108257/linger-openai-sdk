@@ -1,5 +1,6 @@
 use crate::assistants::{
-    Assistant, AssistantDeletion, AssistantPage, CreateAssistantRequest, ModifyAssistantRequest,
+    Assistant, AssistantDeletion, AssistantListRequest, AssistantPage, CreateAssistantRequest,
+    ModifyAssistantRequest,
 };
 use crate::audio::{
     AudioSpeechResponse, AudioTranscription, AudioTranslation, AudioVoice, AudioVoiceConsent,
@@ -878,11 +879,21 @@ impl AssistantsResource {
     /// EN: Lists Assistants with `GET /v1/assistants`.
     /// 中文：使用 `GET /v1/assistants` 列出 Assistant。
     pub async fn list(&self) -> Result<AssistantPage, LingerError> {
+        self.list_with(AssistantListRequest::default()).await
+    }
+
+    /// EN: Lists Assistants with query parameters for `GET /v1/assistants`.
+    /// 中文：使用查询参数列出 `GET /v1/assistants` 的 Assistant。
+    pub async fn list_with(
+        &self,
+        request: AssistantListRequest,
+    ) -> Result<AssistantPage, LingerError> {
         let client = Client {
             config: self.config.clone(),
             transport: self.transport.clone(),
         };
-        let request = self.build_beta_empty_request(&client, HttpMethod::Get, "/v1/assistants");
+        let path = request.path();
+        let request = self.build_beta_empty_request(&client, HttpMethod::Get, &path);
         let response = self.transport.send(request).await?;
         let (status, headers, body) = response.into_bytes().await?;
         if !(200..300).contains(&status) {

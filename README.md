@@ -151,6 +151,7 @@ Initial API coverage focuses on the current Responses API:
 - deprecated Assistants v2:
   - `POST /v1/assistants` via `client.assistants().create(...)`
   - `GET /v1/assistants` via `client.assistants().list()`
+  - `GET /v1/assistants` with query parameters via `client.assistants().list_with(...)`
   - `GET /v1/assistants/{assistant_id}` via `client.assistants().retrieve(...)`
   - `POST /v1/assistants/{assistant_id}` via `client.assistants().modify(...)`
   - `DELETE /v1/assistants/{assistant_id}` via `client.assistants().delete(...)`

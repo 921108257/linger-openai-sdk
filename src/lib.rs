@@ -33,7 +33,8 @@ mod client;
 mod config;
 
 pub use crate::assistants::{
-    Assistant, AssistantDeletion, AssistantPage, CreateAssistantRequest,
+    Assistant, AssistantDeletion, AssistantListOrder, AssistantListRequest,
+    AssistantListRequestBuilder, AssistantPage, CreateAssistantRequest,
     CreateAssistantRequestBuilder, ModifyAssistantRequest, ModifyAssistantRequestBuilder,
 };
 pub use crate::audio::{
