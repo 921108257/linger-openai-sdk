@@ -106,6 +106,107 @@ impl VideoPage {
     }
 }
 
+/// EN: JSON request body for `POST /v1/videos`.
+/// 中文：`POST /v1/videos` 的 JSON 请求体。
+#[derive(Clone, Debug, Serialize, PartialEq, Eq)]
+#[non_exhaustive]
+pub struct CreateVideoRequest {
+    /// EN: Text prompt that describes the video to generate.
+    /// 中文：描述要生成视频的文本提示词。
+    pub prompt: String,
+    /// EN: Optional video generation model.
+    /// 中文：可选的视频生成模型。
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub model: Option<String>,
+    /// EN: Optional reference object that guides generation.
+    /// 中文：可选的参考对象，用于引导生成。
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub input_reference: Option<serde_json::Value>,
+    /// EN: Optional clip duration in seconds as a documented string value.
+    /// 中文：可选的视频秒数，使用文档中的字符串值。
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub seconds: Option<String>,
+    /// EN: Optional output resolution.
+    /// 中文：可选的输出分辨率。
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub size: Option<String>,
+}
+
+impl CreateVideoRequest {
+    /// EN: Returns a builder for video creation requests.
+    /// 中文：返回 video 创建请求的构建器。
+    pub fn builder() -> CreateVideoRequestBuilder {
+        CreateVideoRequestBuilder::default()
+    }
+}
+
+/// EN: Builder for `CreateVideoRequest`.
+/// 中文：`CreateVideoRequest` 的构建器。
+#[derive(Clone, Debug, Default)]
+#[non_exhaustive]
+pub struct CreateVideoRequestBuilder {
+    prompt: Option<String>,
+    model: Option<String>,
+    input_reference: Option<serde_json::Value>,
+    seconds: Option<String>,
+    size: Option<String>,
+}
+
+impl CreateVideoRequestBuilder {
+    /// EN: Sets the prompt for video generation.
+    /// 中文：设置视频生成提示词。
+    pub fn prompt(mut self, prompt: impl Into<String>) -> Self {
+        self.prompt = Some(prompt.into());
+        self
+    }
+
+    /// EN: Sets the optional video generation model.
+    /// 中文：设置可选的视频生成模型。
+    pub fn model(mut self, model: impl Into<String>) -> Self {
+        self.model = Some(model.into());
+        self
+    }
+
+    /// EN: Sets an optional reference object that guides generation.
+    /// 中文：设置可选的参考对象，用于引导生成。
+    pub fn input_reference(mut self, input_reference: serde_json::Value) -> Self {
+        self.input_reference = Some(input_reference);
+        self
+    }
+
+    /// EN: Sets the optional clip duration in seconds.
+    /// 中文：设置可选的视频秒数。
+    pub fn seconds(mut self, seconds: impl Into<String>) -> Self {
+        self.seconds = Some(seconds.into());
+        self
+    }
+
+    /// EN: Sets the optional output resolution.
+    /// 中文：设置可选的输出分辨率。
+    pub fn size(mut self, size: impl Into<String>) -> Self {
+        self.size = Some(size.into());
+        self
+    }
+
+    /// EN: Builds a validated video creation request.
+    /// 中文：构建经过校验的视频创建请求。
+    pub fn build(self) -> Result<CreateVideoRequest, LingerError> {
+        let prompt = self
+            .prompt
+            .ok_or_else(|| LingerError::invalid_config("prompt is required"))?;
+        if prompt.trim().is_empty() {
+            return Err(LingerError::invalid_config("prompt must not be empty"));
+        }
+        Ok(CreateVideoRequest {
+            prompt,
+            model: self.model,
+            input_reference: self.input_reference,
+            seconds: self.seconds,
+            size: self.size,
+        })
+    }
+}
+
 /// EN: Request body for `POST /v1/videos/{video_id}/remix`.
 /// 中文：`POST /v1/videos/{video_id}/remix` 的请求体。
 #[derive(Clone, Debug, Serialize, PartialEq, Eq)]

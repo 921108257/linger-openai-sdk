@@ -184,7 +184,8 @@ pub use crate::vector_stores::{
     VectorStoreSearchResult,
 };
 pub use crate::videos::{
-    CreateVideoRemixRequest, CreateVideoRemixRequestBuilder, Video, VideoCharacter, VideoContent,
-    VideoContentVariant, VideoDeletion, VideoError, VideoPage,
+    CreateVideoRemixRequest, CreateVideoRemixRequestBuilder, CreateVideoRequest,
+    CreateVideoRequestBuilder, Video, VideoCharacter, VideoContent, VideoContentVariant,
+    VideoDeletion, VideoError, VideoPage,
 };
 pub use crate::webhooks::WebhookVerifier;
