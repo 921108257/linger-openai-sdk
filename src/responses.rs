@@ -32,6 +32,10 @@ pub struct CreateResponseRequest {
     /// 中文：生成输出 token 数量的可选上限。
     #[serde(skip_serializing_if = "Option::is_none")]
     pub max_output_tokens: Option<u32>,
+    /// EN: Whether to store the generated response for later retrieval.
+    /// 中文：是否存储生成的响应以便稍后检索。
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub store: Option<bool>,
     /// EN: Optional text generation configuration.
     /// 中文：可选的文本生成配置。
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -69,6 +73,7 @@ pub struct CreateResponseRequestBuilder {
     instructions: Option<String>,
     previous_response_id: Option<String>,
     max_output_tokens: Option<u32>,
+    store: Option<bool>,
     text: Option<ResponseTextConfig>,
     extra: BTreeMap<String, Value>,
 }
@@ -106,6 +111,13 @@ impl CreateResponseRequestBuilder {
     /// 中文：设置生成输出 token 数量的上限。
     pub fn max_output_tokens(mut self, max_output_tokens: u32) -> Self {
         self.max_output_tokens = Some(max_output_tokens);
+        self
+    }
+
+    /// EN: Sets whether the generated response is stored for later retrieval.
+    /// 中文：设置是否存储生成的响应以便稍后检索。
+    pub fn store(mut self, store: bool) -> Self {
+        self.store = Some(store);
         self
     }
 
@@ -148,6 +160,7 @@ impl CreateResponseRequestBuilder {
             instructions: self.instructions,
             previous_response_id: self.previous_response_id,
             max_output_tokens: self.max_output_tokens,
+            store: self.store,
             text: self.text,
             stream: None,
             extra: self.extra,
