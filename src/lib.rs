@@ -19,6 +19,7 @@ pub mod moderations;
 pub mod realtime;
 pub mod responses;
 pub mod retry;
+pub mod skills;
 pub mod stream;
 pub mod threads;
 pub mod transport;
@@ -60,9 +61,10 @@ pub use crate::client::{
     FineTuningResource, ImagesResource, ModelsResource, ModerationsResource,
     RealtimeClientSecretsResource, RealtimeResource, RealtimeSessionsResource,
     RealtimeTranscriptionSessionsResource, RealtimeTranslationClientSecretsResource,
-    RealtimeTranslationsResource, ResponsesResource, RunStepsResource, ThreadMessagesResource,
-    ThreadRunsResource, ThreadsResource, UploadPartsResource, UploadsResource,
-    VectorStoreFileBatchesResource, VectorStoreFilesResource, VectorStoresResource,
+    RealtimeTranslationsResource, ResponsesResource, RunStepsResource, SkillsResource,
+    ThreadMessagesResource, ThreadRunsResource, ThreadsResource, UploadPartsResource,
+    UploadsResource, VectorStoreFileBatchesResource, VectorStoreFilesResource,
+    VectorStoresResource,
 };
 pub use crate::completions::{
     Completion, CompletionChoice, CompletionLogprobs, CompletionPrompt,
@@ -136,6 +138,7 @@ pub use crate::responses::{
     ResponseTextConfig, ResponseTextFormat, ResponseUsage, StreamOptions,
 };
 pub use crate::retry::{NoopRetrySleeper, RetryDecision, RetryPolicy, RetrySleeper};
+pub use crate::skills::{Skill, SkillDeletion, SkillPage};
 pub use crate::threads::{
     CreateThreadAndRunRequest, CreateThreadAndRunRequestBuilder, CreateThreadMessageRequest,
     CreateThreadMessageRequestBuilder, CreateThreadRequest, CreateThreadRequestBuilder,

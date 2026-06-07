@@ -1,0 +1,122 @@
+use crate::RequestId;
+use serde::Deserialize;
+
+/// EN: Skill metadata returned by the Skills API.
+/// 中文：Skills API 返回的 skill 元数据。
+#[derive(Clone, Debug, Deserialize, PartialEq, Eq)]
+#[non_exhaustive]
+pub struct Skill {
+    /// EN: Unique skill identifier.
+    /// 中文：唯一 skill 标识符。
+    pub id: String,
+    /// EN: API object type, normally `skill`.
+    /// 中文：API 对象类型，通常为 `skill`。
+    pub object: String,
+    /// EN: Skill name.
+    /// 中文：Skill 名称。
+    pub name: String,
+    /// EN: Skill description.
+    /// 中文：Skill 描述。
+    pub description: String,
+    /// EN: Unix timestamp for creation.
+    /// 中文：创建时间的 Unix 时间戳。
+    pub created_at: u64,
+    /// EN: Default skill version.
+    /// 中文：默认 skill 版本。
+    pub default_version: String,
+    /// EN: Latest skill version.
+    /// 中文：最新 skill 版本。
+    pub latest_version: String,
+    /// EN: OpenAI request id from response headers.
+    /// 中文：响应头中的 OpenAI 请求 ID。
+    #[serde(skip)]
+    request_id: Option<RequestId>,
+}
+
+impl Skill {
+    pub(crate) fn with_request_id(mut self, request_id: Option<RequestId>) -> Self {
+        self.request_id = request_id;
+        self
+    }
+
+    /// EN: Returns the OpenAI request id, when present.
+    /// 中文：返回 OpenAI 请求 ID，如存在。
+    pub fn request_id(&self) -> Option<&RequestId> {
+        self.request_id.as_ref()
+    }
+}
+
+/// EN: Page of skills returned by `GET /v1/skills`.
+/// 中文：`GET /v1/skills` 返回的 skill 分页。
+#[derive(Clone, Debug, Deserialize, PartialEq, Eq)]
+#[non_exhaustive]
+pub struct SkillPage {
+    /// EN: API list object type.
+    /// 中文：API 列表对象类型。
+    pub object: String,
+    /// EN: Skills on this page.
+    /// 中文：本页 skill。
+    #[serde(default)]
+    pub data: Vec<Skill>,
+    /// EN: First skill id on this page.
+    /// 中文：本页第一个 skill ID。
+    #[serde(default)]
+    pub first_id: Option<String>,
+    /// EN: Last skill id on this page.
+    /// 中文：本页最后一个 skill ID。
+    #[serde(default)]
+    pub last_id: Option<String>,
+    /// EN: Whether more skills are available.
+    /// 中文：是否还有更多 skill。
+    pub has_more: bool,
+    /// EN: OpenAI request id from response headers.
+    /// 中文：响应头中的 OpenAI 请求 ID。
+    #[serde(skip)]
+    request_id: Option<RequestId>,
+}
+
+impl SkillPage {
+    pub(crate) fn with_request_id(mut self, request_id: Option<RequestId>) -> Self {
+        self.request_id = request_id;
+        self
+    }
+
+    /// EN: Returns the OpenAI request id, when present.
+    /// 中文：返回 OpenAI 请求 ID，如存在。
+    pub fn request_id(&self) -> Option<&RequestId> {
+        self.request_id.as_ref()
+    }
+}
+
+/// EN: Deletion result returned by `DELETE /v1/skills/{skill_id}`.
+/// 中文：`DELETE /v1/skills/{skill_id}` 返回的删除结果。
+#[derive(Clone, Debug, Deserialize, PartialEq, Eq)]
+#[non_exhaustive]
+pub struct SkillDeletion {
+    /// EN: API object type, normally `skill.deleted`.
+    /// 中文：API 对象类型，通常为 `skill.deleted`。
+    pub object: String,
+    /// EN: Whether the skill was deleted.
+    /// 中文：skill 是否已删除。
+    pub deleted: bool,
+    /// EN: Deleted skill id.
+    /// 中文：已删除的 skill ID。
+    pub id: String,
+    /// EN: OpenAI request id from response headers.
+    /// 中文：响应头中的 OpenAI 请求 ID。
+    #[serde(skip)]
+    request_id: Option<RequestId>,
+}
+
+impl SkillDeletion {
+    pub(crate) fn with_request_id(mut self, request_id: Option<RequestId>) -> Self {
+        self.request_id = request_id;
+        self
+    }
+
+    /// EN: Returns the OpenAI request id, when present.
+    /// 中文：返回 OpenAI 请求 ID，如存在。
+    pub fn request_id(&self) -> Option<&RequestId> {
+        self.request_id.as_ref()
+    }
+}

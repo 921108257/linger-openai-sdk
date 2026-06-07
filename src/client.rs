@@ -50,6 +50,7 @@ use crate::responses::{
     ResponseStream,
 };
 use crate::retry::RetryDecision;
+use crate::skills::{Skill, SkillDeletion, SkillPage};
 use crate::threads::{
     CreateThreadAndRunRequest, CreateThreadMessageRequest, CreateThreadRequest,
     CreateThreadRunRequest, ModifyThreadMessageRequest, ModifyThreadRequest,
@@ -153,6 +154,15 @@ impl Client {
     /// 中文：返回 Models API 资源。
     pub fn models(&self) -> ModelsResource {
         ModelsResource {
+            config: self.config.clone(),
+            transport: self.transport.clone(),
+        }
+    }
+
+    /// EN: Returns the Skills API resource.
+    /// 中文：返回 Skills API 资源。
+    pub fn skills(&self) -> SkillsResource {
+        SkillsResource {
             config: self.config.clone(),
             transport: self.transport.clone(),
         }
@@ -3419,6 +3429,64 @@ impl ModelsResource {
     }
 }
 
+/// EN: Skills API resource.
+/// 中文：Skills API 资源。
+#[derive(Clone, Debug)]
+pub struct SkillsResource {
+    config: ClientConfig,
+    transport: SharedTransport,
+}
+
+impl SkillsResource {
+    /// EN: Lists skills with `GET /v1/skills`.
+    /// 中文：使用 `GET /v1/skills` 列出 skills。
+    pub async fn list(&self) -> Result<SkillPage, LingerError> {
+        let client = Client {
+            config: self.config.clone(),
+            transport: self.transport.clone(),
+        };
+        let (headers, body) = client.send_retryable_get("/v1/skills").await?;
+        let request_id = request_id_from_headers(&headers);
+        let response = serde_json::from_slice::<SkillPage>(&body)?.with_request_id(request_id);
+        Ok(response)
+    }
+
+    /// EN: Retrieves a skill with `GET /v1/skills/{skill_id}`.
+    /// 中文：使用 `GET /v1/skills/{skill_id}` 获取 skill。
+    pub async fn retrieve(&self, skill_id: &str) -> Result<Skill, LingerError> {
+        let skill_id = validate_skill_id(skill_id)?;
+        let client = Client {
+            config: self.config.clone(),
+            transport: self.transport.clone(),
+        };
+        let path = format!("/v1/skills/{skill_id}");
+        let (headers, body) = client.send_retryable_get(&path).await?;
+        let request_id = request_id_from_headers(&headers);
+        let response = serde_json::from_slice::<Skill>(&body)?.with_request_id(request_id);
+        Ok(response)
+    }
+
+    /// EN: Deletes a skill with `DELETE /v1/skills/{skill_id}`.
+    /// 中文：使用 `DELETE /v1/skills/{skill_id}` 删除 skill。
+    pub async fn delete(&self, skill_id: &str) -> Result<SkillDeletion, LingerError> {
+        let skill_id = validate_skill_id(skill_id)?;
+        let client = Client {
+            config: self.config.clone(),
+            transport: self.transport.clone(),
+        };
+        let path = format!("/v1/skills/{skill_id}");
+        let request = client.build_empty_request(HttpMethod::Delete, &path);
+        let response = self.transport.send(request).await?;
+        let (status, headers, body) = response.into_bytes().await?;
+        if !(200..300).contains(&status) {
+            return Err(parse_api_error(status, headers, &body));
+        }
+        let request_id = request_id_from_headers(&headers);
+        let response = serde_json::from_slice::<SkillDeletion>(&body)?.with_request_id(request_id);
+        Ok(response)
+    }
+}
+
 /// EN: Responses API resource.
 /// 中文：Responses API 资源。
 #[derive(Clone, Debug)]
@@ -3745,6 +3813,14 @@ fn validate_batch_id(value: &str) -> Result<&str, LingerError> {
     let value = value.trim();
     if value.is_empty() {
         return Err(LingerError::invalid_config("batch_id is required"));
+    }
+    Ok(value)
+}
+
+fn validate_skill_id(value: &str) -> Result<&str, LingerError> {
+    let value = value.trim();
+    if value.is_empty() {
+        return Err(LingerError::invalid_config("skill_id is required"));
     }
     Ok(value)
 }

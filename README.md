@@ -18,6 +18,9 @@ Initial API coverage focuses on the current Responses API:
 - `GET /v1/models` via `client.models().list()`
 - `GET /v1/models/{model}` via `client.models().retrieve(...)`
 - `DELETE /v1/models/{model}` via `client.models().delete(...)`
+- `GET /v1/skills` via `client.skills().list()`
+- `GET /v1/skills/{skill_id}` via `client.skills().retrieve(...)`
+- `DELETE /v1/skills/{skill_id}` via `client.skills().delete(...)`
 - `POST /v1/files` via `client.files().create(...)`
 - `GET /v1/files` via `client.files().list()`
 - `GET /v1/files/{file_id}` via `client.files().retrieve(...)`
