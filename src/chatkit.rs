@@ -99,6 +99,39 @@ impl ChatKitThread {
     }
 }
 
+/// EN: Deletion result returned by the ChatKit Threads API.
+/// 中文：ChatKit Threads API 返回的删除结果。
+#[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
+#[non_exhaustive]
+pub struct ChatKitThreadDeletion {
+    /// EN: Deleted ChatKit thread id.
+    /// 中文：已删除的 ChatKit thread ID。
+    pub id: String,
+    /// EN: API object type, normally `chatkit.thread.deleted`.
+    /// 中文：API 对象类型，通常为 `chatkit.thread.deleted`。
+    pub object: String,
+    /// EN: Whether the ChatKit thread was deleted.
+    /// 中文：ChatKit thread 是否已删除。
+    pub deleted: bool,
+    /// EN: OpenAI request id from response headers.
+    /// 中文：响应头中的 OpenAI 请求 ID。
+    #[serde(skip)]
+    request_id: Option<RequestId>,
+}
+
+impl ChatKitThreadDeletion {
+    pub(crate) fn with_request_id(mut self, request_id: Option<RequestId>) -> Self {
+        self.request_id = request_id;
+        self
+    }
+
+    /// EN: Returns the OpenAI request id, when present.
+    /// 中文：返回 OpenAI 请求 ID，如存在。
+    pub fn request_id(&self) -> Option<&RequestId> {
+        self.request_id.as_ref()
+    }
+}
+
 /// EN: Workflow metadata on a ChatKit session.
 /// 中文：ChatKit session 上的 workflow 元数据。
 #[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]

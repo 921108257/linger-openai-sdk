@@ -55,8 +55,8 @@ pub use crate::chat::{
 };
 pub use crate::chatkit::{
     ChatKitSession, ChatKitSessionExpiration, ChatKitSessionRateLimitOverrides,
-    ChatKitSessionRateLimits, ChatKitThread, ChatKitWorkflow, ChatKitWorkflowParam,
-    CreateChatKitSessionRequest, CreateChatKitSessionRequestBuilder,
+    ChatKitSessionRateLimits, ChatKitThread, ChatKitThreadDeletion, ChatKitWorkflow,
+    ChatKitWorkflowParam, CreateChatKitSessionRequest, CreateChatKitSessionRequestBuilder,
 };
 pub use crate::client::{
     AssistantsResource, AudioResource, AudioSpeechResource, AudioVoiceConsentsResource,

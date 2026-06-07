@@ -10,7 +10,9 @@ use crate::chat::{
     ChatCompletion, ChatCompletionDeletion, ChatCompletionMessagePage, ChatCompletionPage,
     CreateChatCompletionRequest, ModifyChatCompletionRequest,
 };
-use crate::chatkit::{ChatKitSession, ChatKitThread, CreateChatKitSessionRequest};
+use crate::chatkit::{
+    ChatKitSession, ChatKitThread, ChatKitThreadDeletion, CreateChatKitSessionRequest,
+};
 use crate::completions::{Completion, CompletionStream, CreateCompletionRequest};
 use crate::config::ClientConfig;
 use crate::containers::{
@@ -2801,6 +2803,28 @@ impl ChatKitThreadsResource {
         }
         let request_id = request_id_from_headers(&headers);
         let response = serde_json::from_slice::<ChatKitThread>(&body)?.with_request_id(request_id);
+        Ok(response)
+    }
+
+    /// EN: Deletes a ChatKit thread with `DELETE /v1/chatkit/threads/{thread_id}`.
+    /// 中文：使用 `DELETE /v1/chatkit/threads/{thread_id}` 删除 ChatKit thread。
+    pub async fn delete(&self, thread_id: &str) -> Result<ChatKitThreadDeletion, LingerError> {
+        let thread_id = validate_chatkit_thread_id(thread_id)?;
+        let client = Client {
+            config: self.config.clone(),
+            transport: self.transport.clone(),
+        };
+        let path = format!("/v1/chatkit/threads/{thread_id}");
+        let mut request = client.build_empty_request(HttpMethod::Delete, &path);
+        apply_chatkit_beta_header(&mut request);
+        let response = self.transport.send(request).await?;
+        let (status, headers, body) = response.into_bytes().await?;
+        if !(200..300).contains(&status) {
+            return Err(parse_api_error(status, headers, &body));
+        }
+        let request_id = request_id_from_headers(&headers);
+        let response =
+            serde_json::from_slice::<ChatKitThreadDeletion>(&body)?.with_request_id(request_id);
         Ok(response)
     }
 }
