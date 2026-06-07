@@ -30,6 +30,10 @@ pub struct CreateImageRequest {
     /// 中文：可选的输出图像格式。
     #[serde(skip_serializing_if = "Option::is_none")]
     pub output_format: Option<String>,
+    /// EN: Optional output compression percentage.
+    /// 中文：可选的输出压缩百分比。
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub output_compression: Option<u8>,
     /// EN: Optional output quality.
     /// 中文：可选的输出质量。
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -74,6 +78,7 @@ pub struct CreateImageRequestBuilder {
     n: Option<u32>,
     background: Option<String>,
     output_format: Option<String>,
+    output_compression: Option<u8>,
     quality: Option<String>,
     response_format: Option<String>,
     size: Option<String>,
@@ -115,6 +120,13 @@ impl CreateImageRequestBuilder {
     /// 中文：设置可选的输出图像格式。
     pub fn output_format(mut self, output_format: impl Into<String>) -> Self {
         self.output_format = Some(output_format.into());
+        self
+    }
+
+    /// EN: Sets the optional output compression percentage.
+    /// 中文：设置可选的输出压缩百分比。
+    pub fn output_compression(mut self, output_compression: u8) -> Self {
+        self.output_compression = Some(output_compression);
         self
     }
 
@@ -178,12 +190,21 @@ impl CreateImageRequestBuilder {
         if self.n == Some(0) {
             return Err(LingerError::invalid_config("n must be greater than zero"));
         }
+        if self
+            .output_compression
+            .is_some_and(|output_compression| output_compression > 100)
+        {
+            return Err(LingerError::invalid_config(
+                "output_compression must be between 0 and 100",
+            ));
+        }
         Ok(CreateImageRequest {
             prompt,
             model: self.model,
             n: self.n,
             background: self.background,
             output_format: self.output_format,
+            output_compression: self.output_compression,
             quality: self.quality,
             response_format: self.response_format,
             size: self.size,
