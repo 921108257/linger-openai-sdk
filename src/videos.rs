@@ -1,3 +1,4 @@
+use crate::transport::BodyStream;
 use crate::RequestId;
 use serde::{Deserialize, Serialize};
 
@@ -75,4 +76,55 @@ pub struct VideoError {
     /// EN: Human-readable error message.
     /// 中文：人类可读的错误消息。
     pub message: String,
+}
+
+/// EN: Incremental video content response.
+/// 中文：增量视频内容响应。
+pub struct VideoContent {
+    request_id: Option<RequestId>,
+    body: BodyStream,
+}
+
+impl VideoContent {
+    pub(crate) fn new(request_id: Option<RequestId>, body: BodyStream) -> Self {
+        Self { request_id, body }
+    }
+
+    /// EN: Returns the OpenAI request id, when present.
+    /// 中文：返回 OpenAI 请求 ID，如存在。
+    pub fn request_id(&self) -> Option<&RequestId> {
+        self.request_id.as_ref()
+    }
+
+    /// EN: Consumes this response and returns the incremental content stream.
+    /// 中文：消耗此响应并返回增量内容流。
+    pub fn into_stream(self) -> BodyStream {
+        self.body
+    }
+}
+
+/// EN: Downloadable video content variant.
+/// 中文：可下载的视频内容变体。
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[non_exhaustive]
+pub enum VideoContentVariant {
+    /// EN: Rendered MP4 video.
+    /// 中文：渲染后的 MP4 视频。
+    Video,
+    /// EN: Thumbnail preview image.
+    /// 中文：缩略图预览图片。
+    Thumbnail,
+    /// EN: Spritesheet preview image.
+    /// 中文：精灵图预览图片。
+    Spritesheet,
+}
+
+impl VideoContentVariant {
+    pub(crate) fn as_query_value(self) -> &'static str {
+        match self {
+            Self::Video => "video",
+            Self::Thumbnail => "thumbnail",
+            Self::Spritesheet => "spritesheet",
+        }
+    }
 }

@@ -71,7 +71,7 @@ use crate::vector_stores::{
     VectorStoreFileContentPage, VectorStoreFileDeletion, VectorStoreFilePage, VectorStorePage,
     VectorStoreSearchPage,
 };
-use crate::videos::Video;
+use crate::videos::{Video, VideoContent, VideoContentVariant};
 use bytes::Bytes;
 
 /// EN: OpenAI SDK client.
@@ -3464,6 +3464,37 @@ impl VideosResource {
         let request_id = request_id_from_headers(&headers);
         let response = serde_json::from_slice::<Video>(&body)?.with_request_id(request_id);
         Ok(response)
+    }
+
+    /// EN: Downloads generated video content with `GET /v1/videos/{video_id}/content`.
+    /// 中文：使用 `GET /v1/videos/{video_id}/content` 下载生成的视频内容。
+    pub async fn content(
+        &self,
+        video_id: &str,
+        variant: Option<VideoContentVariant>,
+    ) -> Result<VideoContent, LingerError> {
+        let video_id = validate_video_id(video_id)?;
+        let client = Client {
+            config: self.config.clone(),
+            transport: self.transport.clone(),
+        };
+        let path = if let Some(variant) = variant {
+            format!(
+                "/v1/videos/{video_id}/content?variant={}",
+                variant.as_query_value()
+            )
+        } else {
+            format!("/v1/videos/{video_id}/content")
+        };
+        let request = client.build_empty_request(HttpMethod::Get, &path);
+        let response = self.transport.send(request).await?;
+        let status = response.status();
+        if !(200..300).contains(&status) {
+            let (status, headers, body) = response.into_bytes().await?;
+            return Err(parse_api_error(status, headers, &body));
+        }
+        let request_id = request_id_from_headers(response.headers());
+        Ok(VideoContent::new(request_id, response.into_body_stream()))
     }
 }
 
