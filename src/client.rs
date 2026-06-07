@@ -40,8 +40,9 @@ use crate::models::{Model, ModelDeletion, ModelsPage};
 use crate::moderations::{CreateModerationRequest, ModerationCreateResponse};
 use crate::realtime::{
     CreateRealtimeClientSecretRequest, CreateRealtimeSessionRequest,
-    CreateRealtimeTranscriptionSessionRequest, RealtimeClientSecret, RealtimeSession,
-    RealtimeTranscriptionSession,
+    CreateRealtimeTranscriptionSessionRequest, CreateRealtimeTranslationClientSecretRequest,
+    RealtimeClientSecret, RealtimeSession, RealtimeTranscriptionSession,
+    RealtimeTranslationClientSecret,
 };
 use crate::responses::{
     CompactResponseRequest, CreateResponseInputTokensRequest, CreateResponseRequest, Response,
@@ -2714,6 +2715,15 @@ impl RealtimeResource {
         }
     }
 
+    /// EN: Returns the Realtime Translations API resource.
+    /// 中文：返回 Realtime Translations API 资源。
+    pub fn translations(&self) -> RealtimeTranslationsResource {
+        RealtimeTranslationsResource {
+            config: self.config.clone(),
+            transport: self.transport.clone(),
+        }
+    }
+
     /// EN: Returns the Realtime Client Secrets subresource.
     /// 中文：返回 Realtime Client Secrets 子资源。
     pub fn client_secrets(&self) -> RealtimeClientSecretsResource {
@@ -2788,6 +2798,61 @@ impl RealtimeTranscriptionSessionsResource {
         }
         let request_id = request_id_from_headers(&headers);
         let response = serde_json::from_slice::<RealtimeTranscriptionSession>(&body)?
+            .with_request_id(request_id);
+        Ok(response)
+    }
+}
+
+/// EN: Realtime Translations API resource.
+/// 中文：Realtime Translations API 资源。
+#[derive(Clone, Debug)]
+pub struct RealtimeTranslationsResource {
+    config: ClientConfig,
+    transport: SharedTransport,
+}
+
+impl RealtimeTranslationsResource {
+    /// EN: Returns the Realtime Translation Client Secrets API resource.
+    /// 中文：返回 Realtime Translation Client Secrets API 资源。
+    pub fn client_secrets(&self) -> RealtimeTranslationClientSecretsResource {
+        RealtimeTranslationClientSecretsResource {
+            config: self.config.clone(),
+            transport: self.transport.clone(),
+        }
+    }
+}
+
+/// EN: Realtime Translation Client Secrets API resource.
+/// 中文：Realtime Translation Client Secrets API 资源。
+#[derive(Clone, Debug)]
+pub struct RealtimeTranslationClientSecretsResource {
+    config: ClientConfig,
+    transport: SharedTransport,
+}
+
+impl RealtimeTranslationClientSecretsResource {
+    /// EN: Creates a realtime translation client secret with `POST /v1/realtime/translations/client_secrets`.
+    /// 中文：使用 `POST /v1/realtime/translations/client_secrets` 创建 realtime translation client secret。
+    pub async fn create(
+        &self,
+        request: CreateRealtimeTranslationClientSecretRequest,
+    ) -> Result<RealtimeTranslationClientSecret, LingerError> {
+        let client = Client {
+            config: self.config.clone(),
+            transport: self.transport.clone(),
+        };
+        let request = client.build_json_request(
+            HttpMethod::Post,
+            "/v1/realtime/translations/client_secrets",
+            &request,
+        )?;
+        let response = self.transport.send(request).await?;
+        let (status, headers, body) = response.into_bytes().await?;
+        if !(200..300).contains(&status) {
+            return Err(parse_api_error(status, headers, &body));
+        }
+        let request_id = request_id_from_headers(&headers);
+        let response = serde_json::from_slice::<RealtimeTranslationClientSecret>(&body)?
             .with_request_id(request_id);
         Ok(response)
     }
