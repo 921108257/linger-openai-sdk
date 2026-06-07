@@ -38,7 +38,8 @@ pub use crate::assistants::{
 };
 pub use crate::audio::{
     AudioSpeechResponse, AudioTranscription, AudioTranslation, AudioUpload, AudioVoice,
-    AudioVoiceConsent, AudioVoiceConsentDeletion, AudioVoiceConsentPage, CreateSpeechRequest,
+    AudioVoiceConsent, AudioVoiceConsentDeletion, AudioVoiceConsentListRequest,
+    AudioVoiceConsentListRequestBuilder, AudioVoiceConsentPage, CreateSpeechRequest,
     CreateSpeechRequestBuilder, CreateTranscriptionRequest, CreateTranscriptionRequestBuilder,
     CreateTranslationRequest, CreateTranslationRequestBuilder, CreateVoiceConsentRequest,
     CreateVoiceConsentRequestBuilder, CreateVoiceRequest, CreateVoiceRequestBuilder,

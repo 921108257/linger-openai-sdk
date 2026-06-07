@@ -1,9 +1,9 @@
 use crate::assistants::{Assistant, AssistantDeletion, AssistantPage, CreateAssistantRequest};
 use crate::audio::{
     AudioSpeechResponse, AudioTranscription, AudioTranslation, AudioVoice, AudioVoiceConsent,
-    AudioVoiceConsentDeletion, AudioVoiceConsentPage, CreateSpeechRequest,
-    CreateTranscriptionRequest, CreateTranslationRequest, CreateVoiceConsentRequest,
-    CreateVoiceRequest, UpdateVoiceConsentRequest,
+    AudioVoiceConsentDeletion, AudioVoiceConsentListRequest, AudioVoiceConsentPage,
+    CreateSpeechRequest, CreateTranscriptionRequest, CreateTranslationRequest,
+    CreateVoiceConsentRequest, CreateVoiceRequest, UpdateVoiceConsentRequest,
 };
 use crate::batches::{Batch, BatchListPage, CreateBatchRequest};
 use crate::chat::{
@@ -1630,13 +1630,22 @@ impl AudioVoiceConsentsResource {
     /// EN: Lists voice consent recordings with `GET /v1/audio/voice_consents`.
     /// 中文：使用 `GET /v1/audio/voice_consents` 列出 voice consent 录音。
     pub async fn list(&self) -> Result<AudioVoiceConsentPage, LingerError> {
+        self.list_with(AudioVoiceConsentListRequest::default())
+            .await
+    }
+
+    /// EN: Lists voice consent recordings with query parameters for `GET /v1/audio/voice_consents`.
+    /// 中文：使用查询参数列出 `GET /v1/audio/voice_consents` 的 voice consent 录音。
+    pub async fn list_with(
+        &self,
+        request: AudioVoiceConsentListRequest,
+    ) -> Result<AudioVoiceConsentPage, LingerError> {
         let client = Client {
             config: self.config.clone(),
             transport: self.transport.clone(),
         };
-        let (headers, body) = client
-            .send_retryable_get("/v1/audio/voice_consents")
-            .await?;
+        let path = request.path();
+        let (headers, body) = client.send_retryable_get(&path).await?;
         let request_id = request_id_from_headers(&headers);
         let response =
             serde_json::from_slice::<AudioVoiceConsentPage>(&body)?.with_request_id(request_id);

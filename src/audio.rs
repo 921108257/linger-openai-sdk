@@ -337,6 +337,83 @@ impl UpdateVoiceConsentRequestBuilder {
     }
 }
 
+/// EN: Query parameters for `GET /v1/audio/voice_consents`.
+/// 中文：`GET /v1/audio/voice_consents` 的查询参数。
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+#[non_exhaustive]
+pub struct AudioVoiceConsentListRequest {
+    /// EN: Maximum number of consent recordings to retrieve.
+    /// 中文：要获取的最大 consent 录音数量。
+    pub limit: Option<u8>,
+    /// EN: Cursor after which the next page starts.
+    /// 中文：下一页开始位置之前的游标。
+    pub after: Option<String>,
+}
+
+impl AudioVoiceConsentListRequest {
+    /// EN: Starts building voice consent list query parameters.
+    /// 中文：开始构建 voice consent 列表查询参数。
+    pub fn builder() -> AudioVoiceConsentListRequestBuilder {
+        AudioVoiceConsentListRequestBuilder::default()
+    }
+
+    pub(crate) fn path(&self) -> String {
+        path_with_query(
+            "/v1/audio/voice_consents",
+            AudioListQuery {
+                limit: self.limit,
+                after: self.after.as_deref(),
+            },
+        )
+    }
+}
+
+/// EN: Builder for voice consent list query parameters.
+/// 中文：voice consent 列表查询参数的构建器。
+#[derive(Clone, Debug, Default)]
+#[non_exhaustive]
+pub struct AudioVoiceConsentListRequestBuilder {
+    limit: Option<u8>,
+    after: Option<String>,
+}
+
+impl AudioVoiceConsentListRequestBuilder {
+    /// EN: Sets the maximum number of consent recordings to retrieve.
+    /// 中文：设置要获取的最大 consent 录音数量。
+    pub fn limit(mut self, limit: u8) -> Self {
+        self.limit = Some(limit);
+        self
+    }
+
+    /// EN: Sets the cursor after which the next page starts.
+    /// 中文：设置下一页开始位置之前的游标。
+    pub fn after(mut self, after: impl Into<String>) -> Self {
+        self.after = Some(after.into());
+        self
+    }
+
+    /// EN: Builds and validates the query parameters.
+    /// 中文：构建并校验查询参数。
+    pub fn build(self) -> Result<AudioVoiceConsentListRequest, LingerError> {
+        if let Some(limit) = self.limit {
+            if limit == 0 || limit > 100 {
+                return Err(LingerError::invalid_config(
+                    "limit must be between 1 and 100",
+                ));
+            }
+        }
+        if let Some(after) = &self.after {
+            if after.trim().is_empty() {
+                return Err(LingerError::invalid_config("after must not be empty"));
+            }
+        }
+        Ok(AudioVoiceConsentListRequest {
+            limit: self.limit,
+            after: self.after,
+        })
+    }
+}
+
 /// EN: Request body descriptor for `POST /v1/audio/voices`.
 /// 中文：`POST /v1/audio/voices` 的请求体描述。
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -953,4 +1030,42 @@ fn validate_header_value(name: &str, value: &str) -> Result<(), LingerError> {
 
 fn escape_multipart_param(value: &str) -> String {
     value.replace('\\', "\\\\").replace('"', "\\\"")
+}
+
+struct AudioListQuery<'a> {
+    limit: Option<u8>,
+    after: Option<&'a str>,
+}
+
+fn path_with_query(base: &str, params: AudioListQuery<'_>) -> String {
+    let mut query = Vec::new();
+    if let Some(limit) = params.limit {
+        query.push(format!("limit={limit}"));
+    }
+    if let Some(after) = params.after {
+        query.push(format!("after={}", encode_query_value(after)));
+    }
+    if query.is_empty() {
+        base.to_string()
+    } else {
+        format!("{base}?{}", query.join("&"))
+    }
+}
+
+fn encode_query_value(value: &str) -> String {
+    let mut encoded = String::new();
+    for byte in value.bytes() {
+        match byte {
+            b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'.' | b'_' | b'~' => {
+                encoded.push(byte as char);
+            }
+            _ => {
+                const HEX: &[u8; 16] = b"0123456789ABCDEF";
+                encoded.push('%');
+                encoded.push(HEX[(byte >> 4) as usize] as char);
+                encoded.push(HEX[(byte & 0x0F) as usize] as char);
+            }
+        }
+    }
+    encoded
 }
