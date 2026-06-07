@@ -48,7 +48,7 @@ use crate::realtime::{
     CreateRealtimeCallReferRequest, CreateRealtimeClientSecretRequest,
     CreateRealtimeSessionRequest, CreateRealtimeTranscriptionSessionRequest,
     CreateRealtimeTranslationClientSecretRequest, RealtimeClientSecret, RealtimeSession,
-    RealtimeTranscriptionSession, RealtimeTranslationClientSecret,
+    RealtimeTranscriptionSession, RealtimeTranslationClientSecret, RejectRealtimeCallRequest,
 };
 use crate::responses::{
     CompactResponseRequest, CreateResponseInputTokensRequest, CreateResponseRequest, Response,
@@ -3110,6 +3110,28 @@ impl RealtimeCallsResource {
         };
         let path = format!("/v1/realtime/calls/{call_id}/reject");
         let request = client.build_empty_request(HttpMethod::Post, &path);
+        let response = self.transport.send(request).await?;
+        let (status, headers, body) = response.into_bytes().await?;
+        if !(200..300).contains(&status) {
+            return Err(parse_api_error(status, headers, &body));
+        }
+        Ok(())
+    }
+
+    /// EN: Rejects an incoming realtime call with an optional SIP status code.
+    /// 中文：使用可选 SIP 状态码拒绝传入的 realtime call。
+    pub async fn reject_with(
+        &self,
+        call_id: &str,
+        request: RejectRealtimeCallRequest,
+    ) -> Result<(), LingerError> {
+        let call_id = validate_realtime_call_id(call_id)?;
+        let client = Client {
+            config: self.config.clone(),
+            transport: self.transport.clone(),
+        };
+        let path = format!("/v1/realtime/calls/{call_id}/reject");
+        let request = client.build_json_request(HttpMethod::Post, &path, &request)?;
         let response = self.transport.send(request).await?;
         let (status, headers, body) = response.into_bytes().await?;
         if !(200..300).contains(&status) {

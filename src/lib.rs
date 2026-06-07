@@ -139,6 +139,7 @@ pub use crate::realtime::{
     CreateRealtimeTranslationSessionRequestBuilder, RealtimeClientSecret,
     RealtimeClientSecretValue, RealtimeSession, RealtimeSessionConfig,
     RealtimeSessionConfigBuilder, RealtimeTranscriptionSession, RealtimeTranslationClientSecret,
+    RejectRealtimeCallRequest, RejectRealtimeCallRequestBuilder,
 };
 pub use crate::responses::{
     CompactResponseRequest, CompactResponseRequestBuilder, CreateResponseInputTokensRequest,

@@ -48,6 +48,50 @@ impl CreateRealtimeCallReferRequestBuilder {
     }
 }
 
+/// EN: Request body for `POST /v1/realtime/calls/{call_id}/reject`.
+/// 中文：`POST /v1/realtime/calls/{call_id}/reject` 的请求体。
+#[derive(Clone, Debug, Default, Serialize, PartialEq, Eq)]
+#[non_exhaustive]
+pub struct RejectRealtimeCallRequest {
+    /// EN: Optional SIP response code to send back to the caller.
+    /// 中文：可选的 SIP 响应码，用于返回给呼叫方。
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub status_code: Option<u16>,
+}
+
+impl RejectRealtimeCallRequest {
+    /// EN: Starts building a realtime call reject request.
+    /// 中文：开始构建 realtime call reject 请求。
+    pub fn builder() -> RejectRealtimeCallRequestBuilder {
+        RejectRealtimeCallRequestBuilder::default()
+    }
+}
+
+/// EN: Builder for realtime call reject requests.
+/// 中文：realtime call reject 请求的构建器。
+#[derive(Clone, Debug, Default)]
+#[non_exhaustive]
+pub struct RejectRealtimeCallRequestBuilder {
+    status_code: Option<u16>,
+}
+
+impl RejectRealtimeCallRequestBuilder {
+    /// EN: Sets the SIP response code to send back to the caller.
+    /// 中文：设置返回给呼叫方的 SIP 响应码。
+    pub fn status_code(mut self, status_code: u16) -> Self {
+        self.status_code = Some(status_code);
+        self
+    }
+
+    /// EN: Builds the request.
+    /// 中文：构建请求。
+    pub fn build(self) -> Result<RejectRealtimeCallRequest, LingerError> {
+        Ok(RejectRealtimeCallRequest {
+            status_code: self.status_code,
+        })
+    }
+}
+
 /// EN: Request body for `POST /v1/realtime/sessions`.
 /// 中文：`POST /v1/realtime/sessions` 的请求体。
 #[derive(Clone, Debug, Serialize, PartialEq)]
