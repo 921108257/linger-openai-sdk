@@ -253,6 +253,11 @@ impl CreateCompletionRequestBuilder {
         let prompt = self
             .prompt
             .ok_or_else(|| LingerError::invalid_config("prompt is required"))?;
+        if self.logprobs.is_some_and(|logprobs| logprobs > 5) {
+            return Err(LingerError::invalid_config(
+                "logprobs must be between 0 and 5",
+            ));
+        }
         validate_extra_fields(&self.extra)?;
         Ok(CreateCompletionRequest {
             model,
