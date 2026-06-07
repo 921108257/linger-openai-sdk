@@ -197,9 +197,9 @@ impl FileExpirationPolicy {
                 "expires_after.anchor is required",
             ));
         }
-        if self.seconds == 0 {
+        if !(3_600..=2_592_000).contains(&self.seconds) {
             return Err(LingerError::invalid_config(
-                "expires_after.seconds must be greater than zero",
+                "expires_after.seconds must be between 3600 and 2592000",
             ));
         }
         Ok(())
