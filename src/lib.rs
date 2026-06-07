@@ -34,11 +34,11 @@ pub use crate::assistants::{
     CreateAssistantRequestBuilder,
 };
 pub use crate::audio::{
-    AudioSpeechResponse, AudioTranscription, AudioTranslation, AudioUpload, AudioVoiceConsent,
-    AudioVoiceConsentDeletion, AudioVoiceConsentPage, CreateSpeechRequest,
+    AudioSpeechResponse, AudioTranscription, AudioTranslation, AudioUpload, AudioVoice,
+    AudioVoiceConsent, AudioVoiceConsentDeletion, AudioVoiceConsentPage, CreateSpeechRequest,
     CreateSpeechRequestBuilder, CreateTranscriptionRequest, CreateTranscriptionRequestBuilder,
     CreateTranslationRequest, CreateTranslationRequestBuilder, CreateVoiceConsentRequest,
-    CreateVoiceConsentRequestBuilder,
+    CreateVoiceConsentRequestBuilder, CreateVoiceRequest, CreateVoiceRequestBuilder,
 };
 pub use crate::batches::{
     Batch, BatchListPage, BatchRequestCounts, CreateBatchRequest, CreateBatchRequestBuilder,
@@ -52,15 +52,16 @@ pub use crate::chat::{
 };
 pub use crate::client::{
     AssistantsResource, AudioResource, AudioSpeechResource, AudioVoiceConsentsResource,
-    BatchesResource, ChatCompletionMessagesResource, ChatCompletionsResource, ChatResource, Client,
-    CompletionsResource, ContainerFilesResource, ContainersResource, ConversationItemsResource,
-    ConversationsResource, EmbeddingsResource, EvalRunOutputItemsResource, EvalRunsResource,
-    EvalsResource, FilesResource, FineTuningCheckpointPermissionsResource,
-    FineTuningCheckpointsResource, FineTuningJobsResource, FineTuningResource, ImagesResource,
-    ModelsResource, ModerationsResource, RealtimeClientSecretsResource, RealtimeResource,
-    ResponsesResource, RunStepsResource, ThreadMessagesResource, ThreadRunsResource,
-    ThreadsResource, UploadPartsResource, UploadsResource, VectorStoreFileBatchesResource,
-    VectorStoreFilesResource, VectorStoresResource,
+    AudioVoicesResource, BatchesResource, ChatCompletionMessagesResource, ChatCompletionsResource,
+    ChatResource, Client, CompletionsResource, ContainerFilesResource, ContainersResource,
+    ConversationItemsResource, ConversationsResource, EmbeddingsResource,
+    EvalRunOutputItemsResource, EvalRunsResource, EvalsResource, FilesResource,
+    FineTuningCheckpointPermissionsResource, FineTuningCheckpointsResource, FineTuningJobsResource,
+    FineTuningResource, ImagesResource, ModelsResource, ModerationsResource,
+    RealtimeClientSecretsResource, RealtimeResource, ResponsesResource, RunStepsResource,
+    ThreadMessagesResource, ThreadRunsResource, ThreadsResource, UploadPartsResource,
+    UploadsResource, VectorStoreFileBatchesResource, VectorStoreFilesResource,
+    VectorStoresResource,
 };
 pub use crate::completions::{
     Completion, CompletionChoice, CompletionLogprobs, CompletionPrompt,

@@ -69,6 +69,7 @@ Initial API coverage focuses on the current Responses API:
 - `GET /v1/audio/voice_consents` via `client.audio().voice_consents().list()`
 - `GET /v1/audio/voice_consents/{voice_consent_id}` via `client.audio().voice_consents().retrieve(...)`
 - `DELETE /v1/audio/voice_consents/{voice_consent_id}` via `client.audio().voice_consents().delete(...)`
+- `POST /v1/audio/voices` via `client.audio().voices().create(...)`
 - `POST /v1/completions` via `client.completions().create(...)`
 - streaming `POST /v1/completions` via `client.completions().create_stream(...)`
 - `POST /v1/chat/completions` via `client.chat().completions().create(...)`

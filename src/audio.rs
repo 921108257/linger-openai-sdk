@@ -295,6 +295,86 @@ impl CreateVoiceConsentRequestBuilder {
     }
 }
 
+/// EN: Request body descriptor for `POST /v1/audio/voices`.
+/// 中文：`POST /v1/audio/voices` 的请求体描述。
+#[derive(Clone, Debug, PartialEq, Eq)]
+#[non_exhaustive]
+pub struct CreateVoiceRequest {
+    /// EN: Name for the new custom voice.
+    /// 中文：新自定义 voice 的名称。
+    pub name: String,
+    /// EN: Consent recording id authorizing this voice.
+    /// 中文：授权此 voice 的 consent 录音 ID。
+    pub consent: String,
+    /// EN: Sample audio recording for the custom voice.
+    /// 中文：用于自定义 voice 的示例录音。
+    pub audio_sample: AudioUpload,
+}
+
+impl CreateVoiceRequest {
+    /// EN: Starts building a custom voice request.
+    /// 中文：开始构建自定义 voice 请求。
+    pub fn builder() -> CreateVoiceRequestBuilder {
+        CreateVoiceRequestBuilder::default()
+    }
+
+    pub(crate) fn apply_multipart_body(&self, request: &mut HttpRequest) {
+        let fields = vec![
+            ("name".to_string(), self.name.clone()),
+            ("consent".to_string(), self.consent.clone()),
+        ];
+        apply_audio_multipart(request, "audio_sample", &self.audio_sample, fields);
+    }
+}
+
+/// EN: Builder for custom voice requests.
+/// 中文：自定义 voice 请求的构建器。
+#[derive(Clone, Debug, Default)]
+#[non_exhaustive]
+pub struct CreateVoiceRequestBuilder {
+    name: Option<String>,
+    consent: Option<String>,
+    audio_sample: Option<AudioUpload>,
+}
+
+impl CreateVoiceRequestBuilder {
+    /// EN: Sets the new custom voice name.
+    /// 中文：设置新自定义 voice 的名称。
+    pub fn name(mut self, name: impl Into<String>) -> Self {
+        self.name = Some(name.into());
+        self
+    }
+
+    /// EN: Sets the consent recording id.
+    /// 中文：设置 consent 录音 ID。
+    pub fn consent(mut self, consent: impl Into<String>) -> Self {
+        self.consent = Some(consent.into());
+        self
+    }
+
+    /// EN: Sets the sample audio recording.
+    /// 中文：设置示例录音。
+    pub fn audio_sample(mut self, audio_sample: AudioUpload) -> Self {
+        self.audio_sample = Some(audio_sample);
+        self
+    }
+
+    /// EN: Builds and validates the request.
+    /// 中文：构建并校验请求。
+    pub fn build(self) -> Result<CreateVoiceRequest, LingerError> {
+        let name = required_string("name", self.name)?;
+        let consent = required_string("consent", self.consent)?;
+        let audio_sample = self
+            .audio_sample
+            .ok_or_else(|| LingerError::invalid_config("audio_sample is required"))?;
+        Ok(CreateVoiceRequest {
+            name,
+            consent,
+            audio_sample,
+        })
+    }
+}
+
 /// EN: Request body descriptor for `POST /v1/audio/transcriptions`.
 /// 中文：`POST /v1/audio/transcriptions` 的请求体描述。
 #[derive(Clone, Debug, PartialEq)]
@@ -697,6 +777,42 @@ pub struct AudioVoiceConsentDeletion {
 }
 
 impl AudioVoiceConsentDeletion {
+    pub(crate) fn with_request_id(mut self, request_id: Option<RequestId>) -> Self {
+        self.request_id = request_id;
+        self
+    }
+
+    /// EN: Returns the OpenAI request id, when present.
+    /// 中文：返回 OpenAI 请求 ID，如存在。
+    pub fn request_id(&self) -> Option<&RequestId> {
+        self.request_id.as_ref()
+    }
+}
+
+/// EN: Custom voice returned by the Audio Voices API.
+/// 中文：Audio Voices API 返回的自定义 voice。
+#[derive(Clone, Debug, Deserialize, PartialEq, Eq)]
+#[non_exhaustive]
+pub struct AudioVoice {
+    /// EN: API object type, normally `audio.voice`.
+    /// 中文：API 对象类型，通常为 `audio.voice`。
+    pub object: String,
+    /// EN: Voice identifier usable in audio output endpoints.
+    /// 中文：可用于音频输出端点的 voice 标识符。
+    pub id: String,
+    /// EN: Voice name.
+    /// 中文：voice 名称。
+    pub name: String,
+    /// EN: Unix timestamp for creation.
+    /// 中文：创建时间的 Unix 时间戳。
+    pub created_at: u64,
+    /// EN: OpenAI request id from response headers.
+    /// 中文：响应头中的 OpenAI 请求 ID。
+    #[serde(skip)]
+    request_id: Option<RequestId>,
+}
+
+impl AudioVoice {
     pub(crate) fn with_request_id(mut self, request_id: Option<RequestId>) -> Self {
         self.request_id = request_id;
         self

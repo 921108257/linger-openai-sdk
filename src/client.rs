@@ -1,8 +1,9 @@
 use crate::assistants::{Assistant, AssistantDeletion, AssistantPage, CreateAssistantRequest};
 use crate::audio::{
-    AudioSpeechResponse, AudioTranscription, AudioTranslation, AudioVoiceConsent,
+    AudioSpeechResponse, AudioTranscription, AudioTranslation, AudioVoice, AudioVoiceConsent,
     AudioVoiceConsentDeletion, AudioVoiceConsentPage, CreateSpeechRequest,
     CreateTranscriptionRequest, CreateTranslationRequest, CreateVoiceConsentRequest,
+    CreateVoiceRequest,
 };
 use crate::batches::{Batch, BatchListPage, CreateBatchRequest};
 use crate::chat::{
@@ -1430,6 +1431,15 @@ impl AudioResource {
             transport: self.transport.clone(),
         }
     }
+
+    /// EN: Returns the Audio Voices API resource.
+    /// 中文：返回 Audio Voices API 资源。
+    pub fn voices(&self) -> AudioVoicesResource {
+        AudioVoicesResource {
+            config: self.config.clone(),
+            transport: self.transport.clone(),
+        }
+    }
 }
 
 /// EN: Audio Speech API resource.
@@ -1622,6 +1632,35 @@ impl AudioVoiceConsentsResource {
         let request_id = request_id_from_headers(&headers);
         let response =
             serde_json::from_slice::<AudioVoiceConsentDeletion>(&body)?.with_request_id(request_id);
+        Ok(response)
+    }
+}
+
+/// EN: Audio Voices API resource.
+/// 中文：Audio Voices API 资源。
+#[derive(Clone, Debug)]
+pub struct AudioVoicesResource {
+    config: ClientConfig,
+    transport: SharedTransport,
+}
+
+impl AudioVoicesResource {
+    /// EN: Creates a custom voice with `POST /v1/audio/voices`.
+    /// 中文：使用 `POST /v1/audio/voices` 创建自定义 voice。
+    pub async fn create(&self, request: CreateVoiceRequest) -> Result<AudioVoice, LingerError> {
+        let client = Client {
+            config: self.config.clone(),
+            transport: self.transport.clone(),
+        };
+        let mut http_request = client.build_empty_request(HttpMethod::Post, "/v1/audio/voices");
+        request.apply_multipart_body(&mut http_request);
+        let response = self.transport.send(http_request).await?;
+        let (status, headers, body) = response.into_bytes().await?;
+        if !(200..300).contains(&status) {
+            return Err(parse_api_error(status, headers, &body));
+        }
+        let request_id = request_id_from_headers(&headers);
+        let response = serde_json::from_slice::<AudioVoice>(&body)?.with_request_id(request_id);
         Ok(response)
     }
 }
