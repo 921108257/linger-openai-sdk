@@ -57,8 +57,9 @@ use crate::responses::{
 };
 use crate::retry::RetryDecision;
 use crate::skills::{
-    CreateSkillRequest, CreateSkillVersionRequest, Skill, SkillContent, SkillDeletion, SkillPage,
-    SkillVersion, SkillVersionDeletion, SkillVersionPage, UpdateSkillRequest,
+    CreateSkillRequest, CreateSkillVersionRequest, Skill, SkillContent, SkillDeletion,
+    SkillListRequest, SkillPage, SkillVersion, SkillVersionDeletion, SkillVersionPage,
+    UpdateSkillRequest,
 };
 use crate::threads::{
     CreateThreadAndRunRequest, CreateThreadMessageRequest, CreateThreadRequest,
@@ -4082,11 +4083,18 @@ impl SkillsResource {
     /// EN: Lists skills with `GET /v1/skills`.
     /// 中文：使用 `GET /v1/skills` 列出 skills。
     pub async fn list(&self) -> Result<SkillPage, LingerError> {
+        self.list_with(SkillListRequest::default()).await
+    }
+
+    /// EN: Lists skills with query parameters for `GET /v1/skills`.
+    /// 中文：使用查询参数调用 `GET /v1/skills` 列出 skills。
+    pub async fn list_with(&self, request: SkillListRequest) -> Result<SkillPage, LingerError> {
         let client = Client {
             config: self.config.clone(),
             transport: self.transport.clone(),
         };
-        let (headers, body) = client.send_retryable_get("/v1/skills").await?;
+        let path = request.path();
+        let (headers, body) = client.send_retryable_get(&path).await?;
         let request_id = request_id_from_headers(&headers);
         let response = serde_json::from_slice::<SkillPage>(&body)?.with_request_id(request_id);
         Ok(response)

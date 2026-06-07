@@ -91,6 +91,125 @@ impl SkillPage {
     }
 }
 
+/// EN: Sort order for skill list pagination.
+/// 中文：skill 列表分页的排序方向。
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[non_exhaustive]
+pub enum SkillListOrder {
+    /// EN: Ascending order.
+    /// 中文：升序。
+    Asc,
+    /// EN: Descending order.
+    /// 中文：降序。
+    Desc,
+}
+
+impl SkillListOrder {
+    pub(crate) fn as_query_value(self) -> &'static str {
+        match self {
+            Self::Asc => "asc",
+            Self::Desc => "desc",
+        }
+    }
+}
+
+/// EN: Query parameters for `GET /v1/skills`.
+/// 中文：`GET /v1/skills` 的查询参数。
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+#[non_exhaustive]
+pub struct SkillListRequest {
+    /// EN: Maximum number of items to retrieve.
+    /// 中文：要获取的最大条目数。
+    pub limit: Option<u8>,
+    /// EN: Sort order by timestamp.
+    /// 中文：按时间戳排序的方向。
+    pub order: Option<SkillListOrder>,
+    /// EN: Cursor after which the next page starts.
+    /// 中文：下一页开始位置之前的游标。
+    pub after: Option<String>,
+}
+
+impl SkillListRequest {
+    /// EN: Starts building skill list query parameters.
+    /// 中文：开始构建 skill 列表查询参数。
+    pub fn builder() -> SkillListRequestBuilder {
+        SkillListRequestBuilder::default()
+    }
+
+    pub(crate) fn path(&self) -> String {
+        let mut query = Vec::new();
+        if let Some(limit) = self.limit {
+            query.push(format!("limit={limit}"));
+        }
+        if let Some(order) = self.order {
+            query.push(format!("order={}", order.as_query_value()));
+        }
+        if let Some(after) = &self.after {
+            query.push(format!("after={}", encode_query_value(after)));
+        }
+        if query.is_empty() {
+            "/v1/skills".to_string()
+        } else {
+            format!("/v1/skills?{}", query.join("&"))
+        }
+    }
+}
+
+/// EN: Builder for skill list query parameters.
+/// 中文：skill 列表查询参数构建器。
+#[derive(Clone, Debug, Default)]
+#[non_exhaustive]
+pub struct SkillListRequestBuilder {
+    limit: Option<u8>,
+    order: Option<SkillListOrder>,
+    after: Option<String>,
+}
+
+impl SkillListRequestBuilder {
+    /// EN: Sets the maximum number of items to retrieve.
+    /// 中文：设置要获取的最大条目数。
+    pub fn limit(mut self, limit: u8) -> Self {
+        self.limit = Some(limit);
+        self
+    }
+
+    /// EN: Sets the sort order by timestamp.
+    /// 中文：设置按时间戳排序的方向。
+    pub fn order(mut self, order: SkillListOrder) -> Self {
+        self.order = Some(order);
+        self
+    }
+
+    /// EN: Sets the cursor after which the next page starts.
+    /// 中文：设置下一页开始位置之前的游标。
+    pub fn after(mut self, after: impl Into<String>) -> Self {
+        self.after = Some(after.into());
+        self
+    }
+
+    /// EN: Builds and validates the query parameters.
+    /// 中文：构建并校验查询参数。
+    pub fn build(self) -> Result<SkillListRequest, LingerError> {
+        if let Some(limit) = self.limit {
+            if limit == 0 || limit > 100 {
+                return Err(LingerError::invalid_config(
+                    "limit must be between 1 and 100",
+                ));
+            }
+        }
+        if let Some(after) = &self.after {
+            if after.trim().is_empty() {
+                return Err(LingerError::invalid_config("after must not be empty"));
+            }
+        }
+        Ok(SkillListRequest {
+            limit: self.limit,
+            order: self.order,
+            after: self.after,
+        })
+    }
+}
+
 /// EN: Request body descriptor for `POST /v1/skills`.
 /// 中文：`POST /v1/skills` 的请求体描述。
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -581,4 +700,22 @@ fn validate_header_value(name: &str, value: &str) -> Result<(), LingerError> {
 
 fn escape_multipart_param(value: &str) -> String {
     value.replace('\\', "\\\\").replace('"', "\\\"")
+}
+
+fn encode_query_value(value: &str) -> String {
+    let mut encoded = String::new();
+    for byte in value.bytes() {
+        match byte {
+            b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'.' | b'_' | b'~' => {
+                encoded.push(byte as char);
+            }
+            _ => {
+                const HEX: &[u8; 16] = b"0123456789ABCDEF";
+                encoded.push('%');
+                encoded.push(HEX[(byte >> 4) as usize] as char);
+                encoded.push(HEX[(byte & 0x0F) as usize] as char);
+            }
+        }
+    }
+    encoded
 }
