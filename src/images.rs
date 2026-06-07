@@ -302,6 +302,10 @@ pub struct CreateImageEditRequest {
     /// 中文：可选的输出图像尺寸。
     #[serde(skip_serializing_if = "Option::is_none")]
     pub size: Option<String>,
+    /// EN: Optional background mode.
+    /// 中文：可选的背景模式。
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub background: Option<String>,
     /// EN: Optional output quality.
     /// 中文：可选的输出质量。
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -342,6 +346,7 @@ pub struct CreateImageEditRequestBuilder {
     model: Option<String>,
     n: Option<u32>,
     size: Option<String>,
+    background: Option<String>,
     quality: Option<String>,
     output_compression: Option<u8>,
     response_format: Option<String>,
@@ -389,6 +394,13 @@ impl CreateImageEditRequestBuilder {
     /// 中文：设置可选的输出图像尺寸。
     pub fn size(mut self, size: impl Into<String>) -> Self {
         self.size = Some(size.into());
+        self
+    }
+
+    /// EN: Sets the optional background mode.
+    /// 中文：设置可选的背景模式。
+    pub fn background(mut self, background: impl Into<String>) -> Self {
+        self.background = Some(background.into());
         self
     }
 
@@ -442,6 +454,7 @@ impl CreateImageEditRequestBuilder {
             .ok_or_else(|| LingerError::invalid_config("prompt is required"))?;
         validate_optional_string("model", self.model.as_deref())?;
         validate_optional_string("size", self.size.as_deref())?;
+        validate_optional_string("background", self.background.as_deref())?;
         validate_optional_string("quality", self.quality.as_deref())?;
         validate_optional_string("response_format", self.response_format.as_deref())?;
         validate_optional_string("user", self.user.as_deref())?;
@@ -462,6 +475,7 @@ impl CreateImageEditRequestBuilder {
             model: self.model,
             n: self.n,
             size: self.size,
+            background: self.background,
             quality: self.quality,
             output_compression: self.output_compression,
             response_format: self.response_format,
