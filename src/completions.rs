@@ -290,6 +290,9 @@ impl CreateCompletionRequestBuilder {
                 "top_p must be between 0.0 and 1.0",
             ));
         }
+        if self.n == Some(0) {
+            return Err(LingerError::invalid_config("n must be greater than zero"));
+        }
         validate_extra_fields(&self.extra)?;
         Ok(CreateCompletionRequest {
             model,
