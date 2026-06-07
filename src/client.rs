@@ -10,6 +10,7 @@ use crate::chat::{
     ChatCompletion, ChatCompletionDeletion, ChatCompletionMessagePage, ChatCompletionPage,
     CreateChatCompletionRequest, ModifyChatCompletionRequest,
 };
+use crate::chatkit::ChatKitSession;
 use crate::completions::{Completion, CompletionStream, CreateCompletionRequest};
 use crate::config::ClientConfig;
 use crate::containers::{
@@ -269,6 +270,15 @@ impl Client {
     /// 中文：返回 Chat API 资源。
     pub fn chat(&self) -> ChatResource {
         ChatResource {
+            config: self.config.clone(),
+            transport: self.transport.clone(),
+        }
+    }
+
+    /// EN: Returns the ChatKit beta API resource.
+    /// 中文：返回 ChatKit beta API 资源。
+    pub fn chatkit(&self) -> ChatKitResource {
+        ChatKitResource {
             config: self.config.clone(),
             transport: self.transport.clone(),
         }
@@ -2682,6 +2692,56 @@ impl ChatCompletionMessagesResource {
     }
 }
 
+/// EN: ChatKit beta API resource.
+/// 中文：ChatKit beta API 资源。
+#[derive(Clone, Debug)]
+pub struct ChatKitResource {
+    config: ClientConfig,
+    transport: SharedTransport,
+}
+
+impl ChatKitResource {
+    /// EN: Returns the ChatKit Sessions subresource.
+    /// 中文：返回 ChatKit Sessions 子资源。
+    pub fn sessions(&self) -> ChatKitSessionsResource {
+        ChatKitSessionsResource {
+            config: self.config.clone(),
+            transport: self.transport.clone(),
+        }
+    }
+}
+
+/// EN: ChatKit Sessions beta API resource.
+/// 中文：ChatKit Sessions beta API 资源。
+#[derive(Clone, Debug)]
+pub struct ChatKitSessionsResource {
+    config: ClientConfig,
+    transport: SharedTransport,
+}
+
+impl ChatKitSessionsResource {
+    /// EN: Cancels a ChatKit session with `POST /v1/chatkit/sessions/{session_id}/cancel`.
+    /// 中文：使用 `POST /v1/chatkit/sessions/{session_id}/cancel` 取消 ChatKit session。
+    pub async fn cancel(&self, session_id: &str) -> Result<ChatKitSession, LingerError> {
+        let session_id = validate_chatkit_session_id(session_id)?;
+        let client = Client {
+            config: self.config.clone(),
+            transport: self.transport.clone(),
+        };
+        let path = format!("/v1/chatkit/sessions/{session_id}/cancel");
+        let mut request = client.build_empty_request(HttpMethod::Post, &path);
+        apply_chatkit_beta_header(&mut request);
+        let response = self.transport.send(request).await?;
+        let (status, headers, body) = response.into_bytes().await?;
+        if !(200..300).contains(&status) {
+            return Err(parse_api_error(status, headers, &body));
+        }
+        let request_id = request_id_from_headers(&headers);
+        let response = serde_json::from_slice::<ChatKitSession>(&body)?.with_request_id(request_id);
+        Ok(response)
+    }
+}
+
 /// EN: Embeddings API resource.
 /// 中文：Embeddings API 资源。
 #[derive(Clone, Debug)]
@@ -3962,6 +4022,10 @@ fn apply_assistants_beta_header(request: &mut HttpRequest) {
     request.insert_header("openai-beta", "assistants=v2");
 }
 
+fn apply_chatkit_beta_header(request: &mut HttpRequest) {
+    request.insert_header("openai-beta", "chatkit_beta=v1");
+}
+
 fn validate_fine_tuning_job_id(value: &str) -> Result<&str, LingerError> {
     let value = value.trim();
     if value.is_empty() {
@@ -4084,6 +4148,14 @@ fn validate_chat_completion_id(value: &str) -> Result<&str, LingerError> {
     let value = value.trim();
     if value.is_empty() {
         return Err(LingerError::invalid_config("completion_id is required"));
+    }
+    Ok(value)
+}
+
+fn validate_chatkit_session_id(value: &str) -> Result<&str, LingerError> {
+    let value = value.trim();
+    if value.is_empty() {
+        return Err(LingerError::invalid_config("session_id is required"));
     }
     Ok(value)
 }

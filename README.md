@@ -24,6 +24,7 @@ Initial API coverage focuses on the current Responses API:
 - streaming `GET /v1/videos/{video_id}/content` via `client.videos().content(...)`
 - `POST /v1/videos/{video_id}/remix` via `client.videos().remix(...)`
 - `GET /v1/videos/characters/{character_id}` via `client.videos().characters().retrieve(...)`
+- `POST /v1/chatkit/sessions/{session_id}/cancel` via `client.chatkit().sessions().cancel(...)`
 - `GET /v1/skills` via `client.skills().list()`
 - `GET /v1/skills/{skill_id}` via `client.skills().retrieve(...)`
 - `DELETE /v1/skills/{skill_id}` via `client.skills().delete(...)`

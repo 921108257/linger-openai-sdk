@@ -5,6 +5,7 @@ pub mod assistants;
 pub mod audio;
 pub mod batches;
 pub mod chat;
+pub mod chatkit;
 pub mod completions;
 pub mod containers;
 pub mod conversations;
@@ -52,12 +53,13 @@ pub use crate::chat::{
     CreateChatCompletionRequestBuilder, ModifyChatCompletionRequest,
     ModifyChatCompletionRequestBuilder,
 };
+pub use crate::chatkit::{ChatKitSession, ChatKitSessionRateLimits, ChatKitWorkflow};
 pub use crate::client::{
     AssistantsResource, AudioResource, AudioSpeechResource, AudioVoiceConsentsResource,
     AudioVoicesResource, BatchesResource, ChatCompletionMessagesResource, ChatCompletionsResource,
-    ChatResource, Client, CompletionsResource, ContainerFilesResource, ContainersResource,
-    ConversationItemsResource, ConversationsResource, EmbeddingsResource,
-    EvalRunOutputItemsResource, EvalRunsResource, EvalsResource, FilesResource,
+    ChatKitResource, ChatKitSessionsResource, ChatResource, Client, CompletionsResource,
+    ContainerFilesResource, ContainersResource, ConversationItemsResource, ConversationsResource,
+    EmbeddingsResource, EvalRunOutputItemsResource, EvalRunsResource, EvalsResource, FilesResource,
     FineTuningCheckpointPermissionsResource, FineTuningCheckpointsResource, FineTuningJobsResource,
     FineTuningResource, ImagesResource, ModelsResource, ModerationsResource,
     RealtimeClientSecretsResource, RealtimeResource, RealtimeSessionsResource,
