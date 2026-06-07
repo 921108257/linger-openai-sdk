@@ -26,6 +26,10 @@ pub struct CreateImageRequest {
     /// 中文：可选的背景模式。
     #[serde(skip_serializing_if = "Option::is_none")]
     pub background: Option<String>,
+    /// EN: Optional image moderation level.
+    /// 中文：可选的图像审核级别。
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub moderation: Option<String>,
     /// EN: Optional output image format.
     /// 中文：可选的输出图像格式。
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -77,6 +81,7 @@ pub struct CreateImageRequestBuilder {
     model: Option<String>,
     n: Option<u32>,
     background: Option<String>,
+    moderation: Option<String>,
     output_format: Option<String>,
     output_compression: Option<u8>,
     quality: Option<String>,
@@ -113,6 +118,13 @@ impl CreateImageRequestBuilder {
     /// 中文：设置可选的背景模式。
     pub fn background(mut self, background: impl Into<String>) -> Self {
         self.background = Some(background.into());
+        self
+    }
+
+    /// EN: Sets the optional image moderation level.
+    /// 中文：设置可选的图像审核级别。
+    pub fn moderation(mut self, moderation: impl Into<String>) -> Self {
+        self.moderation = Some(moderation.into());
         self
     }
 
@@ -181,6 +193,7 @@ impl CreateImageRequestBuilder {
             .ok_or_else(|| LingerError::invalid_config("prompt is required"))?;
         validate_optional_string("model", self.model.as_deref())?;
         validate_optional_string("background", self.background.as_deref())?;
+        validate_optional_string("moderation", self.moderation.as_deref())?;
         validate_optional_string("output_format", self.output_format.as_deref())?;
         validate_optional_string("quality", self.quality.as_deref())?;
         validate_optional_string("response_format", self.response_format.as_deref())?;
@@ -203,6 +216,7 @@ impl CreateImageRequestBuilder {
             model: self.model,
             n: self.n,
             background: self.background,
+            moderation: self.moderation,
             output_format: self.output_format,
             output_compression: self.output_compression,
             quality: self.quality,
