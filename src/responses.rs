@@ -28,6 +28,10 @@ pub struct CreateResponseRequest {
     /// 中文：用于多轮会话状态的可选上一条响应 ID。
     #[serde(skip_serializing_if = "Option::is_none")]
     pub previous_response_id: Option<String>,
+    /// EN: Optional upper bound for generated output tokens.
+    /// 中文：生成输出 token 数量的可选上限。
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub max_output_tokens: Option<u32>,
     /// EN: Optional text generation configuration.
     /// 中文：可选的文本生成配置。
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -64,6 +68,7 @@ pub struct CreateResponseRequestBuilder {
     input: Option<ResponseInput>,
     instructions: Option<String>,
     previous_response_id: Option<String>,
+    max_output_tokens: Option<u32>,
     text: Option<ResponseTextConfig>,
     extra: BTreeMap<String, Value>,
 }
@@ -97,6 +102,13 @@ impl CreateResponseRequestBuilder {
         self
     }
 
+    /// EN: Sets the upper bound for generated output tokens.
+    /// 中文：设置生成输出 token 数量的上限。
+    pub fn max_output_tokens(mut self, max_output_tokens: u32) -> Self {
+        self.max_output_tokens = Some(max_output_tokens);
+        self
+    }
+
     /// EN: Sets text generation configuration.
     /// 中文：设置文本生成配置。
     pub fn text(mut self, text: ResponseTextConfig) -> Self {
@@ -121,12 +133,21 @@ impl CreateResponseRequestBuilder {
         let input = self
             .input
             .ok_or_else(|| LingerError::invalid_config("input is required"))?;
+        if self
+            .max_output_tokens
+            .is_some_and(|max_output_tokens| max_output_tokens < 16)
+        {
+            return Err(LingerError::invalid_config(
+                "max_output_tokens must be at least 16",
+            ));
+        }
         validate_extra_fields(&self.extra)?;
         Ok(CreateResponseRequest {
             model,
             input,
             instructions: self.instructions,
             previous_response_id: self.previous_response_id,
+            max_output_tokens: self.max_output_tokens,
             text: self.text,
             stream: None,
             extra: self.extra,
