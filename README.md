@@ -61,6 +61,8 @@ Initial API coverage focuses on the current Responses API:
 - streaming `POST /v1/audio/speech` via `client.audio().speech().create(...)`
 - `POST /v1/audio/transcriptions` via `client.audio().transcriptions().create(...)`
 - `POST /v1/audio/translations` via `client.audio().translations().create(...)`
+- `POST /v1/completions` via `client.completions().create(...)`
+- streaming `POST /v1/completions` via `client.completions().create_stream(...)`
 - `POST /v1/chat/completions` via `client.chat().completions().create(...)`
 - `GET /v1/chat/completions` via `client.chat().completions().list()`
 - `GET /v1/chat/completions/{completion_id}` via `client.chat().completions().retrieve(...)`
@@ -187,6 +189,8 @@ Official docs consulted:
 - `https://platform.openai.com/docs/api-reference/audio/createSpeech`
 - `https://platform.openai.com/docs/api-reference/audio/createTranscription`
 - `https://platform.openai.com/docs/api-reference/audio/createTranslation`
+- `https://platform.openai.com/docs/api-reference/completions/create`
+- `https://unpkg.com/openai@latest/resources/completions.d.ts`
 - `https://platform.openai.com/docs/api-reference/chat/create`
 - `https://platform.openai.com/docs/api-reference/chat/get`
 - `https://platform.openai.com/docs/api-reference/chat/list`

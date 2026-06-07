@@ -5,6 +5,7 @@ pub mod assistants;
 pub mod audio;
 pub mod batches;
 pub mod chat;
+pub mod completions;
 pub mod containers;
 pub mod conversations;
 pub mod embeddings;
@@ -50,13 +51,19 @@ pub use crate::chat::{
 pub use crate::client::{
     AssistantsResource, AudioResource, AudioSpeechResource, BatchesResource,
     ChatCompletionMessagesResource, ChatCompletionsResource, ChatResource, Client,
-    ContainerFilesResource, ContainersResource, ConversationItemsResource, ConversationsResource,
-    EmbeddingsResource, EvalRunOutputItemsResource, EvalRunsResource, EvalsResource, FilesResource,
-    FineTuningJobsResource, FineTuningResource, ImagesResource, ModelsResource,
-    ModerationsResource, RealtimeClientSecretsResource, RealtimeResource, ResponsesResource,
-    RunStepsResource, ThreadMessagesResource, ThreadRunsResource, ThreadsResource,
-    UploadPartsResource, UploadsResource, VectorStoreFileBatchesResource, VectorStoreFilesResource,
-    VectorStoresResource,
+    CompletionsResource, ContainerFilesResource, ContainersResource, ConversationItemsResource,
+    ConversationsResource, EmbeddingsResource, EvalRunOutputItemsResource, EvalRunsResource,
+    EvalsResource, FilesResource, FineTuningJobsResource, FineTuningResource, ImagesResource,
+    ModelsResource, ModerationsResource, RealtimeClientSecretsResource, RealtimeResource,
+    ResponsesResource, RunStepsResource, ThreadMessagesResource, ThreadRunsResource,
+    ThreadsResource, UploadPartsResource, UploadsResource, VectorStoreFileBatchesResource,
+    VectorStoreFilesResource, VectorStoresResource,
+};
+pub use crate::completions::{
+    Completion, CompletionChoice, CompletionLogprobs, CompletionPrompt,
+    CompletionPromptTokenDetails, CompletionStop, CompletionStream, CompletionStreamEvent,
+    CompletionStreamItem, CompletionTokenDetails, CompletionUsage, CreateCompletionRequest,
+    CreateCompletionRequestBuilder,
 };
 pub use crate::config::{ClientConfig, ClientConfigBuilder};
 pub use crate::containers::{

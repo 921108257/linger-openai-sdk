@@ -8,6 +8,7 @@ use crate::chat::{
     ChatCompletion, ChatCompletionDeletion, ChatCompletionMessagePage, ChatCompletionPage,
     CreateChatCompletionRequest, ModifyChatCompletionRequest,
 };
+use crate::completions::{Completion, CompletionStream, CreateCompletionRequest};
 use crate::config::ClientConfig;
 use crate::containers::{
     Container, ContainerDeletion, ContainerFile, ContainerFileContent, ContainerFileDeletion,
@@ -90,6 +91,15 @@ impl Client {
     /// 中文：返回 Responses API 资源。
     pub fn responses(&self) -> ResponsesResource {
         ResponsesResource {
+            config: self.config.clone(),
+            transport: self.transport.clone(),
+        }
+    }
+
+    /// EN: Returns the legacy Completions API resource.
+    /// 中文：返回 legacy Completions API 资源。
+    pub fn completions(&self) -> CompletionsResource {
+        CompletionsResource {
             config: self.config.clone(),
             transport: self.transport.clone(),
         }
@@ -2164,6 +2174,58 @@ impl ContainerFilesResource {
         let request_id = request_id_from_headers(response.headers());
         let (_, _, body) = response.into_parts();
         Ok(ContainerFileContent::new(request_id, body))
+    }
+}
+
+/// EN: Legacy Completions API resource.
+/// 中文：Legacy Completions API 资源。
+#[derive(Clone, Debug)]
+pub struct CompletionsResource {
+    config: ClientConfig,
+    transport: SharedTransport,
+}
+
+impl CompletionsResource {
+    /// EN: Creates a completion with `POST /v1/completions`.
+    /// 中文：使用 `POST /v1/completions` 创建 completion。
+    pub async fn create(
+        &self,
+        request: CreateCompletionRequest,
+    ) -> Result<Completion, LingerError> {
+        let client = Client {
+            config: self.config.clone(),
+            transport: self.transport.clone(),
+        };
+        let request = client.build_json_request(HttpMethod::Post, "/v1/completions", &request)?;
+        let response = self.transport.send(request).await?;
+        let (status, headers, body) = response.into_bytes().await?;
+        if !(200..300).contains(&status) {
+            return Err(parse_api_error(status, headers, &body));
+        }
+        let request_id = request_id_from_headers(&headers);
+        let response = serde_json::from_slice::<Completion>(&body)?.with_request_id(request_id);
+        Ok(response)
+    }
+
+    /// EN: Creates a streaming completion with `POST /v1/completions`.
+    /// 中文：使用 `POST /v1/completions` 创建流式 completion。
+    pub async fn create_stream(
+        &self,
+        request: CreateCompletionRequest,
+    ) -> Result<CompletionStream, LingerError> {
+        let client = Client {
+            config: self.config.clone(),
+            transport: self.transport.clone(),
+        };
+        let request = request.into_streaming();
+        let request = client.build_json_request(HttpMethod::Post, "/v1/completions", &request)?;
+        let response = self.transport.send(request).await?;
+        let status = response.status();
+        if !(200..300).contains(&status) {
+            let (status, headers, body) = response.into_bytes().await?;
+            return Err(parse_api_error(status, headers, &body));
+        }
+        Ok(CompletionStream::new(response.into_body_stream()))
     }
 }
 
