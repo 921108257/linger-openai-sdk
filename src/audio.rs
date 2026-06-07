@@ -517,6 +517,9 @@ pub struct CreateTranscriptionRequest {
     /// EN: Optional sampling temperature.
     /// 中文：可选采样温度。
     pub temperature: Option<f32>,
+    /// EN: Optional timestamp granularities to populate.
+    /// 中文：要填充的可选时间戳粒度。
+    pub timestamp_granularities: Vec<String>,
     include_logprobs: bool,
 }
 
@@ -540,6 +543,9 @@ impl CreateTranscriptionRequest {
         if let Some(temperature) = self.temperature {
             fields.push(("temperature".to_string(), temperature.to_string()));
         }
+        for granularity in &self.timestamp_granularities {
+            fields.push(("timestamp_granularities[]".to_string(), granularity.clone()));
+        }
         if self.include_logprobs {
             fields.push(("include[]".to_string(), "logprobs".to_string()));
         }
@@ -558,6 +564,7 @@ pub struct CreateTranscriptionRequestBuilder {
     prompt: Option<String>,
     response_format: Option<String>,
     temperature: Option<f32>,
+    timestamp_granularities: Vec<String>,
     include_logprobs: bool,
 }
 
@@ -604,6 +611,23 @@ impl CreateTranscriptionRequestBuilder {
         self
     }
 
+    /// EN: Adds a timestamp granularity such as `word` or `segment`.
+    /// 中文：添加一个时间戳粒度，例如 `word` 或 `segment`。
+    pub fn timestamp_granularity(mut self, granularity: impl Into<String>) -> Self {
+        self.timestamp_granularities.push(granularity.into());
+        self
+    }
+
+    /// EN: Replaces the timestamp granularity list.
+    /// 中文：替换时间戳粒度列表。
+    pub fn timestamp_granularities(
+        mut self,
+        granularities: impl IntoIterator<Item = impl Into<String>>,
+    ) -> Self {
+        self.timestamp_granularities = granularities.into_iter().map(Into::into).collect();
+        self
+    }
+
     /// EN: Includes token log probabilities in the transcription response.
     /// 中文：在转写响应中包含 token 对数概率。
     pub fn include_logprobs(mut self) -> Self {
@@ -621,6 +645,7 @@ impl CreateTranscriptionRequestBuilder {
         validate_optional_string("language", self.language.as_deref())?;
         validate_optional_string("prompt", self.prompt.as_deref())?;
         validate_optional_string("response_format", self.response_format.as_deref())?;
+        validate_string_items("timestamp_granularities", &self.timestamp_granularities)?;
         Ok(CreateTranscriptionRequest {
             file,
             model,
@@ -628,6 +653,7 @@ impl CreateTranscriptionRequestBuilder {
             prompt: self.prompt,
             response_format: self.response_format,
             temperature: self.temperature,
+            timestamp_granularities: self.timestamp_granularities,
             include_logprobs: self.include_logprobs,
         })
     }
@@ -1020,6 +1046,15 @@ fn validate_optional_string(name: &str, value: Option<&str>) -> Result<(), Linge
     if value.is_some_and(|value| value.trim().is_empty()) {
         return Err(LingerError::invalid_config(format!(
             "{name} must not be empty"
+        )));
+    }
+    Ok(())
+}
+
+fn validate_string_items(name: &str, values: &[String]) -> Result<(), LingerError> {
+    if values.iter().any(|value| value.trim().is_empty()) {
+        return Err(LingerError::invalid_config(format!(
+            "{name} must not contain empty values"
         )));
     }
     Ok(())
