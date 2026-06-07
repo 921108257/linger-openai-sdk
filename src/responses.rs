@@ -36,6 +36,10 @@ pub struct CreateResponseRequest {
     /// 中文：是否存储生成的响应以便稍后检索。
     #[serde(skip_serializing_if = "Option::is_none")]
     pub store: Option<bool>,
+    /// EN: Whether to allow tool calls to run in parallel.
+    /// 中文：是否允许并行运行工具调用。
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub parallel_tool_calls: Option<bool>,
     /// EN: Optional text generation configuration.
     /// 中文：可选的文本生成配置。
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -74,6 +78,7 @@ pub struct CreateResponseRequestBuilder {
     previous_response_id: Option<String>,
     max_output_tokens: Option<u32>,
     store: Option<bool>,
+    parallel_tool_calls: Option<bool>,
     text: Option<ResponseTextConfig>,
     extra: BTreeMap<String, Value>,
 }
@@ -121,6 +126,13 @@ impl CreateResponseRequestBuilder {
         self
     }
 
+    /// EN: Sets whether tool calls may run in parallel.
+    /// 中文：设置是否允许工具调用并行运行。
+    pub fn parallel_tool_calls(mut self, parallel_tool_calls: bool) -> Self {
+        self.parallel_tool_calls = Some(parallel_tool_calls);
+        self
+    }
+
     /// EN: Sets text generation configuration.
     /// 中文：设置文本生成配置。
     pub fn text(mut self, text: ResponseTextConfig) -> Self {
@@ -161,6 +173,7 @@ impl CreateResponseRequestBuilder {
             previous_response_id: self.previous_response_id,
             max_output_tokens: self.max_output_tokens,
             store: self.store,
+            parallel_tool_calls: self.parallel_tool_calls,
             text: self.text,
             stream: None,
             extra: self.extra,
