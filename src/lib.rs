@@ -151,7 +151,7 @@ pub use crate::responses::{
     ResponseInputItem, ResponseInputItemContent, ResponseInputItemMessage, ResponseInputItemsPage,
     ResponseInputMessage, ResponseInputMessageContent, ResponseInputTokens, ResponseOutput,
     ResponseOutputMessage, ResponseStream, ResponseStreamEvent, ResponseStreamItem,
-    ResponseTextConfig, ResponseTextFormat, ResponseUsage, StreamOptions,
+    ResponseTextConfig, ResponseTextFormat, ResponseTruncation, ResponseUsage, StreamOptions,
 };
 pub use crate::retry::{NoopRetrySleeper, RetryDecision, RetryPolicy, RetrySleeper};
 pub use crate::skills::{

@@ -48,6 +48,10 @@ pub struct CreateResponseRequest {
     /// 中文：可选的 nucleus sampling 值。
     #[serde(skip_serializing_if = "Option::is_none")]
     pub top_p: Option<f64>,
+    /// EN: Optional context truncation strategy for the response.
+    /// 中文：响应可选的上下文截断策略。
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub truncation: Option<ResponseTruncation>,
     /// EN: Optional text generation configuration.
     /// 中文：可选的文本生成配置。
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -89,6 +93,7 @@ pub struct CreateResponseRequestBuilder {
     parallel_tool_calls: Option<bool>,
     temperature: Option<f64>,
     top_p: Option<f64>,
+    truncation: Option<ResponseTruncation>,
     text: Option<ResponseTextConfig>,
     extra: BTreeMap<String, Value>,
 }
@@ -157,6 +162,13 @@ impl CreateResponseRequestBuilder {
         self
     }
 
+    /// EN: Sets the context truncation strategy for the response.
+    /// 中文：设置响应的上下文截断策略。
+    pub fn truncation(mut self, truncation: ResponseTruncation) -> Self {
+        self.truncation = Some(truncation);
+        self
+    }
+
     /// EN: Sets text generation configuration.
     /// 中文：设置文本生成配置。
     pub fn text(mut self, text: ResponseTextConfig) -> Self {
@@ -216,11 +228,26 @@ impl CreateResponseRequestBuilder {
             parallel_tool_calls: self.parallel_tool_calls,
             temperature: self.temperature,
             top_p: self.top_p,
+            truncation: self.truncation,
             text: self.text,
             stream: None,
             extra: self.extra,
         })
     }
+}
+
+/// EN: Context truncation strategy for a Responses API request.
+/// 中文：Responses API 请求的上下文截断策略。
+#[derive(Clone, Copy, Debug, Deserialize, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+#[non_exhaustive]
+pub enum ResponseTruncation {
+    /// EN: Automatically truncate input items from the beginning when needed.
+    /// 中文：需要时自动从开头截断输入项目。
+    Auto,
+    /// EN: Disable truncation and let oversized inputs fail.
+    /// 中文：禁用截断，让超出上下文限制的输入失败。
+    Disabled,
 }
 
 /// EN: Request body for `POST /v1/responses/input_tokens`.
