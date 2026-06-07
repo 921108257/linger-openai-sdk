@@ -290,8 +290,8 @@ impl CreateCompletionRequestBuilder {
                 "top_p must be between 0.0 and 1.0",
             ));
         }
-        if self.n == Some(0) {
-            return Err(LingerError::invalid_config("n must be greater than zero"));
+        if self.n.is_some_and(|n| !(1..=128).contains(&n)) {
+            return Err(LingerError::invalid_config("n must be between 1 and 128"));
         }
         validate_extra_fields(&self.extra)?;
         Ok(CreateCompletionRequest {
