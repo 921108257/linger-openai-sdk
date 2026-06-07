@@ -128,6 +128,7 @@ pub use crate::moderations::{
     ModerationImageUrl, ModerationInput, ModerationInputItem, ModerationResult,
 };
 pub use crate::realtime::{
+    CreateRealtimeCallReferRequest, CreateRealtimeCallReferRequestBuilder,
     CreateRealtimeClientSecretRequest, CreateRealtimeClientSecretRequestBuilder,
     CreateRealtimeSessionRequest, CreateRealtimeSessionRequestBuilder,
     CreateRealtimeTranscriptionSessionRequest, CreateRealtimeTranscriptionSessionRequestBuilder,

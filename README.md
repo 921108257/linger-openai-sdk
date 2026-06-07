@@ -126,6 +126,7 @@ Initial API coverage focuses on the current Responses API:
 - `POST /v1/realtime/client_secrets` via `client.realtime().client_secrets().create(...)`
 - `POST /v1/realtime/translations/client_secrets` via `client.realtime().translations().client_secrets().create(...)`
 - `POST /v1/realtime/calls/{call_id}/hangup` via `client.realtime().calls().hangup(...)`
+- `POST /v1/realtime/calls/{call_id}/refer` via `client.realtime().calls().refer(...)`
 - `POST /v1/realtime/calls/{call_id}/reject` via `client.realtime().calls().reject(...)`
 - `POST /v1/conversations` via `client.conversations().create(...)`
 - `GET /v1/conversations/{conversation_id}` via `client.conversations().retrieve(...)`

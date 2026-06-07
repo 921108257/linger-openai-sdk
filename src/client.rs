@@ -43,10 +43,10 @@ use crate::images::{
 use crate::models::{Model, ModelDeletion, ModelsPage};
 use crate::moderations::{CreateModerationRequest, ModerationCreateResponse};
 use crate::realtime::{
-    CreateRealtimeClientSecretRequest, CreateRealtimeSessionRequest,
-    CreateRealtimeTranscriptionSessionRequest, CreateRealtimeTranslationClientSecretRequest,
-    RealtimeClientSecret, RealtimeSession, RealtimeTranscriptionSession,
-    RealtimeTranslationClientSecret,
+    CreateRealtimeCallReferRequest, CreateRealtimeClientSecretRequest,
+    CreateRealtimeSessionRequest, CreateRealtimeTranscriptionSessionRequest,
+    CreateRealtimeTranslationClientSecretRequest, RealtimeClientSecret, RealtimeSession,
+    RealtimeTranscriptionSession, RealtimeTranslationClientSecret,
 };
 use crate::responses::{
     CompactResponseRequest, CreateResponseInputTokensRequest, CreateResponseRequest, Response,
@@ -2996,6 +2996,28 @@ impl RealtimeCallsResource {
         };
         let path = format!("/v1/realtime/calls/{call_id}/reject");
         let request = client.build_empty_request(HttpMethod::Post, &path);
+        let response = self.transport.send(request).await?;
+        let (status, headers, body) = response.into_bytes().await?;
+        if !(200..300).contains(&status) {
+            return Err(parse_api_error(status, headers, &body));
+        }
+        Ok(())
+    }
+
+    /// EN: Refers an active realtime call with `POST /v1/realtime/calls/{call_id}/refer`.
+    /// 中文：使用 `POST /v1/realtime/calls/{call_id}/refer` 转接活跃的 realtime call。
+    pub async fn refer(
+        &self,
+        call_id: &str,
+        request: CreateRealtimeCallReferRequest,
+    ) -> Result<(), LingerError> {
+        let call_id = validate_realtime_call_id(call_id)?;
+        let client = Client {
+            config: self.config.clone(),
+            transport: self.transport.clone(),
+        };
+        let path = format!("/v1/realtime/calls/{call_id}/refer");
+        let request = client.build_json_request(HttpMethod::Post, &path, &request)?;
         let response = self.transport.send(request).await?;
         let (status, headers, body) = response.into_bytes().await?;
         if !(200..300).contains(&status) {

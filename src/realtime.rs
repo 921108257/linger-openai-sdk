@@ -5,6 +5,49 @@ use serde_json::Value;
 use std::collections::BTreeMap;
 use std::fmt;
 
+/// EN: Request body for `POST /v1/realtime/calls/{call_id}/refer`.
+/// 中文：`POST /v1/realtime/calls/{call_id}/refer` 的请求体。
+#[derive(Clone, Debug, Serialize, PartialEq, Eq)]
+#[non_exhaustive]
+pub struct CreateRealtimeCallReferRequest {
+    /// EN: SIP Refer-To URI for the transfer destination.
+    /// 中文：转接目标的 SIP Refer-To URI。
+    pub target_uri: String,
+}
+
+impl CreateRealtimeCallReferRequest {
+    /// EN: Starts building a realtime call refer request.
+    /// 中文：开始构建 realtime call refer 请求。
+    pub fn builder() -> CreateRealtimeCallReferRequestBuilder {
+        CreateRealtimeCallReferRequestBuilder::default()
+    }
+}
+
+/// EN: Builder for realtime call refer requests.
+/// 中文：realtime call refer 请求的构建器。
+#[derive(Clone, Debug, Default)]
+#[non_exhaustive]
+pub struct CreateRealtimeCallReferRequestBuilder {
+    target_uri: Option<String>,
+}
+
+impl CreateRealtimeCallReferRequestBuilder {
+    /// EN: Sets the destination URI for the SIP REFER request.
+    /// 中文：设置 SIP REFER 请求的目标 URI。
+    pub fn target_uri(mut self, target_uri: impl Into<String>) -> Self {
+        self.target_uri = Some(target_uri.into());
+        self
+    }
+
+    /// EN: Builds and validates the request.
+    /// 中文：构建并校验请求。
+    pub fn build(self) -> Result<CreateRealtimeCallReferRequest, LingerError> {
+        Ok(CreateRealtimeCallReferRequest {
+            target_uri: required_string("target_uri", self.target_uri)?,
+        })
+    }
+}
+
 /// EN: Request body for `POST /v1/realtime/sessions`.
 /// 中文：`POST /v1/realtime/sessions` 的请求体。
 #[derive(Clone, Debug, Serialize, PartialEq)]
