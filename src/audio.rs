@@ -128,6 +128,7 @@ impl CreateSpeechRequestBuilder {
         let model = required_string("model", self.model)?;
         let input = required_string("input", self.input)?;
         let voice = required_string("voice", self.voice)?;
+        validate_max_chars("input", &input, 4096)?;
         validate_optional_string("response_format", self.response_format.as_deref())?;
         validate_optional_string("instructions", self.instructions.as_deref())?;
         validate_optional_string("stream_format", self.stream_format.as_deref())?;
@@ -1137,6 +1138,15 @@ fn validate_optional_string(name: &str, value: Option<&str>) -> Result<(), Linge
     if value.is_some_and(|value| value.trim().is_empty()) {
         return Err(LingerError::invalid_config(format!(
             "{name} must not be empty"
+        )));
+    }
+    Ok(())
+}
+
+fn validate_max_chars(name: &str, value: &str, max_chars: usize) -> Result<(), LingerError> {
+    if value.chars().count() > max_chars {
+        return Err(LingerError::invalid_config(format!(
+            "{name} must be at most {max_chars} characters"
         )));
     }
     Ok(())
