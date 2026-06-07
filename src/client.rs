@@ -658,7 +658,7 @@ impl ThreadRunsResource {
             config: self.config.clone(),
             transport: self.transport.clone(),
         };
-        let path = format!("/v1/threads/{thread_id}/runs");
+        let path = request.path(thread_id);
         let mut request = client.build_json_request(HttpMethod::Post, &path, &request)?;
         apply_assistants_beta_header(&mut request);
         let response = self.transport.send(request).await?;

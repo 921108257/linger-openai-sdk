@@ -167,6 +167,7 @@ Initial API coverage focuses on the current Responses API:
   - `POST /v1/threads/{thread_id}/messages/{message_id}` via `client.threads().messages(...).modify(...)`
   - `DELETE /v1/threads/{thread_id}/messages/{message_id}` via `client.threads().messages(...).delete(...)`
   - `POST /v1/threads/{thread_id}/runs` via `client.threads().runs(...).create(...)`
+  - `POST /v1/threads/{thread_id}/runs` with query parameters via `CreateThreadRunRequest::builder().include_file_search_result_content()`
   - `GET /v1/threads/{thread_id}/runs` via `client.threads().runs(...).list()`
   - `GET /v1/threads/{thread_id}/runs` with query parameters via `client.threads().runs(...).list_with(...)`
   - `GET /v1/threads/{thread_id}/runs/{run_id}` via `client.threads().runs(...).retrieve(...)`

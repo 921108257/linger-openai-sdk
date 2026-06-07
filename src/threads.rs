@@ -461,6 +461,8 @@ pub struct CreateThreadRunRequest {
     /// 中文：手写类型尚未覆盖的前向兼容可选字段。
     #[serde(flatten)]
     pub extra: BTreeMap<String, Value>,
+    #[serde(skip)]
+    include_file_search_result_content: bool,
 }
 
 impl CreateThreadRunRequest {
@@ -468,6 +470,20 @@ impl CreateThreadRunRequest {
     /// 中文：开始构建线程 Run 创建请求。
     pub fn builder() -> CreateThreadRunRequestBuilder {
         CreateThreadRunRequestBuilder::default()
+    }
+
+    pub(crate) fn path(&self, thread_id: &str) -> String {
+        path_with_query(
+            &format!("/v1/threads/{thread_id}/runs"),
+            ThreadListQuery {
+                limit: None,
+                order: None,
+                after: None,
+                before: None,
+                run_id: None,
+                include_file_search_result_content: self.include_file_search_result_content,
+            },
+        )
     }
 }
 
@@ -484,6 +500,7 @@ pub struct CreateThreadRunRequestBuilder {
     tools: Vec<Value>,
     metadata: BTreeMap<String, String>,
     extra: BTreeMap<String, Value>,
+    include_file_search_result_content: bool,
 }
 
 impl CreateThreadRunRequestBuilder {
@@ -557,6 +574,13 @@ impl CreateThreadRunRequestBuilder {
         self
     }
 
+    /// EN: Includes file search result content in step details for the created run.
+    /// 中文：在创建的 Run 的 step details 中包含 file search 结果内容。
+    pub fn include_file_search_result_content(mut self) -> Self {
+        self.include_file_search_result_content = true;
+        self
+    }
+
     /// EN: Builds and validates the request.
     /// 中文：构建并校验请求。
     pub fn build(self) -> Result<CreateThreadRunRequest, LingerError> {
@@ -577,6 +601,7 @@ impl CreateThreadRunRequestBuilder {
             tools: self.tools,
             metadata: self.metadata,
             extra: self.extra,
+            include_file_search_result_content: self.include_file_search_result_content,
         })
     }
 }
