@@ -32,6 +32,10 @@ pub struct CreateSpeechRequest {
     /// 中文：可选的模型指令。
     #[serde(skip_serializing_if = "Option::is_none")]
     pub instructions: Option<String>,
+    /// EN: Optional audio stream response format.
+    /// 中文：可选的音频流响应格式。
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub stream_format: Option<String>,
     /// EN: Forward-compatible optional fields not yet covered by handwritten types.
     /// 中文：手写类型尚未覆盖的前向兼容可选字段。
     #[serde(flatten)]
@@ -57,6 +61,7 @@ pub struct CreateSpeechRequestBuilder {
     response_format: Option<String>,
     speed: Option<f32>,
     instructions: Option<String>,
+    stream_format: Option<String>,
     extra: BTreeMap<String, Value>,
 }
 
@@ -103,6 +108,13 @@ impl CreateSpeechRequestBuilder {
         self
     }
 
+    /// EN: Sets the optional audio stream response format, such as `audio` or `sse`.
+    /// 中文：设置可选的音频流响应格式，例如 `audio` 或 `sse`。
+    pub fn stream_format(mut self, stream_format: impl Into<String>) -> Self {
+        self.stream_format = Some(stream_format.into());
+        self
+    }
+
     /// EN: Adds a forward-compatible JSON field.
     /// 中文：添加前向兼容的 JSON 字段。
     pub fn extra(mut self, name: impl Into<String>, value: Value) -> Self {
@@ -118,6 +130,7 @@ impl CreateSpeechRequestBuilder {
         let voice = required_string("voice", self.voice)?;
         validate_optional_string("response_format", self.response_format.as_deref())?;
         validate_optional_string("instructions", self.instructions.as_deref())?;
+        validate_optional_string("stream_format", self.stream_format.as_deref())?;
         if self.speed.is_some_and(|speed| speed <= 0.0) {
             return Err(LingerError::invalid_config(
                 "speed must be greater than zero",
@@ -130,6 +143,7 @@ impl CreateSpeechRequestBuilder {
             response_format: self.response_format,
             speed: self.speed,
             instructions: self.instructions,
+            stream_format: self.stream_format,
             extra: self.extra,
         })
     }
