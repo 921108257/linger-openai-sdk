@@ -215,6 +215,86 @@ impl AudioUpload {
     }
 }
 
+/// EN: Request body descriptor for `POST /v1/audio/voice_consents`.
+/// 中文：`POST /v1/audio/voice_consents` 的请求体描述。
+#[derive(Clone, Debug, PartialEq, Eq)]
+#[non_exhaustive]
+pub struct CreateVoiceConsentRequest {
+    /// EN: Label for the consent recording.
+    /// 中文：consent 录音标签。
+    pub name: String,
+    /// EN: BCP 47 language tag for the consent phrase.
+    /// 中文：consent 短语的 BCP 47 语言标签。
+    pub language: String,
+    /// EN: Consent recording audio file.
+    /// 中文：consent 录音音频文件。
+    pub recording: AudioUpload,
+}
+
+impl CreateVoiceConsentRequest {
+    /// EN: Starts building a voice-consent request.
+    /// 中文：开始构建 voice consent 请求。
+    pub fn builder() -> CreateVoiceConsentRequestBuilder {
+        CreateVoiceConsentRequestBuilder::default()
+    }
+
+    pub(crate) fn apply_multipart_body(&self, request: &mut HttpRequest) {
+        let fields = vec![
+            ("name".to_string(), self.name.clone()),
+            ("language".to_string(), self.language.clone()),
+        ];
+        apply_audio_multipart(request, "recording", &self.recording, fields);
+    }
+}
+
+/// EN: Builder for voice-consent requests.
+/// 中文：voice consent 请求的构建器。
+#[derive(Clone, Debug, Default)]
+#[non_exhaustive]
+pub struct CreateVoiceConsentRequestBuilder {
+    name: Option<String>,
+    language: Option<String>,
+    recording: Option<AudioUpload>,
+}
+
+impl CreateVoiceConsentRequestBuilder {
+    /// EN: Sets the consent recording label.
+    /// 中文：设置 consent 录音标签。
+    pub fn name(mut self, name: impl Into<String>) -> Self {
+        self.name = Some(name.into());
+        self
+    }
+
+    /// EN: Sets the consent phrase language.
+    /// 中文：设置 consent 短语语言。
+    pub fn language(mut self, language: impl Into<String>) -> Self {
+        self.language = Some(language.into());
+        self
+    }
+
+    /// EN: Sets the consent recording file.
+    /// 中文：设置 consent 录音文件。
+    pub fn recording(mut self, recording: AudioUpload) -> Self {
+        self.recording = Some(recording);
+        self
+    }
+
+    /// EN: Builds and validates the request.
+    /// 中文：构建并校验请求。
+    pub fn build(self) -> Result<CreateVoiceConsentRequest, LingerError> {
+        let name = required_string("name", self.name)?;
+        let language = required_string("language", self.language)?;
+        let recording = self
+            .recording
+            .ok_or_else(|| LingerError::invalid_config("recording is required"))?;
+        Ok(CreateVoiceConsentRequest {
+            name,
+            language,
+            recording,
+        })
+    }
+}
+
 /// EN: Request body descriptor for `POST /v1/audio/transcriptions`.
 /// 中文：`POST /v1/audio/transcriptions` 的请求体描述。
 #[derive(Clone, Debug, PartialEq)]
@@ -260,7 +340,7 @@ impl CreateTranscriptionRequest {
         if let Some(temperature) = self.temperature {
             fields.push(("temperature".to_string(), temperature.to_string()));
         }
-        apply_audio_multipart(request, &self.file, fields);
+        apply_audio_multipart(request, "file", &self.file, fields);
     }
 }
 
@@ -382,7 +462,7 @@ impl CreateTranslationRequest {
         if let Some(temperature) = self.temperature {
             fields.push(("temperature".to_string(), temperature.to_string()));
         }
-        apply_audio_multipart(request, &self.file, fields);
+        apply_audio_multipart(request, "file", &self.file, fields);
     }
 }
 
@@ -631,6 +711,7 @@ impl AudioVoiceConsentDeletion {
 
 fn apply_audio_multipart(
     request: &mut HttpRequest,
+    file_field_name: &str,
     file: &AudioUpload,
     fields: Vec<(String, String)>,
 ) {
@@ -646,7 +727,8 @@ fn apply_audio_multipart(
         ))));
     }
     chunks.push(Ok(Bytes::from(format!(
-        "--{boundary}\r\nContent-Disposition: form-data; name=\"file\"; filename=\"{}\"\r\nContent-Type: {}\r\n\r\n",
+        "--{boundary}\r\nContent-Disposition: form-data; name=\"{}\"; filename=\"{}\"\r\nContent-Type: {}\r\n\r\n",
+        escape_multipart_param(file_field_name),
         escape_multipart_param(&file.filename),
         file.content_type
     ))));

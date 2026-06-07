@@ -65,6 +65,7 @@ Initial API coverage focuses on the current Responses API:
 - streaming `POST /v1/audio/speech` via `client.audio().speech().create(...)`
 - `POST /v1/audio/transcriptions` via `client.audio().transcriptions().create(...)`
 - `POST /v1/audio/translations` via `client.audio().translations().create(...)`
+- `POST /v1/audio/voice_consents` via `client.audio().voice_consents().create(...)`
 - `GET /v1/audio/voice_consents` via `client.audio().voice_consents().list()`
 - `GET /v1/audio/voice_consents/{voice_consent_id}` via `client.audio().voice_consents().retrieve(...)`
 - `DELETE /v1/audio/voice_consents/{voice_consent_id}` via `client.audio().voice_consents().delete(...)`

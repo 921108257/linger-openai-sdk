@@ -2,7 +2,7 @@ use crate::assistants::{Assistant, AssistantDeletion, AssistantPage, CreateAssis
 use crate::audio::{
     AudioSpeechResponse, AudioTranscription, AudioTranslation, AudioVoiceConsent,
     AudioVoiceConsentDeletion, AudioVoiceConsentPage, CreateSpeechRequest,
-    CreateTranscriptionRequest, CreateTranslationRequest,
+    CreateTranscriptionRequest, CreateTranslationRequest, CreateVoiceConsentRequest,
 };
 use crate::batches::{Batch, BatchListPage, CreateBatchRequest};
 use crate::chat::{
@@ -1545,6 +1545,30 @@ pub struct AudioVoiceConsentsResource {
 }
 
 impl AudioVoiceConsentsResource {
+    /// EN: Creates a voice consent recording with `POST /v1/audio/voice_consents`.
+    /// 中文：使用 `POST /v1/audio/voice_consents` 创建 voice consent 录音。
+    pub async fn create(
+        &self,
+        request: CreateVoiceConsentRequest,
+    ) -> Result<AudioVoiceConsent, LingerError> {
+        let client = Client {
+            config: self.config.clone(),
+            transport: self.transport.clone(),
+        };
+        let mut http_request =
+            client.build_empty_request(HttpMethod::Post, "/v1/audio/voice_consents");
+        request.apply_multipart_body(&mut http_request);
+        let response = self.transport.send(http_request).await?;
+        let (status, headers, body) = response.into_bytes().await?;
+        if !(200..300).contains(&status) {
+            return Err(parse_api_error(status, headers, &body));
+        }
+        let request_id = request_id_from_headers(&headers);
+        let response =
+            serde_json::from_slice::<AudioVoiceConsent>(&body)?.with_request_id(request_id);
+        Ok(response)
+    }
+
     /// EN: Lists voice consent recordings with `GET /v1/audio/voice_consents`.
     /// 中文：使用 `GET /v1/audio/voice_consents` 列出 voice consent 录音。
     pub async fn list(&self) -> Result<AudioVoiceConsentPage, LingerError> {
