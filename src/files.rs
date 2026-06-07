@@ -192,9 +192,9 @@ impl FileExpirationPolicy {
     }
 
     pub(crate) fn validate_for_uploads(&self) -> Result<(), LingerError> {
-        if self.anchor.trim().is_empty() {
+        if self.anchor != "created_at" {
             return Err(LingerError::invalid_config(
-                "expires_after.anchor is required",
+                "expires_after.anchor must be created_at",
             ));
         }
         if !(3_600..=2_592_000).contains(&self.seconds) {
