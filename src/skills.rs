@@ -1,6 +1,7 @@
 use crate::transport::BodyStream;
+use crate::LingerError;
 use crate::RequestId;
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 
 /// EN: Skill metadata returned by the Skills API.
 /// 中文：Skills API 返回的 skill 元数据。
@@ -86,6 +87,55 @@ impl SkillPage {
     /// 中文：返回 OpenAI 请求 ID，如存在。
     pub fn request_id(&self) -> Option<&RequestId> {
         self.request_id.as_ref()
+    }
+}
+
+/// EN: Request body for `POST /v1/skills/{skill_id}`.
+/// 中文：`POST /v1/skills/{skill_id}` 的请求体。
+#[derive(Clone, Debug, Serialize, PartialEq, Eq)]
+#[non_exhaustive]
+pub struct UpdateSkillRequest {
+    /// EN: Skill version number to set as the default.
+    /// 中文：要设置为默认版本的 skill version 编号。
+    pub default_version: String,
+}
+
+impl UpdateSkillRequest {
+    /// EN: Returns a builder for skill update requests.
+    /// 中文：返回 skill update 请求的构建器。
+    pub fn builder() -> UpdateSkillRequestBuilder {
+        UpdateSkillRequestBuilder::default()
+    }
+}
+
+/// EN: Builder for `UpdateSkillRequest`.
+/// 中文：`UpdateSkillRequest` 的构建器。
+#[derive(Clone, Debug, Default)]
+#[non_exhaustive]
+pub struct UpdateSkillRequestBuilder {
+    default_version: Option<String>,
+}
+
+impl UpdateSkillRequestBuilder {
+    /// EN: Sets the skill version number to make default.
+    /// 中文：设置要作为默认版本的 skill version 编号。
+    pub fn default_version(mut self, default_version: impl Into<String>) -> Self {
+        self.default_version = Some(default_version.into());
+        self
+    }
+
+    /// EN: Builds a validated skill update request.
+    /// 中文：构建经过校验的 skill update 请求。
+    pub fn build(self) -> Result<UpdateSkillRequest, LingerError> {
+        let default_version = self
+            .default_version
+            .ok_or_else(|| LingerError::invalid_config("default_version is required"))?;
+        if default_version.trim().is_empty() {
+            return Err(LingerError::invalid_config(
+                "default_version must not be empty",
+            ));
+        }
+        Ok(UpdateSkillRequest { default_version })
     }
 }
 

@@ -58,7 +58,7 @@ use crate::responses::{
 use crate::retry::RetryDecision;
 use crate::skills::{
     Skill, SkillContent, SkillDeletion, SkillPage, SkillVersion, SkillVersionDeletion,
-    SkillVersionPage,
+    SkillVersionPage, UpdateSkillRequest,
 };
 use crate::threads::{
     CreateThreadAndRunRequest, CreateThreadMessageRequest, CreateThreadRequest,
@@ -4083,6 +4083,30 @@ impl SkillsResource {
         };
         let path = format!("/v1/skills/{skill_id}");
         let (headers, body) = client.send_retryable_get(&path).await?;
+        let request_id = request_id_from_headers(&headers);
+        let response = serde_json::from_slice::<Skill>(&body)?.with_request_id(request_id);
+        Ok(response)
+    }
+
+    /// EN: Updates a skill default version with `POST /v1/skills/{skill_id}`.
+    /// 中文：使用 `POST /v1/skills/{skill_id}` 更新 skill 默认版本。
+    pub async fn update(
+        &self,
+        skill_id: &str,
+        request: UpdateSkillRequest,
+    ) -> Result<Skill, LingerError> {
+        let skill_id = validate_skill_id(skill_id)?;
+        let client = Client {
+            config: self.config.clone(),
+            transport: self.transport.clone(),
+        };
+        let path = format!("/v1/skills/{skill_id}");
+        let request = client.build_json_request(HttpMethod::Post, &path, &request)?;
+        let response = self.transport.send(request).await?;
+        let (status, headers, body) = response.into_bytes().await?;
+        if !(200..300).contains(&status) {
+            return Err(parse_api_error(status, headers, &body));
+        }
         let request_id = request_id_from_headers(&headers);
         let response = serde_json::from_slice::<Skill>(&body)?.with_request_id(request_id);
         Ok(response)
