@@ -24,6 +24,10 @@ pub struct CreateResponseRequest {
     /// 中文：此响应可选的系统或开发者指令。
     #[serde(skip_serializing_if = "Option::is_none")]
     pub instructions: Option<String>,
+    /// EN: Optional previous response id for multi-turn conversation state.
+    /// 中文：用于多轮会话状态的可选上一条响应 ID。
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub previous_response_id: Option<String>,
     /// EN: Optional text generation configuration.
     /// 中文：可选的文本生成配置。
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -59,6 +63,7 @@ pub struct CreateResponseRequestBuilder {
     model: Option<String>,
     input: Option<ResponseInput>,
     instructions: Option<String>,
+    previous_response_id: Option<String>,
     text: Option<ResponseTextConfig>,
     extra: BTreeMap<String, Value>,
 }
@@ -82,6 +87,13 @@ impl CreateResponseRequestBuilder {
     /// 中文：设置此响应的系统或开发者指令。
     pub fn instructions(mut self, instructions: impl Into<String>) -> Self {
         self.instructions = Some(instructions.into());
+        self
+    }
+
+    /// EN: Sets the previous response id for multi-turn conversation state.
+    /// 中文：设置用于多轮会话状态的上一条响应 ID。
+    pub fn previous_response_id(mut self, previous_response_id: impl Into<String>) -> Self {
+        self.previous_response_id = Some(previous_response_id.into());
         self
     }
 
@@ -114,6 +126,7 @@ impl CreateResponseRequestBuilder {
             model,
             input,
             instructions: self.instructions,
+            previous_response_id: self.previous_response_id,
             text: self.text,
             stream: None,
             extra: self.extra,
