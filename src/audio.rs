@@ -131,9 +131,12 @@ impl CreateSpeechRequestBuilder {
         validate_optional_string("response_format", self.response_format.as_deref())?;
         validate_optional_string("instructions", self.instructions.as_deref())?;
         validate_optional_string("stream_format", self.stream_format.as_deref())?;
-        if self.speed.is_some_and(|speed| speed <= 0.0) {
+        if self
+            .speed
+            .is_some_and(|speed| !(0.25..=4.0).contains(&speed))
+        {
             return Err(LingerError::invalid_config(
-                "speed must be greater than zero",
+                "speed must be between 0.25 and 4.0",
             ));
         }
         Ok(CreateSpeechRequest {
