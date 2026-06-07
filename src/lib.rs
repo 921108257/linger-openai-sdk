@@ -25,6 +25,7 @@ pub mod threads;
 pub mod transport;
 pub mod uploads;
 pub mod vector_stores;
+pub mod videos;
 pub mod webhooks;
 
 mod client;
@@ -64,7 +65,7 @@ pub use crate::client::{
     RealtimeTranslationsResource, ResponsesResource, RunStepsResource, SkillVersionsResource,
     SkillsResource, ThreadMessagesResource, ThreadRunsResource, ThreadsResource,
     UploadPartsResource, UploadsResource, VectorStoreFileBatchesResource, VectorStoreFilesResource,
-    VectorStoresResource,
+    VectorStoresResource, VideosResource,
 };
 pub use crate::completions::{
     Completion, CompletionChoice, CompletionLogprobs, CompletionPrompt,
@@ -170,4 +171,5 @@ pub use crate::vector_stores::{
     VectorStoreFileDeletion, VectorStoreFilePage, VectorStorePage, VectorStoreSearchPage,
     VectorStoreSearchResult,
 };
+pub use crate::videos::{Video, VideoError};
 pub use crate::webhooks::WebhookVerifier;

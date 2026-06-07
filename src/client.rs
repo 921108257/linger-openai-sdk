@@ -71,6 +71,7 @@ use crate::vector_stores::{
     VectorStoreFileContentPage, VectorStoreFileDeletion, VectorStoreFilePage, VectorStorePage,
     VectorStoreSearchPage,
 };
+use crate::videos::Video;
 use bytes::Bytes;
 
 /// EN: OpenAI SDK client.
@@ -166,6 +167,15 @@ impl Client {
     /// 中文：返回 Skills API 资源。
     pub fn skills(&self) -> SkillsResource {
         SkillsResource {
+            config: self.config.clone(),
+            transport: self.transport.clone(),
+        }
+    }
+
+    /// EN: Returns the Videos API resource.
+    /// 中文：返回 Videos API 资源。
+    pub fn videos(&self) -> VideosResource {
+        VideosResource {
             config: self.config.clone(),
             transport: self.transport.clone(),
         }
@@ -3432,6 +3442,31 @@ impl ModelsResource {
     }
 }
 
+/// EN: Videos API resource.
+/// 中文：Videos API 资源。
+#[derive(Clone, Debug)]
+pub struct VideosResource {
+    config: ClientConfig,
+    transport: SharedTransport,
+}
+
+impl VideosResource {
+    /// EN: Retrieves a video with `GET /v1/videos/{video_id}`.
+    /// 中文：使用 `GET /v1/videos/{video_id}` 获取 video。
+    pub async fn retrieve(&self, video_id: &str) -> Result<Video, LingerError> {
+        let video_id = validate_video_id(video_id)?;
+        let client = Client {
+            config: self.config.clone(),
+            transport: self.transport.clone(),
+        };
+        let path = format!("/v1/videos/{video_id}");
+        let (headers, body) = client.send_retryable_get(&path).await?;
+        let request_id = request_id_from_headers(&headers);
+        let response = serde_json::from_slice::<Video>(&body)?.with_request_id(request_id);
+        Ok(response)
+    }
+}
+
 /// EN: Skills API resource.
 /// 中文：Skills API 资源。
 #[derive(Clone, Debug)]
@@ -3932,6 +3967,14 @@ fn validate_batch_id(value: &str) -> Result<&str, LingerError> {
     let value = value.trim();
     if value.is_empty() {
         return Err(LingerError::invalid_config("batch_id is required"));
+    }
+    Ok(value)
+}
+
+fn validate_video_id(value: &str) -> Result<&str, LingerError> {
+    let value = value.trim();
+    if value.is_empty() {
+        return Err(LingerError::invalid_config("video_id is required"));
     }
     Ok(value)
 }

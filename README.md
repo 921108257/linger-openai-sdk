@@ -18,6 +18,7 @@ Initial API coverage focuses on the current Responses API:
 - `GET /v1/models` via `client.models().list()`
 - `GET /v1/models/{model}` via `client.models().retrieve(...)`
 - `DELETE /v1/models/{model}` via `client.models().delete(...)`
+- `GET /v1/videos/{video_id}` via `client.videos().retrieve(...)`
 - `GET /v1/skills` via `client.skills().list()`
 - `GET /v1/skills/{skill_id}` via `client.skills().retrieve(...)`
 - `DELETE /v1/skills/{skill_id}` via `client.skills().delete(...)`
