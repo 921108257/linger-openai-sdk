@@ -10,7 +10,7 @@ use crate::chat::{
     ChatCompletion, ChatCompletionDeletion, ChatCompletionMessagePage, ChatCompletionPage,
     CreateChatCompletionRequest, ModifyChatCompletionRequest,
 };
-use crate::chatkit::ChatKitSession;
+use crate::chatkit::{ChatKitSession, CreateChatKitSessionRequest};
 use crate::completions::{Completion, CompletionStream, CreateCompletionRequest};
 use crate::config::ClientConfig;
 use crate::containers::{
@@ -2720,6 +2720,29 @@ pub struct ChatKitSessionsResource {
 }
 
 impl ChatKitSessionsResource {
+    /// EN: Creates a ChatKit session with `POST /v1/chatkit/sessions`.
+    /// 中文：使用 `POST /v1/chatkit/sessions` 创建 ChatKit session。
+    pub async fn create(
+        &self,
+        request: CreateChatKitSessionRequest,
+    ) -> Result<ChatKitSession, LingerError> {
+        let client = Client {
+            config: self.config.clone(),
+            transport: self.transport.clone(),
+        };
+        let mut request =
+            client.build_json_request(HttpMethod::Post, "/v1/chatkit/sessions", &request)?;
+        apply_chatkit_beta_header(&mut request);
+        let response = self.transport.send(request).await?;
+        let (status, headers, body) = response.into_bytes().await?;
+        if !(200..300).contains(&status) {
+            return Err(parse_api_error(status, headers, &body));
+        }
+        let request_id = request_id_from_headers(&headers);
+        let response = serde_json::from_slice::<ChatKitSession>(&body)?.with_request_id(request_id);
+        Ok(response)
+    }
+
     /// EN: Cancels a ChatKit session with `POST /v1/chatkit/sessions/{session_id}/cancel`.
     /// 中文：使用 `POST /v1/chatkit/sessions/{session_id}/cancel` 取消 ChatKit session。
     pub async fn cancel(&self, session_id: &str) -> Result<ChatKitSession, LingerError> {

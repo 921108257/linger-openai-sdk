@@ -53,7 +53,11 @@ pub use crate::chat::{
     CreateChatCompletionRequestBuilder, ModifyChatCompletionRequest,
     ModifyChatCompletionRequestBuilder,
 };
-pub use crate::chatkit::{ChatKitSession, ChatKitSessionRateLimits, ChatKitWorkflow};
+pub use crate::chatkit::{
+    ChatKitSession, ChatKitSessionExpiration, ChatKitSessionRateLimitOverrides,
+    ChatKitSessionRateLimits, ChatKitWorkflow, ChatKitWorkflowParam, CreateChatKitSessionRequest,
+    CreateChatKitSessionRequestBuilder,
+};
 pub use crate::client::{
     AssistantsResource, AudioResource, AudioSpeechResource, AudioVoiceConsentsResource,
     AudioVoicesResource, BatchesResource, ChatCompletionMessagesResource, ChatCompletionsResource,
