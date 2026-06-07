@@ -2913,6 +2913,15 @@ pub struct RealtimeResource {
 }
 
 impl RealtimeResource {
+    /// EN: Returns the Realtime Calls API resource.
+    /// 中文：返回 Realtime Calls API 资源。
+    pub fn calls(&self) -> RealtimeCallsResource {
+        RealtimeCallsResource {
+            config: self.config.clone(),
+            transport: self.transport.clone(),
+        }
+    }
+
     /// EN: Returns the Realtime Sessions API resource.
     /// 中文：返回 Realtime Sessions API 资源。
     pub fn sessions(&self) -> RealtimeSessionsResource {
@@ -2947,6 +2956,34 @@ impl RealtimeResource {
             config: self.config.clone(),
             transport: self.transport.clone(),
         }
+    }
+}
+
+/// EN: Realtime Calls API resource.
+/// 中文：Realtime Calls API 资源。
+#[derive(Clone, Debug)]
+pub struct RealtimeCallsResource {
+    config: ClientConfig,
+    transport: SharedTransport,
+}
+
+impl RealtimeCallsResource {
+    /// EN: Hangs up a realtime call with `POST /v1/realtime/calls/{call_id}/hangup`.
+    /// 中文：使用 `POST /v1/realtime/calls/{call_id}/hangup` 挂断 realtime call。
+    pub async fn hangup(&self, call_id: &str) -> Result<(), LingerError> {
+        let call_id = validate_realtime_call_id(call_id)?;
+        let client = Client {
+            config: self.config.clone(),
+            transport: self.transport.clone(),
+        };
+        let path = format!("/v1/realtime/calls/{call_id}/hangup");
+        let request = client.build_empty_request(HttpMethod::Post, &path);
+        let response = self.transport.send(request).await?;
+        let (status, headers, body) = response.into_bytes().await?;
+        if !(200..300).contains(&status) {
+            return Err(parse_api_error(status, headers, &body));
+        }
+        Ok(())
     }
 }
 
@@ -4294,6 +4331,14 @@ fn validate_chatkit_thread_id(value: &str) -> Result<&str, LingerError> {
     let value = value.trim();
     if value.is_empty() {
         return Err(LingerError::invalid_config("thread_id is required"));
+    }
+    Ok(value)
+}
+
+fn validate_realtime_call_id(value: &str) -> Result<&str, LingerError> {
+    let value = value.trim();
+    if value.is_empty() {
+        return Err(LingerError::invalid_config("call_id is required"));
     }
     Ok(value)
 }
