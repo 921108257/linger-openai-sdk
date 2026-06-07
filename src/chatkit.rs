@@ -57,6 +57,48 @@ impl ChatKitSession {
     }
 }
 
+/// EN: ChatKit thread returned by the ChatKit beta API.
+/// 中文：ChatKit beta API 返回的 ChatKit thread。
+#[derive(Clone, Debug, Deserialize, Serialize, PartialEq)]
+#[non_exhaustive]
+pub struct ChatKitThread {
+    /// EN: Identifier for the ChatKit thread.
+    /// 中文：ChatKit thread 标识符。
+    pub id: String,
+    /// EN: API object type, normally `chatkit.thread`.
+    /// 中文：API 对象类型，通常为 `chatkit.thread`。
+    pub object: String,
+    /// EN: Unix timestamp for when the thread was created.
+    /// 中文：thread 创建时间的 Unix 时间戳。
+    pub created_at: u64,
+    /// EN: Optional human-readable thread title.
+    /// 中文：可选的人类可读 thread 标题。
+    pub title: Option<String>,
+    /// EN: Current status object for the thread.
+    /// 中文：thread 当前状态对象。
+    pub status: Value,
+    /// EN: End-user identifier that owns the thread.
+    /// 中文：拥有该 thread 的最终用户标识符。
+    pub user: String,
+    /// EN: OpenAI request id from response headers.
+    /// 中文：响应头中的 OpenAI 请求 ID。
+    #[serde(skip)]
+    request_id: Option<RequestId>,
+}
+
+impl ChatKitThread {
+    pub(crate) fn with_request_id(mut self, request_id: Option<RequestId>) -> Self {
+        self.request_id = request_id;
+        self
+    }
+
+    /// EN: Returns the OpenAI request id, when present.
+    /// 中文：返回 OpenAI 请求 ID，如存在。
+    pub fn request_id(&self) -> Option<&RequestId> {
+        self.request_id.as_ref()
+    }
+}
+
 /// EN: Workflow metadata on a ChatKit session.
 /// 中文：ChatKit session 上的 workflow 元数据。
 #[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]

@@ -55,23 +55,24 @@ pub use crate::chat::{
 };
 pub use crate::chatkit::{
     ChatKitSession, ChatKitSessionExpiration, ChatKitSessionRateLimitOverrides,
-    ChatKitSessionRateLimits, ChatKitWorkflow, ChatKitWorkflowParam, CreateChatKitSessionRequest,
-    CreateChatKitSessionRequestBuilder,
+    ChatKitSessionRateLimits, ChatKitThread, ChatKitWorkflow, ChatKitWorkflowParam,
+    CreateChatKitSessionRequest, CreateChatKitSessionRequestBuilder,
 };
 pub use crate::client::{
     AssistantsResource, AudioResource, AudioSpeechResource, AudioVoiceConsentsResource,
     AudioVoicesResource, BatchesResource, ChatCompletionMessagesResource, ChatCompletionsResource,
-    ChatKitResource, ChatKitSessionsResource, ChatResource, Client, CompletionsResource,
-    ContainerFilesResource, ContainersResource, ConversationItemsResource, ConversationsResource,
-    EmbeddingsResource, EvalRunOutputItemsResource, EvalRunsResource, EvalsResource, FilesResource,
-    FineTuningCheckpointPermissionsResource, FineTuningCheckpointsResource, FineTuningJobsResource,
-    FineTuningResource, ImagesResource, ModelsResource, ModerationsResource,
-    RealtimeClientSecretsResource, RealtimeResource, RealtimeSessionsResource,
-    RealtimeTranscriptionSessionsResource, RealtimeTranslationClientSecretsResource,
-    RealtimeTranslationsResource, ResponsesResource, RunStepsResource, SkillVersionsResource,
-    SkillsResource, ThreadMessagesResource, ThreadRunsResource, ThreadsResource,
-    UploadPartsResource, UploadsResource, VectorStoreFileBatchesResource, VectorStoreFilesResource,
-    VectorStoresResource, VideoCharactersResource, VideosResource,
+    ChatKitResource, ChatKitSessionsResource, ChatKitThreadsResource, ChatResource, Client,
+    CompletionsResource, ContainerFilesResource, ContainersResource, ConversationItemsResource,
+    ConversationsResource, EmbeddingsResource, EvalRunOutputItemsResource, EvalRunsResource,
+    EvalsResource, FilesResource, FineTuningCheckpointPermissionsResource,
+    FineTuningCheckpointsResource, FineTuningJobsResource, FineTuningResource, ImagesResource,
+    ModelsResource, ModerationsResource, RealtimeClientSecretsResource, RealtimeResource,
+    RealtimeSessionsResource, RealtimeTranscriptionSessionsResource,
+    RealtimeTranslationClientSecretsResource, RealtimeTranslationsResource, ResponsesResource,
+    RunStepsResource, SkillVersionsResource, SkillsResource, ThreadMessagesResource,
+    ThreadRunsResource, ThreadsResource, UploadPartsResource, UploadsResource,
+    VectorStoreFileBatchesResource, VectorStoreFilesResource, VectorStoresResource,
+    VideoCharactersResource, VideosResource,
 };
 pub use crate::completions::{
     Completion, CompletionChoice, CompletionLogprobs, CompletionPrompt,

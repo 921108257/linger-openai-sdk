@@ -10,7 +10,7 @@ use crate::chat::{
     ChatCompletion, ChatCompletionDeletion, ChatCompletionMessagePage, ChatCompletionPage,
     CreateChatCompletionRequest, ModifyChatCompletionRequest,
 };
-use crate::chatkit::{ChatKitSession, CreateChatKitSessionRequest};
+use crate::chatkit::{ChatKitSession, ChatKitThread, CreateChatKitSessionRequest};
 use crate::completions::{Completion, CompletionStream, CreateCompletionRequest};
 use crate::config::ClientConfig;
 use crate::containers::{
@@ -2709,6 +2709,15 @@ impl ChatKitResource {
             transport: self.transport.clone(),
         }
     }
+
+    /// EN: Returns the ChatKit Threads subresource.
+    /// 中文：返回 ChatKit Threads 子资源。
+    pub fn threads(&self) -> ChatKitThreadsResource {
+        ChatKitThreadsResource {
+            config: self.config.clone(),
+            transport: self.transport.clone(),
+        }
+    }
 }
 
 /// EN: ChatKit Sessions beta API resource.
@@ -2761,6 +2770,37 @@ impl ChatKitSessionsResource {
         }
         let request_id = request_id_from_headers(&headers);
         let response = serde_json::from_slice::<ChatKitSession>(&body)?.with_request_id(request_id);
+        Ok(response)
+    }
+}
+
+/// EN: ChatKit Threads beta API resource.
+/// 中文：ChatKit Threads beta API 资源。
+#[derive(Clone, Debug)]
+pub struct ChatKitThreadsResource {
+    config: ClientConfig,
+    transport: SharedTransport,
+}
+
+impl ChatKitThreadsResource {
+    /// EN: Retrieves a ChatKit thread with `GET /v1/chatkit/threads/{thread_id}`.
+    /// 中文：使用 `GET /v1/chatkit/threads/{thread_id}` 获取 ChatKit thread。
+    pub async fn retrieve(&self, thread_id: &str) -> Result<ChatKitThread, LingerError> {
+        let thread_id = validate_chatkit_thread_id(thread_id)?;
+        let client = Client {
+            config: self.config.clone(),
+            transport: self.transport.clone(),
+        };
+        let path = format!("/v1/chatkit/threads/{thread_id}");
+        let mut request = client.build_empty_request(HttpMethod::Get, &path);
+        apply_chatkit_beta_header(&mut request);
+        let response = self.transport.send(request).await?;
+        let (status, headers, body) = response.into_bytes().await?;
+        if !(200..300).contains(&status) {
+            return Err(parse_api_error(status, headers, &body));
+        }
+        let request_id = request_id_from_headers(&headers);
+        let response = serde_json::from_slice::<ChatKitThread>(&body)?.with_request_id(request_id);
         Ok(response)
     }
 }
@@ -4179,6 +4219,14 @@ fn validate_chatkit_session_id(value: &str) -> Result<&str, LingerError> {
     let value = value.trim();
     if value.is_empty() {
         return Err(LingerError::invalid_config("session_id is required"));
+    }
+    Ok(value)
+}
+
+fn validate_chatkit_thread_id(value: &str) -> Result<&str, LingerError> {
+    let value = value.trim();
+    if value.is_empty() {
+        return Err(LingerError::invalid_config("thread_id is required"));
     }
     Ok(value)
 }
