@@ -266,6 +266,14 @@ impl CreateCompletionRequestBuilder {
                 "frequency_penalty must be between -2.0 and 2.0",
             ));
         }
+        if self
+            .presence_penalty
+            .is_some_and(|penalty| !(-2.0..=2.0).contains(&penalty))
+        {
+            return Err(LingerError::invalid_config(
+                "presence_penalty must be between -2.0 and 2.0",
+            ));
+        }
         validate_extra_fields(&self.extra)?;
         Ok(CreateCompletionRequest {
             model,
