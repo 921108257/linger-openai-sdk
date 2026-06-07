@@ -131,6 +131,9 @@ impl CreateSpeechRequestBuilder {
         validate_max_chars("input", &input, 4096)?;
         validate_optional_string("response_format", self.response_format.as_deref())?;
         validate_optional_string("instructions", self.instructions.as_deref())?;
+        if let Some(instructions) = self.instructions.as_deref() {
+            validate_max_chars("instructions", instructions, 4096)?;
+        }
         validate_optional_string("stream_format", self.stream_format.as_deref())?;
         if self
             .speed
