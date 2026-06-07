@@ -68,7 +68,8 @@ use crate::threads::{
     CreateThreadAndRunRequest, CreateThreadMessageRequest, CreateThreadRequest,
     CreateThreadRunRequest, ModifyThreadMessageRequest, ModifyThreadRequest,
     ModifyThreadRunRequest, RunStep, RunStepPage, SubmitToolOutputsRequest, Thread, ThreadDeletion,
-    ThreadMessage, ThreadMessageDeletion, ThreadMessagePage, ThreadRun, ThreadRunPage,
+    ThreadMessage, ThreadMessageDeletion, ThreadMessageListRequest, ThreadMessagePage, ThreadRun,
+    ThreadRunPage,
 };
 use crate::transport::{HttpMethod, HttpRequest, SharedTransport};
 use crate::uploads::{
@@ -539,12 +540,21 @@ impl ThreadMessagesResource {
     /// EN: Lists thread messages.
     /// 中文：列出线程消息。
     pub async fn list(&self) -> Result<ThreadMessagePage, LingerError> {
+        self.list_with(ThreadMessageListRequest::default()).await
+    }
+
+    /// EN: Lists thread messages with query parameters.
+    /// 中文：使用查询参数列出线程消息。
+    pub async fn list_with(
+        &self,
+        request: ThreadMessageListRequest,
+    ) -> Result<ThreadMessagePage, LingerError> {
         let thread_id = validate_thread_id(&self.thread_id)?;
         let client = Client {
             config: self.config.clone(),
             transport: self.transport.clone(),
         };
-        let path = format!("/v1/threads/{thread_id}/messages");
+        let path = request.path(thread_id);
         let mut request = client.build_empty_request(HttpMethod::Get, &path);
         apply_assistants_beta_header(&mut request);
         let response = self.transport.send(request).await?;

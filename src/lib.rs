@@ -169,7 +169,8 @@ pub use crate::threads::{
     ModifyThreadMessageRequestBuilder, ModifyThreadRequest, ModifyThreadRequestBuilder,
     ModifyThreadRunRequest, ModifyThreadRunRequestBuilder, RunStep, RunStepPage, SubmitToolOutput,
     SubmitToolOutputsRequest, SubmitToolOutputsRequestBuilder, Thread, ThreadDeletion,
-    ThreadMessage, ThreadMessageDeletion, ThreadMessagePage, ThreadRun, ThreadRunPage,
+    ThreadMessage, ThreadMessageDeletion, ThreadMessageListOrder, ThreadMessageListRequest,
+    ThreadMessageListRequestBuilder, ThreadMessagePage, ThreadRun, ThreadRunPage,
 };
 pub use crate::transport::{
     HttpMethod, HttpRequest, HttpRequestBody, HttpResponse, SharedTransport, Transport,

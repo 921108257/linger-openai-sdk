@@ -1117,6 +1117,142 @@ impl ThreadMessagePage {
     }
 }
 
+/// EN: Sort order for thread message list pagination.
+/// 中文：thread message 列表分页的排序方向。
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[non_exhaustive]
+pub enum ThreadMessageListOrder {
+    /// EN: Ascending order.
+    /// 中文：升序。
+    Asc,
+    /// EN: Descending order.
+    /// 中文：降序。
+    Desc,
+}
+
+impl ThreadMessageListOrder {
+    pub(crate) fn as_query_value(self) -> &'static str {
+        match self {
+            Self::Asc => "asc",
+            Self::Desc => "desc",
+        }
+    }
+}
+
+/// EN: Query parameters for `GET /v1/threads/{thread_id}/messages`.
+/// 中文：`GET /v1/threads/{thread_id}/messages` 的查询参数。
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+#[non_exhaustive]
+pub struct ThreadMessageListRequest {
+    /// EN: Maximum number of messages to retrieve.
+    /// 中文：要获取的最大 message 数量。
+    pub limit: Option<u8>,
+    /// EN: Sort order by creation timestamp.
+    /// 中文：按创建时间戳排序的方向。
+    pub order: Option<ThreadMessageListOrder>,
+    /// EN: Cursor after which the next page starts.
+    /// 中文：下一页开始位置之前的游标。
+    pub after: Option<String>,
+    /// EN: Cursor before which the previous page starts.
+    /// 中文：上一页开始位置之后的游标。
+    pub before: Option<String>,
+    /// EN: Optional run id used to filter generated messages.
+    /// 中文：用于过滤生成消息的可选 run ID。
+    pub run_id: Option<String>,
+}
+
+impl ThreadMessageListRequest {
+    /// EN: Starts building thread message list query parameters.
+    /// 中文：开始构建 thread message 列表查询参数。
+    pub fn builder() -> ThreadMessageListRequestBuilder {
+        ThreadMessageListRequestBuilder::default()
+    }
+
+    pub(crate) fn path(&self, thread_id: &str) -> String {
+        path_with_query(
+            &format!("/v1/threads/{thread_id}/messages"),
+            ThreadMessageListQuery {
+                limit: self.limit,
+                order: self.order.map(ThreadMessageListOrder::as_query_value),
+                after: self.after.as_deref(),
+                before: self.before.as_deref(),
+                run_id: self.run_id.as_deref(),
+            },
+        )
+    }
+}
+
+/// EN: Builder for thread message list query parameters.
+/// 中文：thread message 列表查询参数的构建器。
+#[derive(Clone, Debug, Default)]
+#[non_exhaustive]
+pub struct ThreadMessageListRequestBuilder {
+    limit: Option<u8>,
+    order: Option<ThreadMessageListOrder>,
+    after: Option<String>,
+    before: Option<String>,
+    run_id: Option<String>,
+}
+
+impl ThreadMessageListRequestBuilder {
+    /// EN: Sets the maximum number of messages to retrieve.
+    /// 中文：设置要获取的最大 message 数量。
+    pub fn limit(mut self, limit: u8) -> Self {
+        self.limit = Some(limit);
+        self
+    }
+
+    /// EN: Sets the sort order by creation timestamp.
+    /// 中文：设置按创建时间戳排序的方向。
+    pub fn order(mut self, order: ThreadMessageListOrder) -> Self {
+        self.order = Some(order);
+        self
+    }
+
+    /// EN: Sets the cursor after which the next page starts.
+    /// 中文：设置下一页开始位置之前的游标。
+    pub fn after(mut self, after: impl Into<String>) -> Self {
+        self.after = Some(after.into());
+        self
+    }
+
+    /// EN: Sets the cursor before which the previous page starts.
+    /// 中文：设置上一页开始位置之后的游标。
+    pub fn before(mut self, before: impl Into<String>) -> Self {
+        self.before = Some(before.into());
+        self
+    }
+
+    /// EN: Filters messages by the run id that generated them.
+    /// 中文：按生成这些 message 的 run ID 过滤。
+    pub fn run_id(mut self, run_id: impl Into<String>) -> Self {
+        self.run_id = Some(run_id.into());
+        self
+    }
+
+    /// EN: Builds and validates the query parameters.
+    /// 中文：构建并校验查询参数。
+    pub fn build(self) -> Result<ThreadMessageListRequest, LingerError> {
+        if let Some(limit) = self.limit {
+            if limit == 0 || limit > 100 {
+                return Err(LingerError::invalid_config(
+                    "limit must be between 1 and 100",
+                ));
+            }
+        }
+        validate_optional_cursor("after", self.after.as_deref())?;
+        validate_optional_cursor("before", self.before.as_deref())?;
+        validate_optional_cursor("run_id", self.run_id.as_deref())?;
+        Ok(ThreadMessageListRequest {
+            limit: self.limit,
+            order: self.order,
+            after: self.after,
+            before: self.before,
+            run_id: self.run_id,
+        })
+    }
+}
+
 /// EN: Deletion result returned by the Thread Messages API.
 /// 中文：Thread Messages API 返回的删除结果。
 #[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
@@ -1254,4 +1390,63 @@ fn required_string(name: &str, value: Option<String>) -> Result<String, LingerEr
     value
         .filter(|value| !value.trim().is_empty())
         .ok_or_else(|| LingerError::invalid_config(format!("{name} is required")))
+}
+
+fn validate_optional_cursor(name: &str, value: Option<&str>) -> Result<(), LingerError> {
+    if value.is_some_and(|value| value.trim().is_empty()) {
+        return Err(LingerError::invalid_config(format!(
+            "{name} must not be empty"
+        )));
+    }
+    Ok(())
+}
+
+struct ThreadMessageListQuery<'a> {
+    limit: Option<u8>,
+    order: Option<&'static str>,
+    after: Option<&'a str>,
+    before: Option<&'a str>,
+    run_id: Option<&'a str>,
+}
+
+fn path_with_query(base: &str, params: ThreadMessageListQuery<'_>) -> String {
+    let mut query = Vec::new();
+    if let Some(limit) = params.limit {
+        query.push(format!("limit={limit}"));
+    }
+    if let Some(order) = params.order {
+        query.push(format!("order={order}"));
+    }
+    if let Some(after) = params.after {
+        query.push(format!("after={}", encode_query_value(after)));
+    }
+    if let Some(before) = params.before {
+        query.push(format!("before={}", encode_query_value(before)));
+    }
+    if let Some(run_id) = params.run_id {
+        query.push(format!("run_id={}", encode_query_value(run_id)));
+    }
+    if query.is_empty() {
+        base.to_string()
+    } else {
+        format!("{base}?{}", query.join("&"))
+    }
+}
+
+fn encode_query_value(value: &str) -> String {
+    let mut encoded = String::new();
+    for byte in value.bytes() {
+        match byte {
+            b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'.' | b'_' | b'~' => {
+                encoded.push(byte as char);
+            }
+            _ => {
+                const HEX: &[u8; 16] = b"0123456789ABCDEF";
+                encoded.push('%');
+                encoded.push(HEX[(byte >> 4) as usize] as char);
+                encoded.push(HEX[(byte & 0x0F) as usize] as char);
+            }
+        }
+    }
+    encoded
 }
