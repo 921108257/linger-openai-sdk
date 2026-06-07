@@ -92,6 +92,7 @@ Initial API coverage focuses on the current Responses API:
 - `POST /v1/images/variations` via `client.images().variation(...)`
 - streaming `POST /v1/audio/speech` via `client.audio().speech().create(...)`
 - `POST /v1/audio/transcriptions` via `client.audio().transcriptions().create(...)`
+- `POST /v1/audio/transcriptions` with `include[]=logprobs` via `CreateTranscriptionRequest::builder().include_logprobs()`
 - `POST /v1/audio/translations` via `client.audio().translations().create(...)`
 - `POST /v1/audio/voice_consents` via `client.audio().voice_consents().create(...)`
 - `GET /v1/audio/voice_consents` via `client.audio().voice_consents().list()`

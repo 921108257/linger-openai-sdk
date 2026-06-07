@@ -517,6 +517,7 @@ pub struct CreateTranscriptionRequest {
     /// EN: Optional sampling temperature.
     /// 中文：可选采样温度。
     pub temperature: Option<f32>,
+    include_logprobs: bool,
 }
 
 impl CreateTranscriptionRequest {
@@ -539,6 +540,9 @@ impl CreateTranscriptionRequest {
         if let Some(temperature) = self.temperature {
             fields.push(("temperature".to_string(), temperature.to_string()));
         }
+        if self.include_logprobs {
+            fields.push(("include[]".to_string(), "logprobs".to_string()));
+        }
         apply_audio_multipart(request, "file", &self.file, fields);
     }
 }
@@ -554,6 +558,7 @@ pub struct CreateTranscriptionRequestBuilder {
     prompt: Option<String>,
     response_format: Option<String>,
     temperature: Option<f32>,
+    include_logprobs: bool,
 }
 
 impl CreateTranscriptionRequestBuilder {
@@ -599,6 +604,13 @@ impl CreateTranscriptionRequestBuilder {
         self
     }
 
+    /// EN: Includes token log probabilities in the transcription response.
+    /// 中文：在转写响应中包含 token 对数概率。
+    pub fn include_logprobs(mut self) -> Self {
+        self.include_logprobs = true;
+        self
+    }
+
     /// EN: Builds and validates the request.
     /// 中文：构建并校验请求。
     pub fn build(self) -> Result<CreateTranscriptionRequest, LingerError> {
@@ -616,6 +628,7 @@ impl CreateTranscriptionRequestBuilder {
             prompt: self.prompt,
             response_format: self.response_format,
             temperature: self.temperature,
+            include_logprobs: self.include_logprobs,
         })
     }
 }
