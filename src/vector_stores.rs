@@ -427,9 +427,12 @@ impl CreateVectorStoreSearchRequestBuilder {
     /// 中文：构建并校验请求。
     pub fn build(self) -> Result<CreateVectorStoreSearchRequest, LingerError> {
         let query = required_string("query", self.query)?;
-        if self.max_num_results.is_some_and(|value| value == 0) {
+        if self
+            .max_num_results
+            .is_some_and(|value| !(1..=50).contains(&value))
+        {
             return Err(LingerError::invalid_config(
-                "max_num_results must be greater than zero",
+                "max_num_results must be between 1 and 50",
             ));
         }
         if self.filter.as_ref().is_some_and(Value::is_null) {
