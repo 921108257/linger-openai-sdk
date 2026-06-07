@@ -78,8 +78,8 @@ use crate::vector_stores::{
     VectorStoreSearchPage,
 };
 use crate::videos::{
-    CreateVideoRemixRequest, CreateVideoRequest, Video, VideoCharacter, VideoContent,
-    VideoContentVariant, VideoDeletion, VideoPage,
+    CreateVideoEditRequest, CreateVideoRemixRequest, CreateVideoRequest, Video, VideoCharacter,
+    VideoContent, VideoContentVariant, VideoDeletion, VideoPage,
 };
 use bytes::Bytes;
 
@@ -3865,6 +3865,24 @@ impl VideosResource {
             transport: self.transport.clone(),
         };
         let request = client.build_json_request(HttpMethod::Post, "/v1/videos", &request)?;
+        let response = self.transport.send(request).await?;
+        let (status, headers, body) = response.into_bytes().await?;
+        if !(200..300).contains(&status) {
+            return Err(parse_api_error(status, headers, &body));
+        }
+        let request_id = request_id_from_headers(&headers);
+        let response = serde_json::from_slice::<Video>(&body)?.with_request_id(request_id);
+        Ok(response)
+    }
+
+    /// EN: Creates a video edit with `POST /v1/videos/edits`.
+    /// 中文：使用 `POST /v1/videos/edits` 创建 video edit。
+    pub async fn edit(&self, request: CreateVideoEditRequest) -> Result<Video, LingerError> {
+        let client = Client {
+            config: self.config.clone(),
+            transport: self.transport.clone(),
+        };
+        let request = client.build_json_request(HttpMethod::Post, "/v1/videos/edits", &request)?;
         let response = self.transport.send(request).await?;
         let (status, headers, body) = response.into_bytes().await?;
         if !(200..300).contains(&status) {

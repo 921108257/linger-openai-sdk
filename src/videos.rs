@@ -207,6 +207,90 @@ impl CreateVideoRequestBuilder {
     }
 }
 
+/// EN: Reference to a completed video used by JSON video APIs.
+/// 中文：JSON video API 使用的已完成视频引用。
+#[derive(Clone, Debug, Serialize, PartialEq, Eq)]
+#[non_exhaustive]
+pub struct VideoReferenceInput {
+    /// EN: Completed video identifier.
+    /// 中文：已完成视频的标识符。
+    pub id: String,
+}
+
+impl VideoReferenceInput {
+    /// EN: Creates a validated video reference from an id.
+    /// 中文：根据 ID 创建经过校验的视频引用。
+    pub fn new(id: impl Into<String>) -> Result<Self, LingerError> {
+        let id = id.into();
+        let id = id.trim();
+        if id.is_empty() {
+            return Err(LingerError::invalid_config("video id is required"));
+        }
+        Ok(Self { id: id.to_owned() })
+    }
+}
+
+/// EN: JSON request body for `POST /v1/videos/edits`.
+/// 中文：`POST /v1/videos/edits` 的 JSON 请求体。
+#[derive(Clone, Debug, Serialize, PartialEq, Eq)]
+#[non_exhaustive]
+pub struct CreateVideoEditRequest {
+    /// EN: Completed video to edit.
+    /// 中文：要编辑的已完成视频。
+    pub video: VideoReferenceInput,
+    /// EN: Text prompt describing how to edit the source video.
+    /// 中文：描述如何编辑源视频的文本提示词。
+    pub prompt: String,
+}
+
+impl CreateVideoEditRequest {
+    /// EN: Returns a builder for video edit requests.
+    /// 中文：返回 video edit 请求的构建器。
+    pub fn builder() -> CreateVideoEditRequestBuilder {
+        CreateVideoEditRequestBuilder::default()
+    }
+}
+
+/// EN: Builder for `CreateVideoEditRequest`.
+/// 中文：`CreateVideoEditRequest` 的构建器。
+#[derive(Clone, Debug, Default)]
+#[non_exhaustive]
+pub struct CreateVideoEditRequestBuilder {
+    video: Option<VideoReferenceInput>,
+    prompt: Option<String>,
+}
+
+impl CreateVideoEditRequestBuilder {
+    /// EN: Sets the completed video id to edit.
+    /// 中文：设置要编辑的已完成视频 ID。
+    pub fn video_id(mut self, video_id: impl Into<String>) -> Self {
+        self.video = VideoReferenceInput::new(video_id).ok();
+        self
+    }
+
+    /// EN: Sets the prompt describing how to edit the source video.
+    /// 中文：设置描述如何编辑源视频的提示词。
+    pub fn prompt(mut self, prompt: impl Into<String>) -> Self {
+        self.prompt = Some(prompt.into());
+        self
+    }
+
+    /// EN: Builds a validated video edit request.
+    /// 中文：构建经过校验的视频编辑请求。
+    pub fn build(self) -> Result<CreateVideoEditRequest, LingerError> {
+        let video = self
+            .video
+            .ok_or_else(|| LingerError::invalid_config("video id is required"))?;
+        let prompt = self
+            .prompt
+            .ok_or_else(|| LingerError::invalid_config("prompt is required"))?;
+        if prompt.trim().is_empty() {
+            return Err(LingerError::invalid_config("prompt must not be empty"));
+        }
+        Ok(CreateVideoEditRequest { video, prompt })
+    }
+}
+
 /// EN: Request body for `POST /v1/videos/{video_id}/remix`.
 /// 中文：`POST /v1/videos/{video_id}/remix` 的请求体。
 #[derive(Clone, Debug, Serialize, PartialEq, Eq)]
