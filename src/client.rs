@@ -39,8 +39,9 @@ use crate::images::{
 use crate::models::{Model, ModelDeletion, ModelsPage};
 use crate::moderations::{CreateModerationRequest, ModerationCreateResponse};
 use crate::realtime::{
-    CreateRealtimeClientSecretRequest, CreateRealtimeSessionRequest, RealtimeClientSecret,
-    RealtimeSession,
+    CreateRealtimeClientSecretRequest, CreateRealtimeSessionRequest,
+    CreateRealtimeTranscriptionSessionRequest, RealtimeClientSecret, RealtimeSession,
+    RealtimeTranscriptionSession,
 };
 use crate::responses::{
     CompactResponseRequest, CreateResponseInputTokensRequest, CreateResponseRequest, Response,
@@ -2704,6 +2705,15 @@ impl RealtimeResource {
         }
     }
 
+    /// EN: Returns the Realtime Transcription Sessions API resource.
+    /// 中文：返回 Realtime Transcription Sessions API 资源。
+    pub fn transcription_sessions(&self) -> RealtimeTranscriptionSessionsResource {
+        RealtimeTranscriptionSessionsResource {
+            config: self.config.clone(),
+            transport: self.transport.clone(),
+        }
+    }
+
     /// EN: Returns the Realtime Client Secrets subresource.
     /// 中文：返回 Realtime Client Secrets 子资源。
     pub fn client_secrets(&self) -> RealtimeClientSecretsResource {
@@ -2743,6 +2753,42 @@ impl RealtimeSessionsResource {
         let request_id = request_id_from_headers(&headers);
         let response =
             serde_json::from_slice::<RealtimeSession>(&body)?.with_request_id(request_id);
+        Ok(response)
+    }
+}
+
+/// EN: Realtime Transcription Sessions API resource.
+/// 中文：Realtime Transcription Sessions API 资源。
+#[derive(Clone, Debug)]
+pub struct RealtimeTranscriptionSessionsResource {
+    config: ClientConfig,
+    transport: SharedTransport,
+}
+
+impl RealtimeTranscriptionSessionsResource {
+    /// EN: Creates a realtime transcription session with `POST /v1/realtime/transcription_sessions`.
+    /// 中文：使用 `POST /v1/realtime/transcription_sessions` 创建 realtime transcription session。
+    pub async fn create(
+        &self,
+        request: CreateRealtimeTranscriptionSessionRequest,
+    ) -> Result<RealtimeTranscriptionSession, LingerError> {
+        let client = Client {
+            config: self.config.clone(),
+            transport: self.transport.clone(),
+        };
+        let request = client.build_json_request(
+            HttpMethod::Post,
+            "/v1/realtime/transcription_sessions",
+            &request,
+        )?;
+        let response = self.transport.send(request).await?;
+        let (status, headers, body) = response.into_bytes().await?;
+        if !(200..300).contains(&status) {
+            return Err(parse_api_error(status, headers, &body));
+        }
+        let request_id = request_id_from_headers(&headers);
+        let response = serde_json::from_slice::<RealtimeTranscriptionSession>(&body)?
+            .with_request_id(request_id);
         Ok(response)
     }
 }

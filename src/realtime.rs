@@ -62,6 +62,49 @@ impl CreateRealtimeSessionRequestBuilder {
     }
 }
 
+/// EN: Request body for `POST /v1/realtime/transcription_sessions`.
+/// 中文：`POST /v1/realtime/transcription_sessions` 的请求体。
+#[derive(Clone, Debug, Default, Serialize, PartialEq)]
+#[non_exhaustive]
+pub struct CreateRealtimeTranscriptionSessionRequest {
+    /// EN: Forward-compatible transcription session fields.
+    /// 中文：前向兼容的 transcription session 字段。
+    #[serde(flatten)]
+    pub extra: BTreeMap<String, Value>,
+}
+
+impl CreateRealtimeTranscriptionSessionRequest {
+    /// EN: Starts building a realtime transcription session request.
+    /// 中文：开始构建 realtime transcription session 请求。
+    pub fn builder() -> CreateRealtimeTranscriptionSessionRequestBuilder {
+        CreateRealtimeTranscriptionSessionRequestBuilder::default()
+    }
+}
+
+/// EN: Builder for realtime transcription session creation requests.
+/// 中文：realtime transcription session 创建请求的构建器。
+#[derive(Clone, Debug, Default)]
+#[non_exhaustive]
+pub struct CreateRealtimeTranscriptionSessionRequestBuilder {
+    extra: BTreeMap<String, Value>,
+}
+
+impl CreateRealtimeTranscriptionSessionRequestBuilder {
+    /// EN: Adds a forward-compatible JSON field.
+    /// 中文：添加一个前向兼容 JSON 字段。
+    pub fn extra(mut self, name: impl Into<String>, value: Value) -> Self {
+        self.extra.insert(name.into(), value);
+        self
+    }
+
+    /// EN: Builds and validates the request.
+    /// 中文：构建并校验请求。
+    pub fn build(self) -> Result<CreateRealtimeTranscriptionSessionRequest, LingerError> {
+        validate_extra_fields(&self.extra)?;
+        Ok(CreateRealtimeTranscriptionSessionRequest { extra: self.extra })
+    }
+}
+
 /// EN: Request body for `POST /v1/realtime/client_secrets`.
 /// 中文：`POST /v1/realtime/client_secrets` 的请求体。
 #[derive(Clone, Debug, Serialize, PartialEq)]
@@ -243,6 +286,46 @@ pub struct RealtimeSession {
 }
 
 impl RealtimeSession {
+    pub(crate) fn with_request_id(mut self, request_id: Option<RequestId>) -> Self {
+        self.request_id = request_id;
+        self
+    }
+
+    /// EN: Returns the OpenAI request id, when present.
+    /// 中文：返回 OpenAI 请求 ID，如存在。
+    pub fn request_id(&self) -> Option<&RequestId> {
+        self.request_id.as_ref()
+    }
+}
+
+/// EN: Realtime transcription session response.
+/// 中文：Realtime transcription session 响应。
+#[derive(Clone, Debug, Deserialize, Serialize, PartialEq)]
+#[non_exhaustive]
+pub struct RealtimeTranscriptionSession {
+    /// EN: Realtime transcription session id, when returned.
+    /// 中文：返回时的 realtime transcription session ID。
+    #[serde(default)]
+    pub id: Option<String>,
+    /// EN: API object type, normally `realtime.transcription_session`.
+    /// 中文：API 对象类型，通常为 `realtime.transcription_session`。
+    #[serde(default)]
+    pub object: Option<String>,
+    /// EN: Ephemeral client secret, when returned by the API.
+    /// 中文：API 返回时的临时 client secret。
+    #[serde(default)]
+    pub client_secret: Option<RealtimeClientSecret>,
+    /// EN: Additional response fields preserved for forward compatibility.
+    /// 中文：为前向兼容保留的额外响应字段。
+    #[serde(flatten)]
+    pub extra: BTreeMap<String, Value>,
+    /// EN: OpenAI request id from response headers.
+    /// 中文：响应头中的 OpenAI 请求 ID。
+    #[serde(skip)]
+    request_id: Option<RequestId>,
+}
+
+impl RealtimeTranscriptionSession {
     pub(crate) fn with_request_id(mut self, request_id: Option<RequestId>) -> Self {
         self.request_id = request_id;
         self

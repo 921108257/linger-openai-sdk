@@ -58,9 +58,10 @@ pub use crate::client::{
     EvalRunOutputItemsResource, EvalRunsResource, EvalsResource, FilesResource,
     FineTuningCheckpointPermissionsResource, FineTuningCheckpointsResource, FineTuningJobsResource,
     FineTuningResource, ImagesResource, ModelsResource, ModerationsResource,
-    RealtimeClientSecretsResource, RealtimeResource, RealtimeSessionsResource, ResponsesResource,
-    RunStepsResource, ThreadMessagesResource, ThreadRunsResource, ThreadsResource,
-    UploadPartsResource, UploadsResource, VectorStoreFileBatchesResource, VectorStoreFilesResource,
+    RealtimeClientSecretsResource, RealtimeResource, RealtimeSessionsResource,
+    RealtimeTranscriptionSessionsResource, ResponsesResource, RunStepsResource,
+    ThreadMessagesResource, ThreadRunsResource, ThreadsResource, UploadPartsResource,
+    UploadsResource, VectorStoreFileBatchesResource, VectorStoreFilesResource,
     VectorStoresResource,
 };
 pub use crate::completions::{
@@ -117,9 +118,10 @@ pub use crate::moderations::{
 };
 pub use crate::realtime::{
     CreateRealtimeClientSecretRequest, CreateRealtimeClientSecretRequestBuilder,
-    CreateRealtimeSessionRequest, CreateRealtimeSessionRequestBuilder, RealtimeClientSecret,
-    RealtimeClientSecretValue, RealtimeSession, RealtimeSessionConfig,
-    RealtimeSessionConfigBuilder,
+    CreateRealtimeSessionRequest, CreateRealtimeSessionRequestBuilder,
+    CreateRealtimeTranscriptionSessionRequest, CreateRealtimeTranscriptionSessionRequestBuilder,
+    RealtimeClientSecret, RealtimeClientSecretValue, RealtimeSession, RealtimeSessionConfig,
+    RealtimeSessionConfigBuilder, RealtimeTranscriptionSession,
 };
 pub use crate::responses::{
     CompactResponseRequest, CompactResponseRequestBuilder, CreateResponseInputTokensRequest,
