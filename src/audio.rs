@@ -520,6 +520,12 @@ pub struct CreateTranscriptionRequest {
     /// EN: Optional timestamp granularities to populate.
     /// 中文：要填充的可选时间戳粒度。
     pub timestamp_granularities: Vec<String>,
+    /// EN: Optional known speaker names for diarized transcription.
+    /// 中文：用于说话人分离转写的可选已知说话人名称。
+    pub known_speaker_names: Vec<String>,
+    /// EN: Optional known speaker audio reference data URLs.
+    /// 中文：可选的已知说话人音频引用 data URL。
+    pub known_speaker_references: Vec<String>,
     include_logprobs: bool,
 }
 
@@ -546,6 +552,12 @@ impl CreateTranscriptionRequest {
         for granularity in &self.timestamp_granularities {
             fields.push(("timestamp_granularities[]".to_string(), granularity.clone()));
         }
+        for name in &self.known_speaker_names {
+            fields.push(("known_speaker_names[]".to_string(), name.clone()));
+        }
+        for reference in &self.known_speaker_references {
+            fields.push(("known_speaker_references[]".to_string(), reference.clone()));
+        }
         if self.include_logprobs {
             fields.push(("include[]".to_string(), "logprobs".to_string()));
         }
@@ -565,6 +577,8 @@ pub struct CreateTranscriptionRequestBuilder {
     response_format: Option<String>,
     temperature: Option<f32>,
     timestamp_granularities: Vec<String>,
+    known_speaker_names: Vec<String>,
+    known_speaker_references: Vec<String>,
     include_logprobs: bool,
 }
 
@@ -628,6 +642,40 @@ impl CreateTranscriptionRequestBuilder {
         self
     }
 
+    /// EN: Adds a known speaker name for diarized transcription.
+    /// 中文：为说话人分离转写添加一个已知说话人名称。
+    pub fn known_speaker_name(mut self, name: impl Into<String>) -> Self {
+        self.known_speaker_names.push(name.into());
+        self
+    }
+
+    /// EN: Replaces the known speaker name list.
+    /// 中文：替换已知说话人名称列表。
+    pub fn known_speaker_names(
+        mut self,
+        names: impl IntoIterator<Item = impl Into<String>>,
+    ) -> Self {
+        self.known_speaker_names = names.into_iter().map(Into::into).collect();
+        self
+    }
+
+    /// EN: Adds a known speaker reference audio data URL.
+    /// 中文：添加一个已知说话人引用音频 data URL。
+    pub fn known_speaker_reference(mut self, reference: impl Into<String>) -> Self {
+        self.known_speaker_references.push(reference.into());
+        self
+    }
+
+    /// EN: Replaces the known speaker reference list.
+    /// 中文：替换已知说话人引用列表。
+    pub fn known_speaker_references(
+        mut self,
+        references: impl IntoIterator<Item = impl Into<String>>,
+    ) -> Self {
+        self.known_speaker_references = references.into_iter().map(Into::into).collect();
+        self
+    }
+
     /// EN: Includes token log probabilities in the transcription response.
     /// 中文：在转写响应中包含 token 对数概率。
     pub fn include_logprobs(mut self) -> Self {
@@ -646,6 +694,12 @@ impl CreateTranscriptionRequestBuilder {
         validate_optional_string("prompt", self.prompt.as_deref())?;
         validate_optional_string("response_format", self.response_format.as_deref())?;
         validate_string_items("timestamp_granularities", &self.timestamp_granularities)?;
+        validate_limited_string_items("known_speaker_names", &self.known_speaker_names, 4)?;
+        validate_limited_string_items(
+            "known_speaker_references",
+            &self.known_speaker_references,
+            4,
+        )?;
         Ok(CreateTranscriptionRequest {
             file,
             model,
@@ -654,6 +708,8 @@ impl CreateTranscriptionRequestBuilder {
             response_format: self.response_format,
             temperature: self.temperature,
             timestamp_granularities: self.timestamp_granularities,
+            known_speaker_names: self.known_speaker_names,
+            known_speaker_references: self.known_speaker_references,
             include_logprobs: self.include_logprobs,
         })
     }
@@ -1055,6 +1111,20 @@ fn validate_string_items(name: &str, values: &[String]) -> Result<(), LingerErro
     if values.iter().any(|value| value.trim().is_empty()) {
         return Err(LingerError::invalid_config(format!(
             "{name} must not contain empty values"
+        )));
+    }
+    Ok(())
+}
+
+fn validate_limited_string_items(
+    name: &str,
+    values: &[String],
+    max: usize,
+) -> Result<(), LingerError> {
+    validate_string_items(name, values)?;
+    if values.len() > max {
+        return Err(LingerError::invalid_config(format!(
+            "{name} must contain at most {max} values"
         )));
     }
     Ok(())
