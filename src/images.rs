@@ -310,6 +310,10 @@ pub struct CreateImageEditRequest {
     /// 中文：用于匹配源图像风格和特征的可选输入保真度。
     #[serde(skip_serializing_if = "Option::is_none")]
     pub input_fidelity: Option<String>,
+    /// EN: Optional image moderation level.
+    /// 中文：可选的图像审核级别。
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub moderation: Option<String>,
     /// EN: Optional output quality.
     /// 中文：可选的输出质量。
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -352,6 +356,7 @@ pub struct CreateImageEditRequestBuilder {
     size: Option<String>,
     background: Option<String>,
     input_fidelity: Option<String>,
+    moderation: Option<String>,
     quality: Option<String>,
     output_compression: Option<u8>,
     response_format: Option<String>,
@@ -416,6 +421,13 @@ impl CreateImageEditRequestBuilder {
         self
     }
 
+    /// EN: Sets the optional image moderation level.
+    /// 中文：设置可选的图像审核级别。
+    pub fn moderation(mut self, moderation: impl Into<String>) -> Self {
+        self.moderation = Some(moderation.into());
+        self
+    }
+
     /// EN: Sets the optional output quality.
     /// 中文：设置可选的输出质量。
     pub fn quality(mut self, quality: impl Into<String>) -> Self {
@@ -468,6 +480,7 @@ impl CreateImageEditRequestBuilder {
         validate_optional_string("size", self.size.as_deref())?;
         validate_optional_string("background", self.background.as_deref())?;
         validate_optional_string("input_fidelity", self.input_fidelity.as_deref())?;
+        validate_optional_string("moderation", self.moderation.as_deref())?;
         validate_optional_string("quality", self.quality.as_deref())?;
         validate_optional_string("response_format", self.response_format.as_deref())?;
         validate_optional_string("user", self.user.as_deref())?;
@@ -490,6 +503,7 @@ impl CreateImageEditRequestBuilder {
             size: self.size,
             background: self.background,
             input_fidelity: self.input_fidelity,
+            moderation: self.moderation,
             quality: self.quality,
             output_compression: self.output_compression,
             response_format: self.response_format,
