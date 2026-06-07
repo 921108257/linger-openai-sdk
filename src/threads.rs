@@ -1049,6 +1049,129 @@ impl ThreadRunPage {
     }
 }
 
+/// EN: Sort order for thread run list pagination.
+/// 中文：thread run 列表分页的排序方向。
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[non_exhaustive]
+pub enum ThreadRunListOrder {
+    /// EN: Ascending order.
+    /// 中文：升序。
+    Asc,
+    /// EN: Descending order.
+    /// 中文：降序。
+    Desc,
+}
+
+impl ThreadRunListOrder {
+    pub(crate) fn as_query_value(self) -> &'static str {
+        match self {
+            Self::Asc => "asc",
+            Self::Desc => "desc",
+        }
+    }
+}
+
+/// EN: Query parameters for `GET /v1/threads/{thread_id}/runs`.
+/// 中文：`GET /v1/threads/{thread_id}/runs` 的查询参数。
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+#[non_exhaustive]
+pub struct ThreadRunListRequest {
+    /// EN: Maximum number of runs to retrieve.
+    /// 中文：要获取的最大 run 数量。
+    pub limit: Option<u8>,
+    /// EN: Sort order by creation timestamp.
+    /// 中文：按创建时间戳排序的方向。
+    pub order: Option<ThreadRunListOrder>,
+    /// EN: Cursor after which the next page starts.
+    /// 中文：下一页开始位置之前的游标。
+    pub after: Option<String>,
+    /// EN: Cursor before which the previous page starts.
+    /// 中文：上一页开始位置之后的游标。
+    pub before: Option<String>,
+}
+
+impl ThreadRunListRequest {
+    /// EN: Starts building thread run list query parameters.
+    /// 中文：开始构建 thread run 列表查询参数。
+    pub fn builder() -> ThreadRunListRequestBuilder {
+        ThreadRunListRequestBuilder::default()
+    }
+
+    pub(crate) fn path(&self, thread_id: &str) -> String {
+        path_with_query(
+            &format!("/v1/threads/{thread_id}/runs"),
+            ThreadListQuery {
+                limit: self.limit,
+                order: self.order.map(ThreadRunListOrder::as_query_value),
+                after: self.after.as_deref(),
+                before: self.before.as_deref(),
+                run_id: None,
+            },
+        )
+    }
+}
+
+/// EN: Builder for thread run list query parameters.
+/// 中文：thread run 列表查询参数的构建器。
+#[derive(Clone, Debug, Default)]
+#[non_exhaustive]
+pub struct ThreadRunListRequestBuilder {
+    limit: Option<u8>,
+    order: Option<ThreadRunListOrder>,
+    after: Option<String>,
+    before: Option<String>,
+}
+
+impl ThreadRunListRequestBuilder {
+    /// EN: Sets the maximum number of runs to retrieve.
+    /// 中文：设置要获取的最大 run 数量。
+    pub fn limit(mut self, limit: u8) -> Self {
+        self.limit = Some(limit);
+        self
+    }
+
+    /// EN: Sets the sort order by creation timestamp.
+    /// 中文：设置按创建时间戳排序的方向。
+    pub fn order(mut self, order: ThreadRunListOrder) -> Self {
+        self.order = Some(order);
+        self
+    }
+
+    /// EN: Sets the cursor after which the next page starts.
+    /// 中文：设置下一页开始位置之前的游标。
+    pub fn after(mut self, after: impl Into<String>) -> Self {
+        self.after = Some(after.into());
+        self
+    }
+
+    /// EN: Sets the cursor before which the previous page starts.
+    /// 中文：设置上一页开始位置之后的游标。
+    pub fn before(mut self, before: impl Into<String>) -> Self {
+        self.before = Some(before.into());
+        self
+    }
+
+    /// EN: Builds and validates the query parameters.
+    /// 中文：构建并校验查询参数。
+    pub fn build(self) -> Result<ThreadRunListRequest, LingerError> {
+        if let Some(limit) = self.limit {
+            if limit == 0 || limit > 100 {
+                return Err(LingerError::invalid_config(
+                    "limit must be between 1 and 100",
+                ));
+            }
+        }
+        validate_optional_cursor("after", self.after.as_deref())?;
+        validate_optional_cursor("before", self.before.as_deref())?;
+        Ok(ThreadRunListRequest {
+            limit: self.limit,
+            order: self.order,
+            after: self.after,
+            before: self.before,
+        })
+    }
+}
+
 impl RunStep {
     pub(crate) fn with_request_id(mut self, request_id: Option<RequestId>) -> Self {
         self.request_id = request_id;
@@ -1171,7 +1294,7 @@ impl ThreadMessageListRequest {
     pub(crate) fn path(&self, thread_id: &str) -> String {
         path_with_query(
             &format!("/v1/threads/{thread_id}/messages"),
-            ThreadMessageListQuery {
+            ThreadListQuery {
                 limit: self.limit,
                 order: self.order.map(ThreadMessageListOrder::as_query_value),
                 after: self.after.as_deref(),
@@ -1401,7 +1524,7 @@ fn validate_optional_cursor(name: &str, value: Option<&str>) -> Result<(), Linge
     Ok(())
 }
 
-struct ThreadMessageListQuery<'a> {
+struct ThreadListQuery<'a> {
     limit: Option<u8>,
     order: Option<&'static str>,
     after: Option<&'a str>,
@@ -1409,7 +1532,7 @@ struct ThreadMessageListQuery<'a> {
     run_id: Option<&'a str>,
 }
 
-fn path_with_query(base: &str, params: ThreadMessageListQuery<'_>) -> String {
+fn path_with_query(base: &str, params: ThreadListQuery<'_>) -> String {
     let mut query = Vec::new();
     if let Some(limit) = params.limit {
         query.push(format!("limit={limit}"));

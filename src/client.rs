@@ -69,7 +69,7 @@ use crate::threads::{
     CreateThreadRunRequest, ModifyThreadMessageRequest, ModifyThreadRequest,
     ModifyThreadRunRequest, RunStep, RunStepPage, SubmitToolOutputsRequest, Thread, ThreadDeletion,
     ThreadMessage, ThreadMessageDeletion, ThreadMessageListRequest, ThreadMessagePage, ThreadRun,
-    ThreadRunPage,
+    ThreadRunListRequest, ThreadRunPage,
 };
 use crate::transport::{HttpMethod, HttpRequest, SharedTransport};
 use crate::uploads::{
@@ -674,12 +674,21 @@ impl ThreadRunsResource {
     /// EN: Lists runs for a thread.
     /// 中文：列出线程中的 Run。
     pub async fn list(&self) -> Result<ThreadRunPage, LingerError> {
+        self.list_with(ThreadRunListRequest::default()).await
+    }
+
+    /// EN: Lists runs for a thread with query parameters.
+    /// 中文：使用查询参数列出线程中的 Run。
+    pub async fn list_with(
+        &self,
+        request: ThreadRunListRequest,
+    ) -> Result<ThreadRunPage, LingerError> {
         let thread_id = validate_thread_id(&self.thread_id)?;
         let client = Client {
             config: self.config.clone(),
             transport: self.transport.clone(),
         };
-        let path = format!("/v1/threads/{thread_id}/runs");
+        let path = request.path(thread_id);
         let mut request = client.build_empty_request(HttpMethod::Get, &path);
         apply_assistants_beta_header(&mut request);
         let response = self.transport.send(request).await?;
