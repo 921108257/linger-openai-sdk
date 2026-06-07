@@ -174,6 +174,7 @@ Initial API coverage focuses on the current Responses API:
   - `POST /v1/threads/{thread_id}/runs/{run_id}/cancel` via `client.threads().runs(...).cancel(...)`
   - `POST /v1/threads/{thread_id}/runs/{run_id}/submit_tool_outputs` via `client.threads().runs(...).submit_tool_outputs(...)`
   - `GET /v1/threads/{thread_id}/runs/{run_id}/steps` via `client.threads().runs(...).steps(...).list()`
+  - `GET /v1/threads/{thread_id}/runs/{run_id}/steps` with query parameters via `client.threads().runs(...).steps(...).list_with(...)`
   - `GET /v1/threads/{thread_id}/runs/{run_id}/steps/{step_id}` via `client.threads().runs(...).steps(...).retrieve(...)`
 - `POST /v1/responses` via `client.responses().create(...)`
 - streaming `POST /v1/responses` via `client.responses().create_stream(...)`

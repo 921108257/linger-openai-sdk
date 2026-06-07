@@ -1106,6 +1106,7 @@ impl ThreadRunListRequest {
                 after: self.after.as_deref(),
                 before: self.before.as_deref(),
                 run_id: None,
+                include_file_search_result_content: false,
             },
         )
     }
@@ -1195,6 +1196,140 @@ impl RunStepPage {
     /// 中文：返回 OpenAI 请求 ID，如存在。
     pub fn request_id(&self) -> Option<&RequestId> {
         self.request_id.as_ref()
+    }
+}
+
+/// EN: Sort order for run step list pagination.
+/// 中文：run step 列表分页的排序方向。
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[non_exhaustive]
+pub enum RunStepListOrder {
+    /// EN: Ascending order.
+    /// 中文：升序。
+    Asc,
+    /// EN: Descending order.
+    /// 中文：降序。
+    Desc,
+}
+
+impl RunStepListOrder {
+    pub(crate) fn as_query_value(self) -> &'static str {
+        match self {
+            Self::Asc => "asc",
+            Self::Desc => "desc",
+        }
+    }
+}
+
+/// EN: Query parameters for `GET /v1/threads/{thread_id}/runs/{run_id}/steps`.
+/// 中文：`GET /v1/threads/{thread_id}/runs/{run_id}/steps` 的查询参数。
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+#[non_exhaustive]
+pub struct RunStepListRequest {
+    /// EN: Maximum number of run steps to retrieve.
+    /// 中文：要获取的最大 run step 数量。
+    pub limit: Option<u8>,
+    /// EN: Sort order by creation timestamp.
+    /// 中文：按创建时间戳排序的方向。
+    pub order: Option<RunStepListOrder>,
+    /// EN: Cursor after which the next page starts.
+    /// 中文：下一页开始位置之前的游标。
+    pub after: Option<String>,
+    /// EN: Cursor before which the previous page starts.
+    /// 中文：上一页开始位置之后的游标。
+    pub before: Option<String>,
+    include_file_search_result_content: bool,
+}
+
+impl RunStepListRequest {
+    /// EN: Starts building run step list query parameters.
+    /// 中文：开始构建 run step 列表查询参数。
+    pub fn builder() -> RunStepListRequestBuilder {
+        RunStepListRequestBuilder::default()
+    }
+
+    pub(crate) fn path(&self, thread_id: &str, run_id: &str) -> String {
+        path_with_query(
+            &format!("/v1/threads/{thread_id}/runs/{run_id}/steps"),
+            ThreadListQuery {
+                limit: self.limit,
+                order: self.order.map(RunStepListOrder::as_query_value),
+                after: self.after.as_deref(),
+                before: self.before.as_deref(),
+                run_id: None,
+                include_file_search_result_content: self.include_file_search_result_content,
+            },
+        )
+    }
+}
+
+/// EN: Builder for run step list query parameters.
+/// 中文：run step 列表查询参数的构建器。
+#[derive(Clone, Debug, Default)]
+#[non_exhaustive]
+pub struct RunStepListRequestBuilder {
+    limit: Option<u8>,
+    order: Option<RunStepListOrder>,
+    after: Option<String>,
+    before: Option<String>,
+    include_file_search_result_content: bool,
+}
+
+impl RunStepListRequestBuilder {
+    /// EN: Sets the maximum number of run steps to retrieve.
+    /// 中文：设置要获取的最大 run step 数量。
+    pub fn limit(mut self, limit: u8) -> Self {
+        self.limit = Some(limit);
+        self
+    }
+
+    /// EN: Sets the sort order by creation timestamp.
+    /// 中文：设置按创建时间戳排序的方向。
+    pub fn order(mut self, order: RunStepListOrder) -> Self {
+        self.order = Some(order);
+        self
+    }
+
+    /// EN: Sets the cursor after which the next page starts.
+    /// 中文：设置下一页开始位置之前的游标。
+    pub fn after(mut self, after: impl Into<String>) -> Self {
+        self.after = Some(after.into());
+        self
+    }
+
+    /// EN: Sets the cursor before which the previous page starts.
+    /// 中文：设置上一页开始位置之后的游标。
+    pub fn before(mut self, before: impl Into<String>) -> Self {
+        self.before = Some(before.into());
+        self
+    }
+
+    /// EN: Includes file search result content in step details.
+    /// 中文：在 step details 中包含 file search 结果内容。
+    pub fn include_file_search_result_content(mut self) -> Self {
+        self.include_file_search_result_content = true;
+        self
+    }
+
+    /// EN: Builds and validates the query parameters.
+    /// 中文：构建并校验查询参数。
+    pub fn build(self) -> Result<RunStepListRequest, LingerError> {
+        if let Some(limit) = self.limit {
+            if limit == 0 || limit > 100 {
+                return Err(LingerError::invalid_config(
+                    "limit must be between 1 and 100",
+                ));
+            }
+        }
+        validate_optional_cursor("after", self.after.as_deref())?;
+        validate_optional_cursor("before", self.before.as_deref())?;
+        Ok(RunStepListRequest {
+            limit: self.limit,
+            order: self.order,
+            after: self.after,
+            before: self.before,
+            include_file_search_result_content: self.include_file_search_result_content,
+        })
     }
 }
 
@@ -1300,6 +1435,7 @@ impl ThreadMessageListRequest {
                 after: self.after.as_deref(),
                 before: self.before.as_deref(),
                 run_id: self.run_id.as_deref(),
+                include_file_search_result_content: false,
             },
         )
     }
@@ -1530,6 +1666,7 @@ struct ThreadListQuery<'a> {
     after: Option<&'a str>,
     before: Option<&'a str>,
     run_id: Option<&'a str>,
+    include_file_search_result_content: bool,
 }
 
 fn path_with_query(base: &str, params: ThreadListQuery<'_>) -> String {
@@ -1549,6 +1686,12 @@ fn path_with_query(base: &str, params: ThreadListQuery<'_>) -> String {
     if let Some(run_id) = params.run_id {
         query.push(format!("run_id={}", encode_query_value(run_id)));
     }
+    if params.include_file_search_result_content {
+        query.push(format!(
+            "include[]={}",
+            encode_include_query_value("step_details.tool_calls[*].file_search.results[*].content")
+        ));
+    }
     if query.is_empty() {
         base.to_string()
     } else {
@@ -1557,12 +1700,21 @@ fn path_with_query(base: &str, params: ThreadListQuery<'_>) -> String {
 }
 
 fn encode_query_value(value: &str) -> String {
+    encode_query_value_inner(value, false)
+}
+
+fn encode_include_query_value(value: &str) -> String {
+    encode_query_value_inner(value, true)
+}
+
+fn encode_query_value_inner(value: &str, preserve_wildcards: bool) -> String {
     let mut encoded = String::new();
     for byte in value.bytes() {
         match byte {
             b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'.' | b'_' | b'~' => {
                 encoded.push(byte as char);
             }
+            b'*' if preserve_wildcards => encoded.push('*'),
             _ => {
                 const HEX: &[u8; 16] = b"0123456789ABCDEF";
                 encoded.push('%');

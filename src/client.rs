@@ -67,9 +67,9 @@ use crate::skills::{
 use crate::threads::{
     CreateThreadAndRunRequest, CreateThreadMessageRequest, CreateThreadRequest,
     CreateThreadRunRequest, ModifyThreadMessageRequest, ModifyThreadRequest,
-    ModifyThreadRunRequest, RunStep, RunStepPage, SubmitToolOutputsRequest, Thread, ThreadDeletion,
-    ThreadMessage, ThreadMessageDeletion, ThreadMessageListRequest, ThreadMessagePage, ThreadRun,
-    ThreadRunListRequest, ThreadRunPage,
+    ModifyThreadRunRequest, RunStep, RunStepListRequest, RunStepPage, SubmitToolOutputsRequest,
+    Thread, ThreadDeletion, ThreadMessage, ThreadMessageDeletion, ThreadMessageListRequest,
+    ThreadMessagePage, ThreadRun, ThreadRunListRequest, ThreadRunPage,
 };
 use crate::transport::{HttpMethod, HttpRequest, SharedTransport};
 use crate::uploads::{
@@ -823,13 +823,19 @@ impl RunStepsResource {
     /// EN: Lists run steps.
     /// 中文：列出 Run Step。
     pub async fn list(&self) -> Result<RunStepPage, LingerError> {
+        self.list_with(RunStepListRequest::default()).await
+    }
+
+    /// EN: Lists run steps with query parameters.
+    /// 中文：使用查询参数列出 Run Step。
+    pub async fn list_with(&self, request: RunStepListRequest) -> Result<RunStepPage, LingerError> {
         let thread_id = validate_thread_id(&self.thread_id)?;
         let run_id = validate_run_id(&self.run_id)?;
         let client = Client {
             config: self.config.clone(),
             transport: self.transport.clone(),
         };
-        let path = format!("/v1/threads/{thread_id}/runs/{run_id}/steps");
+        let path = request.path(thread_id, run_id);
         let mut request = client.build_empty_request(HttpMethod::Get, &path);
         apply_assistants_beta_header(&mut request);
         let response = self.transport.send(request).await?;
