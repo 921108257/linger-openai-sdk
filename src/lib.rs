@@ -58,9 +58,9 @@ pub use crate::client::{
     EvalRunOutputItemsResource, EvalRunsResource, EvalsResource, FilesResource,
     FineTuningCheckpointPermissionsResource, FineTuningCheckpointsResource, FineTuningJobsResource,
     FineTuningResource, ImagesResource, ModelsResource, ModerationsResource,
-    RealtimeClientSecretsResource, RealtimeResource, ResponsesResource, RunStepsResource,
-    ThreadMessagesResource, ThreadRunsResource, ThreadsResource, UploadPartsResource,
-    UploadsResource, VectorStoreFileBatchesResource, VectorStoreFilesResource,
+    RealtimeClientSecretsResource, RealtimeResource, RealtimeSessionsResource, ResponsesResource,
+    RunStepsResource, ThreadMessagesResource, ThreadRunsResource, ThreadsResource,
+    UploadPartsResource, UploadsResource, VectorStoreFileBatchesResource, VectorStoreFilesResource,
     VectorStoresResource,
 };
 pub use crate::completions::{
@@ -117,7 +117,8 @@ pub use crate::moderations::{
 };
 pub use crate::realtime::{
     CreateRealtimeClientSecretRequest, CreateRealtimeClientSecretRequestBuilder,
-    RealtimeClientSecret, RealtimeClientSecretValue, RealtimeSessionConfig,
+    CreateRealtimeSessionRequest, CreateRealtimeSessionRequestBuilder, RealtimeClientSecret,
+    RealtimeClientSecretValue, RealtimeSession, RealtimeSessionConfig,
     RealtimeSessionConfigBuilder,
 };
 pub use crate::responses::{

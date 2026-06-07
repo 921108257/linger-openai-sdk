@@ -5,6 +5,63 @@ use serde_json::Value;
 use std::collections::BTreeMap;
 use std::fmt;
 
+/// EN: Request body for `POST /v1/realtime/sessions`.
+/// 中文：`POST /v1/realtime/sessions` 的请求体。
+#[derive(Clone, Debug, Serialize, PartialEq)]
+#[non_exhaustive]
+pub struct CreateRealtimeSessionRequest {
+    /// EN: Realtime model used for the session.
+    /// 中文：此会话使用的 realtime 模型。
+    pub model: String,
+    /// EN: Forward-compatible optional session fields.
+    /// 中文：前向兼容的可选会话字段。
+    #[serde(flatten)]
+    pub extra: BTreeMap<String, Value>,
+}
+
+impl CreateRealtimeSessionRequest {
+    /// EN: Starts building a realtime session request.
+    /// 中文：开始构建 realtime session 请求。
+    pub fn builder() -> CreateRealtimeSessionRequestBuilder {
+        CreateRealtimeSessionRequestBuilder::default()
+    }
+}
+
+/// EN: Builder for realtime session creation requests.
+/// 中文：realtime session 创建请求的构建器。
+#[derive(Clone, Debug, Default)]
+#[non_exhaustive]
+pub struct CreateRealtimeSessionRequestBuilder {
+    model: Option<String>,
+    extra: BTreeMap<String, Value>,
+}
+
+impl CreateRealtimeSessionRequestBuilder {
+    /// EN: Sets the realtime model.
+    /// 中文：设置 realtime 模型。
+    pub fn model(mut self, model: impl Into<String>) -> Self {
+        self.model = Some(model.into());
+        self
+    }
+
+    /// EN: Adds a forward-compatible JSON field.
+    /// 中文：添加一个前向兼容 JSON 字段。
+    pub fn extra(mut self, name: impl Into<String>, value: Value) -> Self {
+        self.extra.insert(name.into(), value);
+        self
+    }
+
+    /// EN: Builds and validates the request.
+    /// 中文：构建并校验请求。
+    pub fn build(self) -> Result<CreateRealtimeSessionRequest, LingerError> {
+        validate_extra_fields(&self.extra)?;
+        Ok(CreateRealtimeSessionRequest {
+            model: required_string("model", self.model)?,
+            extra: self.extra,
+        })
+    }
+}
+
 /// EN: Request body for `POST /v1/realtime/client_secrets`.
 /// 中文：`POST /v1/realtime/client_secrets` 的请求体。
 #[derive(Clone, Debug, Serialize, PartialEq)]
@@ -146,6 +203,46 @@ pub struct RealtimeClientSecret {
 }
 
 impl RealtimeClientSecret {
+    pub(crate) fn with_request_id(mut self, request_id: Option<RequestId>) -> Self {
+        self.request_id = request_id;
+        self
+    }
+
+    /// EN: Returns the OpenAI request id, when present.
+    /// 中文：返回 OpenAI 请求 ID，如存在。
+    pub fn request_id(&self) -> Option<&RequestId> {
+        self.request_id.as_ref()
+    }
+}
+
+/// EN: Realtime session response with an ephemeral client secret.
+/// 中文：包含临时 client secret 的 realtime session 响应。
+#[derive(Clone, Debug, Deserialize, Serialize, PartialEq)]
+#[non_exhaustive]
+pub struct RealtimeSession {
+    /// EN: Realtime session id.
+    /// 中文：Realtime session ID。
+    pub id: String,
+    /// EN: API object type, normally `realtime.session`.
+    /// 中文：API 对象类型，通常为 `realtime.session`。
+    pub object: String,
+    /// EN: Realtime model used for the session.
+    /// 中文：此会话使用的 realtime 模型。
+    pub model: String,
+    /// EN: Ephemeral client secret for client-side Realtime authentication.
+    /// 中文：用于客户端 Realtime 认证的临时 client secret。
+    pub client_secret: RealtimeClientSecret,
+    /// EN: Additional response fields preserved for forward compatibility.
+    /// 中文：为前向兼容保留的额外响应字段。
+    #[serde(flatten)]
+    pub extra: BTreeMap<String, Value>,
+    /// EN: OpenAI request id from response headers.
+    /// 中文：响应头中的 OpenAI 请求 ID。
+    #[serde(skip)]
+    request_id: Option<RequestId>,
+}
+
+impl RealtimeSession {
     pub(crate) fn with_request_id(mut self, request_id: Option<RequestId>) -> Self {
         self.request_id = request_id;
         self

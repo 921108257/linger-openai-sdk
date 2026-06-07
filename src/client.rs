@@ -38,7 +38,10 @@ use crate::images::{
 };
 use crate::models::{Model, ModelDeletion, ModelsPage};
 use crate::moderations::{CreateModerationRequest, ModerationCreateResponse};
-use crate::realtime::{CreateRealtimeClientSecretRequest, RealtimeClientSecret};
+use crate::realtime::{
+    CreateRealtimeClientSecretRequest, CreateRealtimeSessionRequest, RealtimeClientSecret,
+    RealtimeSession,
+};
 use crate::responses::{
     CompactResponseRequest, CreateResponseInputTokensRequest, CreateResponseRequest, Response,
     ResponseCompaction, ResponseDeletion, ResponseInputItemsPage, ResponseInputTokens,
@@ -2692,6 +2695,15 @@ pub struct RealtimeResource {
 }
 
 impl RealtimeResource {
+    /// EN: Returns the Realtime Sessions API resource.
+    /// 中文：返回 Realtime Sessions API 资源。
+    pub fn sessions(&self) -> RealtimeSessionsResource {
+        RealtimeSessionsResource {
+            config: self.config.clone(),
+            transport: self.transport.clone(),
+        }
+    }
+
     /// EN: Returns the Realtime Client Secrets subresource.
     /// 中文：返回 Realtime Client Secrets 子资源。
     pub fn client_secrets(&self) -> RealtimeClientSecretsResource {
@@ -2699,6 +2711,39 @@ impl RealtimeResource {
             config: self.config.clone(),
             transport: self.transport.clone(),
         }
+    }
+}
+
+/// EN: Realtime Sessions API resource.
+/// 中文：Realtime Sessions API 资源。
+#[derive(Clone, Debug)]
+pub struct RealtimeSessionsResource {
+    config: ClientConfig,
+    transport: SharedTransport,
+}
+
+impl RealtimeSessionsResource {
+    /// EN: Creates a realtime session with `POST /v1/realtime/sessions`.
+    /// 中文：使用 `POST /v1/realtime/sessions` 创建 realtime session。
+    pub async fn create(
+        &self,
+        request: CreateRealtimeSessionRequest,
+    ) -> Result<RealtimeSession, LingerError> {
+        let client = Client {
+            config: self.config.clone(),
+            transport: self.transport.clone(),
+        };
+        let request =
+            client.build_json_request(HttpMethod::Post, "/v1/realtime/sessions", &request)?;
+        let response = self.transport.send(request).await?;
+        let (status, headers, body) = response.into_bytes().await?;
+        if !(200..300).contains(&status) {
+            return Err(parse_api_error(status, headers, &body));
+        }
+        let request_id = request_id_from_headers(&headers);
+        let response =
+            serde_json::from_slice::<RealtimeSession>(&body)?.with_request_id(request_id);
+        Ok(response)
     }
 }
 

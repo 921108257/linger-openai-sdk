@@ -101,6 +101,7 @@ Initial API coverage focuses on the current Responses API:
 - `DELETE /v1/evals/{eval_id}/runs/{run_id}` via `client.evals().runs(...).delete(...)`
 - `GET /v1/evals/{eval_id}/runs/{run_id}/output_items` via `client.evals().runs(...).output_items(...).list()`
 - `GET /v1/evals/{eval_id}/runs/{run_id}/output_items/{output_item_id}` via `client.evals().runs(...).output_items(...).retrieve(...)`
+- `POST /v1/realtime/sessions` via `client.realtime().sessions().create(...)`
 - `POST /v1/realtime/client_secrets` via `client.realtime().client_secrets().create(...)`
 - `POST /v1/conversations` via `client.conversations().create(...)`
 - `GET /v1/conversations/{conversation_id}` via `client.conversations().retrieve(...)`
