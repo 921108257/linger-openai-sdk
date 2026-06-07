@@ -1,4 +1,5 @@
 use crate::transport::BodyStream;
+use crate::LingerError;
 use crate::RequestId;
 use serde::{Deserialize, Serialize};
 
@@ -102,6 +103,52 @@ impl VideoPage {
     /// 中文：返回 OpenAI 请求 ID，如存在。
     pub fn request_id(&self) -> Option<&RequestId> {
         self.request_id.as_ref()
+    }
+}
+
+/// EN: Request body for `POST /v1/videos/{video_id}/remix`.
+/// 中文：`POST /v1/videos/{video_id}/remix` 的请求体。
+#[derive(Clone, Debug, Serialize, PartialEq, Eq)]
+#[non_exhaustive]
+pub struct CreateVideoRemixRequest {
+    /// EN: Updated prompt that directs the remix generation.
+    /// 中文：用于指导 remix 生成的更新提示词。
+    pub prompt: String,
+}
+
+impl CreateVideoRemixRequest {
+    /// EN: Returns a builder for video remix requests.
+    /// 中文：返回 video remix 请求构建器。
+    pub fn builder() -> CreateVideoRemixRequestBuilder {
+        CreateVideoRemixRequestBuilder::default()
+    }
+}
+
+/// EN: Builder for `CreateVideoRemixRequest`.
+/// 中文：`CreateVideoRemixRequest` 的构建器。
+#[derive(Clone, Debug, Default)]
+pub struct CreateVideoRemixRequestBuilder {
+    prompt: Option<String>,
+}
+
+impl CreateVideoRemixRequestBuilder {
+    /// EN: Sets the updated prompt for the remix.
+    /// 中文：设置 remix 的更新提示词。
+    pub fn prompt(mut self, prompt: impl Into<String>) -> Self {
+        self.prompt = Some(prompt.into());
+        self
+    }
+
+    /// EN: Builds a validated video remix request.
+    /// 中文：构建经过校验的 video remix 请求。
+    pub fn build(self) -> Result<CreateVideoRemixRequest, LingerError> {
+        let prompt = self
+            .prompt
+            .ok_or_else(|| LingerError::invalid_config("prompt is required"))?;
+        if prompt.trim().is_empty() {
+            return Err(LingerError::invalid_config("prompt must not be empty"));
+        }
+        Ok(CreateVideoRemixRequest { prompt })
     }
 }
 

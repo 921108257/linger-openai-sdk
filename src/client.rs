@@ -71,7 +71,9 @@ use crate::vector_stores::{
     VectorStoreFileContentPage, VectorStoreFileDeletion, VectorStoreFilePage, VectorStorePage,
     VectorStoreSearchPage,
 };
-use crate::videos::{Video, VideoContent, VideoContentVariant, VideoDeletion, VideoPage};
+use crate::videos::{
+    CreateVideoRemixRequest, Video, VideoContent, VideoContentVariant, VideoDeletion, VideoPage,
+};
 use bytes::Bytes;
 
 /// EN: OpenAI SDK client.
@@ -3527,6 +3529,30 @@ impl VideosResource {
         }
         let request_id = request_id_from_headers(&headers);
         let response = serde_json::from_slice::<VideoDeletion>(&body)?.with_request_id(request_id);
+        Ok(response)
+    }
+
+    /// EN: Creates a remix with `POST /v1/videos/{video_id}/remix`.
+    /// 中文：使用 `POST /v1/videos/{video_id}/remix` 创建 remix。
+    pub async fn remix(
+        &self,
+        video_id: &str,
+        request: CreateVideoRemixRequest,
+    ) -> Result<Video, LingerError> {
+        let video_id = validate_video_id(video_id)?;
+        let client = Client {
+            config: self.config.clone(),
+            transport: self.transport.clone(),
+        };
+        let path = format!("/v1/videos/{video_id}/remix");
+        let request = client.build_json_request(HttpMethod::Post, &path, &request)?;
+        let response = self.transport.send(request).await?;
+        let (status, headers, body) = response.into_bytes().await?;
+        if !(200..300).contains(&status) {
+            return Err(parse_api_error(status, headers, &body));
+        }
+        let request_id = request_id_from_headers(&headers);
+        let response = serde_json::from_slice::<Video>(&body)?.with_request_id(request_id);
         Ok(response)
     }
 }
