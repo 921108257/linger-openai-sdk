@@ -67,9 +67,9 @@ use crate::skills::{
 use crate::threads::{
     CreateThreadAndRunRequest, CreateThreadMessageRequest, CreateThreadRequest,
     CreateThreadRunRequest, ModifyThreadMessageRequest, ModifyThreadRequest,
-    ModifyThreadRunRequest, RunStep, RunStepListRequest, RunStepPage, SubmitToolOutputsRequest,
-    Thread, ThreadDeletion, ThreadMessage, ThreadMessageDeletion, ThreadMessageListRequest,
-    ThreadMessagePage, ThreadRun, ThreadRunListRequest, ThreadRunPage,
+    ModifyThreadRunRequest, RunStep, RunStepListRequest, RunStepPage, RunStepRetrieveRequest,
+    SubmitToolOutputsRequest, Thread, ThreadDeletion, ThreadMessage, ThreadMessageDeletion,
+    ThreadMessageListRequest, ThreadMessagePage, ThreadRun, ThreadRunListRequest, ThreadRunPage,
 };
 use crate::transport::{HttpMethod, HttpRequest, SharedTransport};
 use crate::uploads::{
@@ -851,6 +851,17 @@ impl RunStepsResource {
     /// EN: Retrieves a run step.
     /// 中文：获取 Run Step。
     pub async fn retrieve(&self, step_id: &str) -> Result<RunStep, LingerError> {
+        self.retrieve_with(step_id, RunStepRetrieveRequest::default())
+            .await
+    }
+
+    /// EN: Retrieves a run step with query parameters.
+    /// 中文：使用查询参数获取 Run Step。
+    pub async fn retrieve_with(
+        &self,
+        step_id: &str,
+        request: RunStepRetrieveRequest,
+    ) -> Result<RunStep, LingerError> {
         let thread_id = validate_thread_id(&self.thread_id)?;
         let run_id = validate_run_id(&self.run_id)?;
         let step_id = validate_step_id(step_id)?;
@@ -858,7 +869,7 @@ impl RunStepsResource {
             config: self.config.clone(),
             transport: self.transport.clone(),
         };
-        let path = format!("/v1/threads/{thread_id}/runs/{run_id}/steps/{step_id}");
+        let path = request.path(thread_id, run_id, step_id);
         let mut request = client.build_empty_request(HttpMethod::Get, &path);
         apply_assistants_beta_header(&mut request);
         let response = self.transport.send(request).await?;

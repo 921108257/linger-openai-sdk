@@ -176,6 +176,7 @@ Initial API coverage focuses on the current Responses API:
   - `GET /v1/threads/{thread_id}/runs/{run_id}/steps` via `client.threads().runs(...).steps(...).list()`
   - `GET /v1/threads/{thread_id}/runs/{run_id}/steps` with query parameters via `client.threads().runs(...).steps(...).list_with(...)`
   - `GET /v1/threads/{thread_id}/runs/{run_id}/steps/{step_id}` via `client.threads().runs(...).steps(...).retrieve(...)`
+  - `GET /v1/threads/{thread_id}/runs/{run_id}/steps/{step_id}` with query parameters via `client.threads().runs(...).steps(...).retrieve_with(...)`
 - `POST /v1/responses` via `client.responses().create(...)`
 - streaming `POST /v1/responses` via `client.responses().create_stream(...)`
 - `GET /v1/responses/{response_id}` via `client.responses().retrieve(...)`

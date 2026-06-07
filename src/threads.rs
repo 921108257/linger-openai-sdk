@@ -1333,6 +1333,61 @@ impl RunStepListRequestBuilder {
     }
 }
 
+/// EN: Query parameters for `GET /v1/threads/{thread_id}/runs/{run_id}/steps/{step_id}`.
+/// 中文：`GET /v1/threads/{thread_id}/runs/{run_id}/steps/{step_id}` 的查询参数。
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+#[non_exhaustive]
+pub struct RunStepRetrieveRequest {
+    include_file_search_result_content: bool,
+}
+
+impl RunStepRetrieveRequest {
+    /// EN: Starts building run step retrieve query parameters.
+    /// 中文：开始构建 run step 获取查询参数。
+    pub fn builder() -> RunStepRetrieveRequestBuilder {
+        RunStepRetrieveRequestBuilder::default()
+    }
+
+    pub(crate) fn path(&self, thread_id: &str, run_id: &str, step_id: &str) -> String {
+        path_with_query(
+            &format!("/v1/threads/{thread_id}/runs/{run_id}/steps/{step_id}"),
+            ThreadListQuery {
+                limit: None,
+                order: None,
+                after: None,
+                before: None,
+                run_id: None,
+                include_file_search_result_content: self.include_file_search_result_content,
+            },
+        )
+    }
+}
+
+/// EN: Builder for run step retrieve query parameters.
+/// 中文：run step 获取查询参数的构建器。
+#[derive(Clone, Debug, Default)]
+#[non_exhaustive]
+pub struct RunStepRetrieveRequestBuilder {
+    include_file_search_result_content: bool,
+}
+
+impl RunStepRetrieveRequestBuilder {
+    /// EN: Includes file search result content in step details.
+    /// 中文：在 step details 中包含 file search 结果内容。
+    pub fn include_file_search_result_content(mut self) -> Self {
+        self.include_file_search_result_content = true;
+        self
+    }
+
+    /// EN: Builds the query parameters.
+    /// 中文：构建查询参数。
+    pub fn build(self) -> RunStepRetrieveRequest {
+        RunStepRetrieveRequest {
+            include_file_search_result_content: self.include_file_search_result_content,
+        }
+    }
+}
+
 /// EN: Paginated thread message list.
 /// 中文：分页线程消息列表。
 #[derive(Clone, Debug, Deserialize, Serialize, PartialEq)]
