@@ -120,3 +120,90 @@ impl SkillDeletion {
         self.request_id.as_ref()
     }
 }
+
+/// EN: Immutable skill version metadata returned by the Skills API.
+/// 中文：Skills API 返回的不可变 skill version 元数据。
+#[derive(Clone, Debug, Deserialize, PartialEq, Eq)]
+#[non_exhaustive]
+pub struct SkillVersion {
+    /// EN: API object type, normally `skill.version`.
+    /// 中文：API 对象类型，通常为 `skill.version`。
+    pub object: String,
+    /// EN: Unique skill version identifier.
+    /// 中文：唯一 skill version 标识符。
+    pub id: String,
+    /// EN: Parent skill identifier.
+    /// 中文：父级 skill 标识符。
+    pub skill_id: String,
+    /// EN: Version number for this skill version.
+    /// 中文：此 skill version 的版本号。
+    pub version: String,
+    /// EN: Unix timestamp for creation.
+    /// 中文：创建时间的 Unix 时间戳。
+    pub created_at: u64,
+    /// EN: Skill version name.
+    /// 中文：Skill version 名称。
+    pub name: String,
+    /// EN: Skill version description.
+    /// 中文：Skill version 描述。
+    pub description: String,
+    /// EN: OpenAI request id from response headers.
+    /// 中文：响应头中的 OpenAI 请求 ID。
+    #[serde(skip)]
+    request_id: Option<RequestId>,
+}
+
+impl SkillVersion {
+    pub(crate) fn with_request_id(mut self, request_id: Option<RequestId>) -> Self {
+        self.request_id = request_id;
+        self
+    }
+
+    /// EN: Returns the OpenAI request id, when present.
+    /// 中文：返回 OpenAI 请求 ID，如存在。
+    pub fn request_id(&self) -> Option<&RequestId> {
+        self.request_id.as_ref()
+    }
+}
+
+/// EN: Page of skill versions returned by `GET /v1/skills/{skill_id}/versions`.
+/// 中文：`GET /v1/skills/{skill_id}/versions` 返回的 skill version 分页。
+#[derive(Clone, Debug, Deserialize, PartialEq, Eq)]
+#[non_exhaustive]
+pub struct SkillVersionPage {
+    /// EN: API list object type.
+    /// 中文：API 列表对象类型。
+    pub object: String,
+    /// EN: Skill versions on this page.
+    /// 中文：本页 skill version。
+    #[serde(default)]
+    pub data: Vec<SkillVersion>,
+    /// EN: First skill version id on this page.
+    /// 中文：本页第一个 skill version ID。
+    #[serde(default)]
+    pub first_id: Option<String>,
+    /// EN: Last skill version id on this page.
+    /// 中文：本页最后一个 skill version ID。
+    #[serde(default)]
+    pub last_id: Option<String>,
+    /// EN: Whether more skill versions are available.
+    /// 中文：是否还有更多 skill version。
+    pub has_more: bool,
+    /// EN: OpenAI request id from response headers.
+    /// 中文：响应头中的 OpenAI 请求 ID。
+    #[serde(skip)]
+    request_id: Option<RequestId>,
+}
+
+impl SkillVersionPage {
+    pub(crate) fn with_request_id(mut self, request_id: Option<RequestId>) -> Self {
+        self.request_id = request_id;
+        self
+    }
+
+    /// EN: Returns the OpenAI request id, when present.
+    /// 中文：返回 OpenAI 请求 ID，如存在。
+    pub fn request_id(&self) -> Option<&RequestId> {
+        self.request_id.as_ref()
+    }
+}

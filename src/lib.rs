@@ -61,9 +61,9 @@ pub use crate::client::{
     FineTuningResource, ImagesResource, ModelsResource, ModerationsResource,
     RealtimeClientSecretsResource, RealtimeResource, RealtimeSessionsResource,
     RealtimeTranscriptionSessionsResource, RealtimeTranslationClientSecretsResource,
-    RealtimeTranslationsResource, ResponsesResource, RunStepsResource, SkillsResource,
-    ThreadMessagesResource, ThreadRunsResource, ThreadsResource, UploadPartsResource,
-    UploadsResource, VectorStoreFileBatchesResource, VectorStoreFilesResource,
+    RealtimeTranslationsResource, ResponsesResource, RunStepsResource, SkillVersionsResource,
+    SkillsResource, ThreadMessagesResource, ThreadRunsResource, ThreadsResource,
+    UploadPartsResource, UploadsResource, VectorStoreFileBatchesResource, VectorStoreFilesResource,
     VectorStoresResource,
 };
 pub use crate::completions::{
@@ -138,7 +138,7 @@ pub use crate::responses::{
     ResponseTextConfig, ResponseTextFormat, ResponseUsage, StreamOptions,
 };
 pub use crate::retry::{NoopRetrySleeper, RetryDecision, RetryPolicy, RetrySleeper};
-pub use crate::skills::{Skill, SkillDeletion, SkillPage};
+pub use crate::skills::{Skill, SkillDeletion, SkillPage, SkillVersion, SkillVersionPage};
 pub use crate::threads::{
     CreateThreadAndRunRequest, CreateThreadAndRunRequestBuilder, CreateThreadMessageRequest,
     CreateThreadMessageRequestBuilder, CreateThreadRequest, CreateThreadRequestBuilder,

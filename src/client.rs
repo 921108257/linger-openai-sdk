@@ -50,7 +50,7 @@ use crate::responses::{
     ResponseStream,
 };
 use crate::retry::RetryDecision;
-use crate::skills::{Skill, SkillDeletion, SkillPage};
+use crate::skills::{Skill, SkillDeletion, SkillPage, SkillVersion, SkillVersionPage};
 use crate::threads::{
     CreateThreadAndRunRequest, CreateThreadMessageRequest, CreateThreadRequest,
     CreateThreadRunRequest, ModifyThreadMessageRequest, ModifyThreadRequest,
@@ -3485,6 +3485,59 @@ impl SkillsResource {
         let response = serde_json::from_slice::<SkillDeletion>(&body)?.with_request_id(request_id);
         Ok(response)
     }
+
+    /// EN: Returns the Skill Versions subresource for a skill id.
+    /// 中文：返回指定 skill ID 的 Skill Versions 子资源。
+    pub fn versions(&self, skill_id: &str) -> SkillVersionsResource {
+        SkillVersionsResource {
+            config: self.config.clone(),
+            transport: self.transport.clone(),
+            skill_id: skill_id.to_string(),
+        }
+    }
+}
+
+/// EN: Skill Versions API resource.
+/// 中文：Skill Versions API 资源。
+#[derive(Clone, Debug)]
+pub struct SkillVersionsResource {
+    config: ClientConfig,
+    transport: SharedTransport,
+    skill_id: String,
+}
+
+impl SkillVersionsResource {
+    /// EN: Lists skill versions with `GET /v1/skills/{skill_id}/versions`.
+    /// 中文：使用 `GET /v1/skills/{skill_id}/versions` 列出 skill versions。
+    pub async fn list(&self) -> Result<SkillVersionPage, LingerError> {
+        let skill_id = validate_skill_id(&self.skill_id)?;
+        let client = Client {
+            config: self.config.clone(),
+            transport: self.transport.clone(),
+        };
+        let path = format!("/v1/skills/{skill_id}/versions");
+        let (headers, body) = client.send_retryable_get(&path).await?;
+        let request_id = request_id_from_headers(&headers);
+        let response =
+            serde_json::from_slice::<SkillVersionPage>(&body)?.with_request_id(request_id);
+        Ok(response)
+    }
+
+    /// EN: Retrieves a skill version with `GET /v1/skills/{skill_id}/versions/{version}`.
+    /// 中文：使用 `GET /v1/skills/{skill_id}/versions/{version}` 获取 skill version。
+    pub async fn retrieve(&self, version: &str) -> Result<SkillVersion, LingerError> {
+        let skill_id = validate_skill_id(&self.skill_id)?;
+        let version = validate_skill_version(version)?;
+        let client = Client {
+            config: self.config.clone(),
+            transport: self.transport.clone(),
+        };
+        let path = format!("/v1/skills/{skill_id}/versions/{version}");
+        let (headers, body) = client.send_retryable_get(&path).await?;
+        let request_id = request_id_from_headers(&headers);
+        let response = serde_json::from_slice::<SkillVersion>(&body)?.with_request_id(request_id);
+        Ok(response)
+    }
 }
 
 /// EN: Responses API resource.
@@ -3821,6 +3874,14 @@ fn validate_skill_id(value: &str) -> Result<&str, LingerError> {
     let value = value.trim();
     if value.is_empty() {
         return Err(LingerError::invalid_config("skill_id is required"));
+    }
+    Ok(value)
+}
+
+fn validate_skill_version(value: &str) -> Result<&str, LingerError> {
+    let value = value.trim();
+    if value.is_empty() {
+        return Err(LingerError::invalid_config("version is required"));
     }
     Ok(value)
 }
