@@ -282,6 +282,14 @@ impl CreateCompletionRequestBuilder {
                 "temperature must be between 0.0 and 2.0",
             ));
         }
+        if self
+            .top_p
+            .is_some_and(|top_p| !(0.0..=1.0).contains(&top_p))
+        {
+            return Err(LingerError::invalid_config(
+                "top_p must be between 0.0 and 1.0",
+            ));
+        }
         validate_extra_fields(&self.extra)?;
         Ok(CreateCompletionRequest {
             model,
