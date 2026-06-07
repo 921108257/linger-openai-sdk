@@ -306,6 +306,10 @@ pub struct CreateImageEditRequest {
     /// 中文：可选的背景模式。
     #[serde(skip_serializing_if = "Option::is_none")]
     pub background: Option<String>,
+    /// EN: Optional input fidelity for matching source image style and features.
+    /// 中文：用于匹配源图像风格和特征的可选输入保真度。
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub input_fidelity: Option<String>,
     /// EN: Optional output quality.
     /// 中文：可选的输出质量。
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -347,6 +351,7 @@ pub struct CreateImageEditRequestBuilder {
     n: Option<u32>,
     size: Option<String>,
     background: Option<String>,
+    input_fidelity: Option<String>,
     quality: Option<String>,
     output_compression: Option<u8>,
     response_format: Option<String>,
@@ -404,6 +409,13 @@ impl CreateImageEditRequestBuilder {
         self
     }
 
+    /// EN: Sets the optional input fidelity.
+    /// 中文：设置可选的输入保真度。
+    pub fn input_fidelity(mut self, input_fidelity: impl Into<String>) -> Self {
+        self.input_fidelity = Some(input_fidelity.into());
+        self
+    }
+
     /// EN: Sets the optional output quality.
     /// 中文：设置可选的输出质量。
     pub fn quality(mut self, quality: impl Into<String>) -> Self {
@@ -455,6 +467,7 @@ impl CreateImageEditRequestBuilder {
         validate_optional_string("model", self.model.as_deref())?;
         validate_optional_string("size", self.size.as_deref())?;
         validate_optional_string("background", self.background.as_deref())?;
+        validate_optional_string("input_fidelity", self.input_fidelity.as_deref())?;
         validate_optional_string("quality", self.quality.as_deref())?;
         validate_optional_string("response_format", self.response_format.as_deref())?;
         validate_optional_string("user", self.user.as_deref())?;
@@ -476,6 +489,7 @@ impl CreateImageEditRequestBuilder {
             n: self.n,
             size: self.size,
             background: self.background,
+            input_fidelity: self.input_fidelity,
             quality: self.quality,
             output_compression: self.output_compression,
             response_format: self.response_format,
