@@ -78,6 +78,39 @@ pub struct VideoError {
     pub message: String,
 }
 
+/// EN: Deletion result returned by `DELETE /v1/videos/{video_id}`.
+/// 中文：`DELETE /v1/videos/{video_id}` 返回的删除结果。
+#[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
+#[non_exhaustive]
+pub struct VideoDeletion {
+    /// EN: API object type, normally `video.deleted`.
+    /// 中文：API 对象类型，通常为 `video.deleted`。
+    pub object: String,
+    /// EN: Whether the video was deleted.
+    /// 中文：视频是否已删除。
+    pub deleted: bool,
+    /// EN: Deleted video id.
+    /// 中文：已删除的视频 ID。
+    pub id: String,
+    /// EN: OpenAI request id from response headers.
+    /// 中文：响应头中的 OpenAI 请求 ID。
+    #[serde(skip)]
+    request_id: Option<RequestId>,
+}
+
+impl VideoDeletion {
+    pub(crate) fn with_request_id(mut self, request_id: Option<RequestId>) -> Self {
+        self.request_id = request_id;
+        self
+    }
+
+    /// EN: Returns the OpenAI request id, when present.
+    /// 中文：返回 OpenAI 请求 ID，如存在。
+    pub fn request_id(&self) -> Option<&RequestId> {
+        self.request_id.as_ref()
+    }
+}
+
 /// EN: Incremental video content response.
 /// 中文：增量视频内容响应。
 pub struct VideoContent {

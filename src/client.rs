@@ -71,7 +71,7 @@ use crate::vector_stores::{
     VectorStoreFileContentPage, VectorStoreFileDeletion, VectorStoreFilePage, VectorStorePage,
     VectorStoreSearchPage,
 };
-use crate::videos::{Video, VideoContent, VideoContentVariant};
+use crate::videos::{Video, VideoContent, VideoContentVariant, VideoDeletion};
 use bytes::Bytes;
 
 /// EN: OpenAI SDK client.
@@ -3495,6 +3495,26 @@ impl VideosResource {
         }
         let request_id = request_id_from_headers(response.headers());
         Ok(VideoContent::new(request_id, response.into_body_stream()))
+    }
+
+    /// EN: Deletes a video with `DELETE /v1/videos/{video_id}`.
+    /// 中文：使用 `DELETE /v1/videos/{video_id}` 删除 video。
+    pub async fn delete(&self, video_id: &str) -> Result<VideoDeletion, LingerError> {
+        let video_id = validate_video_id(video_id)?;
+        let client = Client {
+            config: self.config.clone(),
+            transport: self.transport.clone(),
+        };
+        let path = format!("/v1/videos/{video_id}");
+        let request = client.build_empty_request(HttpMethod::Delete, &path);
+        let response = self.transport.send(request).await?;
+        let (status, headers, body) = response.into_bytes().await?;
+        if !(200..300).contains(&status) {
+            return Err(parse_api_error(status, headers, &body));
+        }
+        let request_id = request_id_from_headers(&headers);
+        let response = serde_json::from_slice::<VideoDeletion>(&body)?.with_request_id(request_id);
+        Ok(response)
     }
 }
 
