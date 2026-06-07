@@ -40,6 +40,10 @@ pub struct CreateResponseRequest {
     /// 中文：是否允许并行运行工具调用。
     #[serde(skip_serializing_if = "Option::is_none")]
     pub parallel_tool_calls: Option<bool>,
+    /// EN: Optional sampling temperature.
+    /// 中文：可选的采样温度。
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub temperature: Option<f64>,
     /// EN: Optional text generation configuration.
     /// 中文：可选的文本生成配置。
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -79,6 +83,7 @@ pub struct CreateResponseRequestBuilder {
     max_output_tokens: Option<u32>,
     store: Option<bool>,
     parallel_tool_calls: Option<bool>,
+    temperature: Option<f64>,
     text: Option<ResponseTextConfig>,
     extra: BTreeMap<String, Value>,
 }
@@ -133,6 +138,13 @@ impl CreateResponseRequestBuilder {
         self
     }
 
+    /// EN: Sets the sampling temperature.
+    /// 中文：设置采样温度。
+    pub fn temperature(mut self, temperature: f64) -> Self {
+        self.temperature = Some(temperature);
+        self
+    }
+
     /// EN: Sets text generation configuration.
     /// 中文：设置文本生成配置。
     pub fn text(mut self, text: ResponseTextConfig) -> Self {
@@ -165,6 +177,14 @@ impl CreateResponseRequestBuilder {
                 "max_output_tokens must be at least 16",
             ));
         }
+        if self
+            .temperature
+            .is_some_and(|temperature| !(0.0..=2.0).contains(&temperature))
+        {
+            return Err(LingerError::invalid_config(
+                "temperature must be between 0.0 and 2.0",
+            ));
+        }
         validate_extra_fields(&self.extra)?;
         Ok(CreateResponseRequest {
             model,
@@ -174,6 +194,7 @@ impl CreateResponseRequestBuilder {
             max_output_tokens: self.max_output_tokens,
             store: self.store,
             parallel_tool_calls: self.parallel_tool_calls,
+            temperature: self.temperature,
             text: self.text,
             stream: None,
             extra: self.extra,
