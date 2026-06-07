@@ -520,6 +520,9 @@ pub struct CreateTranscriptionRequest {
     /// EN: Optional timestamp granularities to populate.
     /// 中文：要填充的可选时间戳粒度。
     pub timestamp_granularities: Vec<String>,
+    /// EN: Optional chunking strategy.
+    /// 中文：可选分块策略。
+    pub chunking_strategy: Option<String>,
     /// EN: Optional known speaker names for diarized transcription.
     /// 中文：用于说话人分离转写的可选已知说话人名称。
     pub known_speaker_names: Vec<String>,
@@ -552,6 +555,11 @@ impl CreateTranscriptionRequest {
         for granularity in &self.timestamp_granularities {
             fields.push(("timestamp_granularities[]".to_string(), granularity.clone()));
         }
+        push_optional_field(
+            &mut fields,
+            "chunking_strategy",
+            self.chunking_strategy.as_deref(),
+        );
         for name in &self.known_speaker_names {
             fields.push(("known_speaker_names[]".to_string(), name.clone()));
         }
@@ -577,6 +585,7 @@ pub struct CreateTranscriptionRequestBuilder {
     response_format: Option<String>,
     temperature: Option<f32>,
     timestamp_granularities: Vec<String>,
+    chunking_strategy: Option<String>,
     known_speaker_names: Vec<String>,
     known_speaker_references: Vec<String>,
     include_logprobs: bool,
@@ -642,6 +651,13 @@ impl CreateTranscriptionRequestBuilder {
         self
     }
 
+    /// EN: Sets the transcription chunking strategy to documented `auto`.
+    /// 中文：将转写分块策略设置为官方文档中的 `auto`。
+    pub fn chunking_strategy_auto(mut self) -> Self {
+        self.chunking_strategy = Some("auto".to_string());
+        self
+    }
+
     /// EN: Adds a known speaker name for diarized transcription.
     /// 中文：为说话人分离转写添加一个已知说话人名称。
     pub fn known_speaker_name(mut self, name: impl Into<String>) -> Self {
@@ -693,6 +709,7 @@ impl CreateTranscriptionRequestBuilder {
         validate_optional_string("language", self.language.as_deref())?;
         validate_optional_string("prompt", self.prompt.as_deref())?;
         validate_optional_string("response_format", self.response_format.as_deref())?;
+        validate_optional_string("chunking_strategy", self.chunking_strategy.as_deref())?;
         validate_string_items("timestamp_granularities", &self.timestamp_granularities)?;
         validate_limited_string_items("known_speaker_names", &self.known_speaker_names, 4)?;
         validate_limited_string_items(
@@ -708,6 +725,7 @@ impl CreateTranscriptionRequestBuilder {
             response_format: self.response_format,
             temperature: self.temperature,
             timestamp_granularities: self.timestamp_granularities,
+            chunking_strategy: self.chunking_strategy,
             known_speaker_names: self.known_speaker_names,
             known_speaker_references: self.known_speaker_references,
             include_logprobs: self.include_logprobs,
