@@ -38,6 +38,7 @@ Initial API coverage focuses on the current Responses API:
 - `POST /v1/skills/{skill_id}` via `client.skills().update(...)`
 - `DELETE /v1/skills/{skill_id}` via `client.skills().delete(...)`
 - streaming `GET /v1/skills/{skill_id}/content` via `client.skills().content(...)`
+- `POST /v1/skills/{skill_id}/versions` via `client.skills().versions(...).create(...)`
 - `GET /v1/skills/{skill_id}/versions` via `client.skills().versions(...).list()`
 - `GET /v1/skills/{skill_id}/versions/{version}` via `client.skills().versions(...).retrieve(...)`
 - `DELETE /v1/skills/{skill_id}/versions/{version}` via `client.skills().versions(...).delete(...)`
@@ -313,6 +314,8 @@ Official docs consulted:
 - `https://unpkg.com/openai@latest/resources/responses/responses.d.ts`
 - `https://platform.openai.com/docs/guides/webhooks`
 - `https://github.com/standard-webhooks/standard-webhooks/blob/main/spec/standard-webhooks.md`
+- `https://developers.openai.com/api/docs/guides/tools-skills`
+- `https://app.stainless.com/api/spec/documented/openai/openapi.documented.yml`
 
 ## Example
 

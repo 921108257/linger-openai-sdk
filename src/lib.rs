@@ -152,8 +152,9 @@ pub use crate::responses::{
 };
 pub use crate::retry::{NoopRetrySleeper, RetryDecision, RetryPolicy, RetrySleeper};
 pub use crate::skills::{
-    Skill, SkillContent, SkillDeletion, SkillPage, SkillVersion, SkillVersionDeletion,
-    SkillVersionPage, UpdateSkillRequest, UpdateSkillRequestBuilder,
+    CreateSkillVersionRequest, CreateSkillVersionRequestBuilder, Skill, SkillContent,
+    SkillDeletion, SkillPage, SkillUpload, SkillVersion, SkillVersionDeletion, SkillVersionPage,
+    UpdateSkillRequest, UpdateSkillRequestBuilder,
 };
 pub use crate::threads::{
     CreateThreadAndRunRequest, CreateThreadAndRunRequestBuilder, CreateThreadMessageRequest,

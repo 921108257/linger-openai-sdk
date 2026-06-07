@@ -1,6 +1,7 @@
-use crate::transport::BodyStream;
+use crate::transport::{BodyStream, HttpRequest};
 use crate::LingerError;
 use crate::RequestId;
+use bytes::Bytes;
 use serde::{Deserialize, Serialize};
 
 /// EN: Skill metadata returned by the Skills API.
@@ -136,6 +137,137 @@ impl UpdateSkillRequestBuilder {
             ));
         }
         Ok(UpdateSkillRequest { default_version })
+    }
+}
+
+/// EN: Request body descriptor for `POST /v1/skills/{skill_id}/versions`.
+/// 中文：`POST /v1/skills/{skill_id}/versions` 的请求体描述。
+#[derive(Clone, Debug, PartialEq, Eq)]
+#[non_exhaustive]
+pub struct CreateSkillVersionRequest {
+    /// EN: Skill bundle file sent as the multipart `files` field.
+    /// 中文：作为 multipart `files` 字段发送的 skill bundle 文件。
+    pub file: SkillUpload,
+    /// EN: Whether the uploaded version should become the default version.
+    /// 中文：上传后的版本是否应设为默认版本。
+    pub default: Option<bool>,
+}
+
+impl CreateSkillVersionRequest {
+    /// EN: Starts building a skill version creation request.
+    /// 中文：开始构建 skill version 创建请求。
+    pub fn builder() -> CreateSkillVersionRequestBuilder {
+        CreateSkillVersionRequestBuilder::default()
+    }
+
+    pub(crate) fn apply_multipart_body(&self, request: &mut HttpRequest) {
+        let boundary = multipart_boundary(&self.file.content);
+        request.insert_header(
+            "content-type",
+            format!("multipart/form-data; boundary={boundary}"),
+        );
+        request.set_body_stream(self.multipart_stream(boundary));
+    }
+
+    fn multipart_stream(
+        &self,
+        boundary: String,
+    ) -> impl futures_core::Stream<Item = Result<Bytes, LingerError>> {
+        let mut chunks = Vec::new();
+        if let Some(default) = self.default {
+            push_text_field(&mut chunks, &boundary, "default", bool_field(default));
+        }
+        chunks.push(Ok(Bytes::from(format!(
+            "--{boundary}\r\nContent-Disposition: form-data; name=\"files\"; filename=\"{}\"\r\nContent-Type: {}\r\n\r\n",
+            escape_multipart_param(&self.file.filename),
+            self.file.content_type
+        ))));
+        chunks.push(Ok(self.file.content.clone()));
+        chunks.push(Ok(Bytes::from(format!("\r\n--{boundary}--\r\n"))));
+        futures_util::stream::iter(chunks)
+    }
+}
+
+/// EN: Builder for skill version creation requests.
+/// 中文：skill version 创建请求的构建器。
+#[derive(Clone, Debug, Default)]
+#[non_exhaustive]
+pub struct CreateSkillVersionRequestBuilder {
+    file: Option<SkillUpload>,
+    default: Option<bool>,
+}
+
+impl CreateSkillVersionRequestBuilder {
+    /// EN: Sets the skill bundle file to upload.
+    /// 中文：设置要上传的 skill bundle 文件。
+    pub fn file(mut self, file: SkillUpload) -> Self {
+        self.file = Some(file);
+        self
+    }
+
+    /// EN: Sets whether the uploaded version should become the default version.
+    /// 中文：设置上传后的版本是否应设为默认版本。
+    pub fn default_version(mut self, default: bool) -> Self {
+        self.default = Some(default);
+        self
+    }
+
+    /// EN: Builds and validates the request.
+    /// 中文：构建并校验请求。
+    pub fn build(self) -> Result<CreateSkillVersionRequest, LingerError> {
+        let file = self
+            .file
+            .ok_or_else(|| LingerError::invalid_config("file is required"))?;
+        Ok(CreateSkillVersionRequest {
+            file,
+            default: self.default,
+        })
+    }
+}
+
+/// EN: Uploadable skill bundle bytes and multipart metadata.
+/// 中文：可上传的 skill bundle 字节及 multipart 元数据。
+#[derive(Clone, Debug, PartialEq, Eq)]
+#[non_exhaustive]
+pub struct SkillUpload {
+    /// EN: Filename sent in the multipart part.
+    /// 中文：multipart 分段中发送的文件名。
+    pub filename: String,
+    /// EN: Content type sent for the skill bundle part.
+    /// 中文：skill bundle 分段发送的内容类型。
+    pub content_type: String,
+    content: Bytes,
+}
+
+impl SkillUpload {
+    /// EN: Creates an upload from already available bytes without copying them.
+    /// 中文：通过已可用字节创建上传对象，不复制这些字节。
+    pub fn from_bytes(
+        filename: impl Into<String>,
+        content: impl Into<Bytes>,
+    ) -> Result<Self, LingerError> {
+        let filename = filename.into();
+        validate_header_param("filename", &filename)?;
+        Ok(Self {
+            filename,
+            content_type: "application/zip".to_string(),
+            content: content.into(),
+        })
+    }
+
+    /// EN: Sets the skill bundle part content type.
+    /// 中文：设置 skill bundle 分段的内容类型。
+    pub fn content_type(mut self, content_type: impl Into<String>) -> Result<Self, LingerError> {
+        let content_type = content_type.into();
+        validate_header_value("content_type", &content_type)?;
+        self.content_type = content_type;
+        Ok(self)
+    }
+
+    /// EN: Returns the skill bundle bytes as a cheap `Bytes` clone.
+    /// 中文：以廉价 `Bytes` 克隆返回 skill bundle 字节。
+    pub fn bytes(&self) -> Bytes {
+        self.content.clone()
     }
 }
 
@@ -318,4 +450,62 @@ impl SkillVersionDeletion {
     pub fn request_id(&self) -> Option<&RequestId> {
         self.request_id.as_ref()
     }
+}
+
+fn push_text_field(
+    chunks: &mut Vec<Result<Bytes, LingerError>>,
+    boundary: &str,
+    name: &str,
+    value: &str,
+) {
+    chunks.push(Ok(Bytes::from(format!(
+        "--{boundary}\r\nContent-Disposition: form-data; name=\"{name}\"\r\n\r\n{value}\r\n"
+    ))));
+}
+
+fn bool_field(value: bool) -> &'static str {
+    if value {
+        "true"
+    } else {
+        "false"
+    }
+}
+
+fn multipart_boundary(content: &Bytes) -> String {
+    for counter in 0.. {
+        let boundary = format!("linger-openai-sdk-skill-boundary-{counter}");
+        if !contains_bytes(content, boundary.as_bytes()) {
+            return boundary;
+        }
+    }
+    unreachable!("unbounded boundary counter")
+}
+
+fn contains_bytes(haystack: &[u8], needle: &[u8]) -> bool {
+    if needle.is_empty() {
+        return true;
+    }
+    haystack
+        .windows(needle.len())
+        .any(|window| window == needle)
+}
+
+fn validate_header_param(name: &str, value: &str) -> Result<(), LingerError> {
+    if value.trim().is_empty() {
+        return Err(LingerError::invalid_config(format!("{name} is required")));
+    }
+    validate_header_value(name, value)
+}
+
+fn validate_header_value(name: &str, value: &str) -> Result<(), LingerError> {
+    if value.contains('\r') || value.contains('\n') {
+        return Err(LingerError::invalid_config(format!(
+            "{name} must not contain CR or LF"
+        )));
+    }
+    Ok(())
+}
+
+fn escape_multipart_param(value: &str) -> String {
+    value.replace('\\', "\\\\").replace('"', "\\\"")
 }

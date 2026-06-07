@@ -57,8 +57,8 @@ use crate::responses::{
 };
 use crate::retry::RetryDecision;
 use crate::skills::{
-    Skill, SkillContent, SkillDeletion, SkillPage, SkillVersion, SkillVersionDeletion,
-    SkillVersionPage, UpdateSkillRequest,
+    CreateSkillVersionRequest, Skill, SkillContent, SkillDeletion, SkillPage, SkillVersion,
+    SkillVersionDeletion, SkillVersionPage, UpdateSkillRequest,
 };
 use crate::threads::{
     CreateThreadAndRunRequest, CreateThreadMessageRequest, CreateThreadRequest,
@@ -4173,6 +4173,30 @@ pub struct SkillVersionsResource {
 }
 
 impl SkillVersionsResource {
+    /// EN: Creates a skill version with `POST /v1/skills/{skill_id}/versions`.
+    /// 中文：使用 `POST /v1/skills/{skill_id}/versions` 创建 skill version。
+    pub async fn create(
+        &self,
+        request: CreateSkillVersionRequest,
+    ) -> Result<SkillVersion, LingerError> {
+        let skill_id = validate_skill_id(&self.skill_id)?;
+        let client = Client {
+            config: self.config.clone(),
+            transport: self.transport.clone(),
+        };
+        let path = format!("/v1/skills/{skill_id}/versions");
+        let mut http_request = client.build_empty_request(HttpMethod::Post, &path);
+        request.apply_multipart_body(&mut http_request);
+        let response = self.transport.send(http_request).await?;
+        let (status, headers, body) = response.into_bytes().await?;
+        if !(200..300).contains(&status) {
+            return Err(parse_api_error(status, headers, &body));
+        }
+        let request_id = request_id_from_headers(&headers);
+        let response = serde_json::from_slice::<SkillVersion>(&body)?.with_request_id(request_id);
+        Ok(response)
+    }
+
     /// EN: Lists skill versions with `GET /v1/skills/{skill_id}/versions`.
     /// 中文：使用 `GET /v1/skills/{skill_id}/versions` 列出 skill versions。
     pub async fn list(&self) -> Result<SkillVersionPage, LingerError> {
