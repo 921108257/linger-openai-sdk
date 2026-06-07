@@ -125,6 +125,7 @@ Initial API coverage focuses on the current Responses API:
 - `POST /v1/realtime/transcription_sessions` via `client.realtime().transcription_sessions().create(...)`
 - `POST /v1/realtime/client_secrets` via `client.realtime().client_secrets().create(...)`
 - `POST /v1/realtime/translations/client_secrets` via `client.realtime().translations().client_secrets().create(...)`
+- `POST /v1/realtime/calls/{call_id}/accept` via `client.realtime().calls().accept(...)`
 - `POST /v1/realtime/calls/{call_id}/hangup` via `client.realtime().calls().hangup(...)`
 - `POST /v1/realtime/calls/{call_id}/refer` via `client.realtime().calls().refer(...)`
 - `POST /v1/realtime/calls/{call_id}/reject` via `client.realtime().calls().reject(...)`

@@ -2968,6 +2968,28 @@ pub struct RealtimeCallsResource {
 }
 
 impl RealtimeCallsResource {
+    /// EN: Accepts an incoming realtime call with `POST /v1/realtime/calls/{call_id}/accept`.
+    /// 中文：使用 `POST /v1/realtime/calls/{call_id}/accept` 接听传入的 realtime call。
+    pub async fn accept(
+        &self,
+        call_id: &str,
+        request: CreateRealtimeSessionRequest,
+    ) -> Result<(), LingerError> {
+        let call_id = validate_realtime_call_id(call_id)?;
+        let client = Client {
+            config: self.config.clone(),
+            transport: self.transport.clone(),
+        };
+        let path = format!("/v1/realtime/calls/{call_id}/accept");
+        let request = client.build_json_request(HttpMethod::Post, &path, &request)?;
+        let response = self.transport.send(request).await?;
+        let (status, headers, body) = response.into_bytes().await?;
+        if !(200..300).contains(&status) {
+            return Err(parse_api_error(status, headers, &body));
+        }
+        Ok(())
+    }
+
     /// EN: Hangs up a realtime call with `POST /v1/realtime/calls/{call_id}/hangup`.
     /// 中文：使用 `POST /v1/realtime/calls/{call_id}/hangup` 挂断 realtime call。
     pub async fn hangup(&self, call_id: &str) -> Result<(), LingerError> {
