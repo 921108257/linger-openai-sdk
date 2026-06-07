@@ -52,6 +52,10 @@ pub struct CreateResponseRequest {
     /// 中文：响应可选的上下文截断策略。
     #[serde(skip_serializing_if = "Option::is_none")]
     pub truncation: Option<ResponseTruncation>,
+    /// EN: Optional prompt cache bucketing key for similar requests.
+    /// 中文：用于相似请求提示缓存分桶的可选键。
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub prompt_cache_key: Option<String>,
     /// EN: Optional text generation configuration.
     /// 中文：可选的文本生成配置。
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -94,6 +98,7 @@ pub struct CreateResponseRequestBuilder {
     temperature: Option<f64>,
     top_p: Option<f64>,
     truncation: Option<ResponseTruncation>,
+    prompt_cache_key: Option<String>,
     text: Option<ResponseTextConfig>,
     extra: BTreeMap<String, Value>,
 }
@@ -169,6 +174,13 @@ impl CreateResponseRequestBuilder {
         self
     }
 
+    /// EN: Sets the prompt cache bucketing key for similar requests.
+    /// 中文：设置用于相似请求提示缓存分桶的键。
+    pub fn prompt_cache_key(mut self, prompt_cache_key: impl Into<String>) -> Self {
+        self.prompt_cache_key = Some(prompt_cache_key.into());
+        self
+    }
+
     /// EN: Sets text generation configuration.
     /// 中文：设置文本生成配置。
     pub fn text(mut self, text: ResponseTextConfig) -> Self {
@@ -217,6 +229,7 @@ impl CreateResponseRequestBuilder {
                 "top_p must be between 0.0 and 1.0",
             ));
         }
+        validate_optional_string("prompt_cache_key", self.prompt_cache_key.as_deref())?;
         validate_extra_fields(&self.extra)?;
         Ok(CreateResponseRequest {
             model,
@@ -229,6 +242,7 @@ impl CreateResponseRequestBuilder {
             temperature: self.temperature,
             top_p: self.top_p,
             truncation: self.truncation,
+            prompt_cache_key: self.prompt_cache_key,
             text: self.text,
             stream: None,
             extra: self.extra,
