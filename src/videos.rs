@@ -152,6 +152,39 @@ impl CreateVideoRemixRequestBuilder {
     }
 }
 
+/// EN: Video character metadata returned by the Videos API.
+/// 中文：Videos API 返回的视频角色元数据。
+#[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
+#[non_exhaustive]
+pub struct VideoCharacter {
+    /// EN: Character identifier, when available.
+    /// 中文：角色标识符，如可用。
+    pub id: Option<String>,
+    /// EN: Character display name, when available.
+    /// 中文：角色显示名称，如可用。
+    pub name: Option<String>,
+    /// EN: Unix timestamp for when the character was created.
+    /// 中文：角色创建时间的 Unix 时间戳。
+    pub created_at: u64,
+    /// EN: OpenAI request id from response headers.
+    /// 中文：响应头中的 OpenAI 请求 ID。
+    #[serde(skip)]
+    request_id: Option<RequestId>,
+}
+
+impl VideoCharacter {
+    pub(crate) fn with_request_id(mut self, request_id: Option<RequestId>) -> Self {
+        self.request_id = request_id;
+        self
+    }
+
+    /// EN: Returns the OpenAI request id, when present.
+    /// 中文：返回 OpenAI 请求 ID，如存在。
+    pub fn request_id(&self) -> Option<&RequestId> {
+        self.request_id.as_ref()
+    }
+}
+
 /// EN: Error payload embedded in failed video jobs.
 /// 中文：失败视频任务中嵌入的错误载荷。
 #[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]

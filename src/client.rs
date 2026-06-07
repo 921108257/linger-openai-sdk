@@ -72,7 +72,8 @@ use crate::vector_stores::{
     VectorStoreSearchPage,
 };
 use crate::videos::{
-    CreateVideoRemixRequest, Video, VideoContent, VideoContentVariant, VideoDeletion, VideoPage,
+    CreateVideoRemixRequest, Video, VideoCharacter, VideoContent, VideoContentVariant,
+    VideoDeletion, VideoPage,
 };
 use bytes::Bytes;
 
@@ -3555,6 +3556,40 @@ impl VideosResource {
         let response = serde_json::from_slice::<Video>(&body)?.with_request_id(request_id);
         Ok(response)
     }
+
+    /// EN: Returns the Video Characters subresource.
+    /// 中文：返回 Video Characters 子资源。
+    pub fn characters(&self) -> VideoCharactersResource {
+        VideoCharactersResource {
+            config: self.config.clone(),
+            transport: self.transport.clone(),
+        }
+    }
+}
+
+/// EN: Video Characters API resource.
+/// 中文：Video Characters API 资源。
+#[derive(Clone, Debug)]
+pub struct VideoCharactersResource {
+    config: ClientConfig,
+    transport: SharedTransport,
+}
+
+impl VideoCharactersResource {
+    /// EN: Retrieves a video character with `GET /v1/videos/characters/{character_id}`.
+    /// 中文：使用 `GET /v1/videos/characters/{character_id}` 获取 video character。
+    pub async fn retrieve(&self, character_id: &str) -> Result<VideoCharacter, LingerError> {
+        let character_id = validate_video_character_id(character_id)?;
+        let client = Client {
+            config: self.config.clone(),
+            transport: self.transport.clone(),
+        };
+        let path = format!("/v1/videos/characters/{character_id}");
+        let (headers, body) = client.send_retryable_get(&path).await?;
+        let request_id = request_id_from_headers(&headers);
+        let response = serde_json::from_slice::<VideoCharacter>(&body)?.with_request_id(request_id);
+        Ok(response)
+    }
 }
 
 /// EN: Skills API resource.
@@ -4065,6 +4100,14 @@ fn validate_video_id(value: &str) -> Result<&str, LingerError> {
     let value = value.trim();
     if value.is_empty() {
         return Err(LingerError::invalid_config("video_id is required"));
+    }
+    Ok(value)
+}
+
+fn validate_video_character_id(value: &str) -> Result<&str, LingerError> {
+    let value = value.trim();
+    if value.is_empty() {
+        return Err(LingerError::invalid_config("character_id is required"));
     }
     Ok(value)
 }

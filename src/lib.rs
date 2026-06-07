@@ -65,7 +65,7 @@ pub use crate::client::{
     RealtimeTranslationsResource, ResponsesResource, RunStepsResource, SkillVersionsResource,
     SkillsResource, ThreadMessagesResource, ThreadRunsResource, ThreadsResource,
     UploadPartsResource, UploadsResource, VectorStoreFileBatchesResource, VectorStoreFilesResource,
-    VectorStoresResource, VideosResource,
+    VectorStoresResource, VideoCharactersResource, VideosResource,
 };
 pub use crate::completions::{
     Completion, CompletionChoice, CompletionLogprobs, CompletionPrompt,
@@ -172,7 +172,7 @@ pub use crate::vector_stores::{
     VectorStoreSearchResult,
 };
 pub use crate::videos::{
-    CreateVideoRemixRequest, CreateVideoRemixRequestBuilder, Video, VideoContent,
+    CreateVideoRemixRequest, CreateVideoRemixRequestBuilder, Video, VideoCharacter, VideoContent,
     VideoContentVariant, VideoDeletion, VideoError, VideoPage,
 };
 pub use crate::webhooks::WebhookVerifier;
