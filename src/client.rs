@@ -35,7 +35,8 @@ use crate::files::{CreateFileRequest, FileContent, FileDeletion, FileObject, Fil
 use crate::fine_tuning::{
     CreateFineTuningCheckpointPermissionRequest, CreateFineTuningJobRequest,
     FineTuningCheckpointPage, FineTuningCheckpointPermissionDeletion,
-    FineTuningCheckpointPermissionPage, FineTuningEventPage, FineTuningJob, FineTuningJobPage,
+    FineTuningCheckpointPermissionPage, FineTuningEventPage, FineTuningGraderValidation,
+    FineTuningJob, FineTuningJobPage, ValidateFineTuningGraderRequest,
 };
 use crate::images::{
     CreateImageEditRequest, CreateImageRequest, CreateImageVariationRequest, ImagesResponse,
@@ -1794,6 +1795,15 @@ pub struct FineTuningResource {
 }
 
 impl FineTuningResource {
+    /// EN: Returns the Fine-tuning Alpha API resource.
+    /// 中文：返回 Fine-tuning Alpha API 资源。
+    pub fn alpha(&self) -> FineTuningAlphaResource {
+        FineTuningAlphaResource {
+            config: self.config.clone(),
+            transport: self.transport.clone(),
+        }
+    }
+
     /// EN: Returns the Fine-tuning Jobs API resource.
     /// 中文：返回 Fine-tuning Jobs API 资源。
     pub fn jobs(&self) -> FineTuningJobsResource {
@@ -1810,6 +1820,61 @@ impl FineTuningResource {
             config: self.config.clone(),
             transport: self.transport.clone(),
         }
+    }
+}
+
+/// EN: Fine-tuning Alpha API resource.
+/// 中文：Fine-tuning Alpha API 资源。
+#[derive(Clone, Debug)]
+pub struct FineTuningAlphaResource {
+    config: ClientConfig,
+    transport: SharedTransport,
+}
+
+impl FineTuningAlphaResource {
+    /// EN: Returns the Fine-tuning Alpha Graders API resource.
+    /// 中文：返回 Fine-tuning Alpha Graders API 资源。
+    pub fn graders(&self) -> FineTuningAlphaGradersResource {
+        FineTuningAlphaGradersResource {
+            config: self.config.clone(),
+            transport: self.transport.clone(),
+        }
+    }
+}
+
+/// EN: Fine-tuning Alpha Graders API resource.
+/// 中文：Fine-tuning Alpha Graders API 资源。
+#[derive(Clone, Debug)]
+pub struct FineTuningAlphaGradersResource {
+    config: ClientConfig,
+    transport: SharedTransport,
+}
+
+impl FineTuningAlphaGradersResource {
+    /// EN: Validates a grader with `POST /v1/fine_tuning/alpha/graders/validate`.
+    /// 中文：使用 `POST /v1/fine_tuning/alpha/graders/validate` 校验 grader。
+    pub async fn validate(
+        &self,
+        request: ValidateFineTuningGraderRequest,
+    ) -> Result<FineTuningGraderValidation, LingerError> {
+        let client = Client {
+            config: self.config.clone(),
+            transport: self.transport.clone(),
+        };
+        let request = client.build_json_request(
+            HttpMethod::Post,
+            "/v1/fine_tuning/alpha/graders/validate",
+            &request,
+        )?;
+        let response = self.transport.send(request).await?;
+        let (status, headers, body) = response.into_bytes().await?;
+        if !(200..300).contains(&status) {
+            return Err(parse_api_error(status, headers, &body));
+        }
+        let request_id = request_id_from_headers(&headers);
+        let response = serde_json::from_slice::<FineTuningGraderValidation>(&body)?
+            .with_request_id(request_id);
+        Ok(response)
     }
 }
 

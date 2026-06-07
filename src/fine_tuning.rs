@@ -183,6 +183,78 @@ impl CreateFineTuningCheckpointPermissionRequest {
     }
 }
 
+/// EN: Request body for `POST /v1/fine_tuning/alpha/graders/validate`.
+/// 中文：`POST /v1/fine_tuning/alpha/graders/validate` 的请求体。
+#[derive(Clone, Debug, Serialize, PartialEq)]
+#[non_exhaustive]
+pub struct ValidateFineTuningGraderRequest {
+    /// EN: Grader definition to validate.
+    /// 中文：要校验的 grader 定义。
+    pub grader: Value,
+}
+
+impl ValidateFineTuningGraderRequest {
+    /// EN: Starts building a grader validation request.
+    /// 中文：开始构建 grader 校验请求。
+    pub fn builder() -> ValidateFineTuningGraderRequestBuilder {
+        ValidateFineTuningGraderRequestBuilder::default()
+    }
+}
+
+/// EN: Builder for grader validation requests.
+/// 中文：grader 校验请求的构建器。
+#[derive(Clone, Debug, Default)]
+#[non_exhaustive]
+pub struct ValidateFineTuningGraderRequestBuilder {
+    grader: Option<Value>,
+}
+
+impl ValidateFineTuningGraderRequestBuilder {
+    /// EN: Sets the grader definition to validate.
+    /// 中文：设置要校验的 grader 定义。
+    pub fn grader(mut self, grader: Value) -> Self {
+        self.grader = Some(grader);
+        self
+    }
+
+    /// EN: Builds and validates the request.
+    /// 中文：构建并校验请求。
+    pub fn build(self) -> Result<ValidateFineTuningGraderRequest, LingerError> {
+        let grader = self
+            .grader
+            .filter(|value| !value.is_null())
+            .ok_or_else(|| LingerError::invalid_config("grader is required"))?;
+        Ok(ValidateFineTuningGraderRequest { grader })
+    }
+}
+
+/// EN: Response returned after validating a fine-tuning grader.
+/// 中文：校验 fine-tuning grader 后返回的响应。
+#[derive(Clone, Debug, Deserialize, Serialize, PartialEq)]
+#[non_exhaustive]
+pub struct FineTuningGraderValidation {
+    /// EN: Validated grader definition.
+    /// 中文：已校验的 grader 定义。
+    pub grader: Value,
+    /// EN: OpenAI request id from response headers.
+    /// 中文：响应头中的 OpenAI 请求 ID。
+    #[serde(skip)]
+    request_id: Option<RequestId>,
+}
+
+impl FineTuningGraderValidation {
+    pub(crate) fn with_request_id(mut self, request_id: Option<RequestId>) -> Self {
+        self.request_id = request_id;
+        self
+    }
+
+    /// EN: Returns the OpenAI request id, when present.
+    /// 中文：返回 OpenAI 请求 ID，如存在。
+    pub fn request_id(&self) -> Option<&RequestId> {
+        self.request_id.as_ref()
+    }
+}
+
 /// EN: Fine-tuning job object returned by the API.
 /// 中文：API 返回的 fine-tuning job 对象。
 #[derive(Clone, Debug, Deserialize, Serialize, PartialEq)]
