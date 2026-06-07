@@ -291,6 +291,88 @@ impl CreateVideoEditRequestBuilder {
     }
 }
 
+/// EN: JSON request body for `POST /v1/videos/extensions`.
+/// 中文：`POST /v1/videos/extensions` 的 JSON 请求体。
+#[derive(Clone, Debug, Serialize, PartialEq, Eq)]
+#[non_exhaustive]
+pub struct CreateVideoExtensionRequest {
+    /// EN: Completed video to extend.
+    /// 中文：要扩展的已完成视频。
+    pub video: VideoReferenceInput,
+    /// EN: Updated prompt that directs the extension generation.
+    /// 中文：用于指导扩展生成的更新提示词。
+    pub prompt: String,
+    /// EN: Length of the newly generated extension segment in seconds.
+    /// 中文：新生成扩展片段的秒数。
+    pub seconds: String,
+}
+
+impl CreateVideoExtensionRequest {
+    /// EN: Returns a builder for video extension requests.
+    /// 中文：返回 video extension 请求的构建器。
+    pub fn builder() -> CreateVideoExtensionRequestBuilder {
+        CreateVideoExtensionRequestBuilder::default()
+    }
+}
+
+/// EN: Builder for `CreateVideoExtensionRequest`.
+/// 中文：`CreateVideoExtensionRequest` 的构建器。
+#[derive(Clone, Debug, Default)]
+#[non_exhaustive]
+pub struct CreateVideoExtensionRequestBuilder {
+    video: Option<VideoReferenceInput>,
+    prompt: Option<String>,
+    seconds: Option<String>,
+}
+
+impl CreateVideoExtensionRequestBuilder {
+    /// EN: Sets the completed video id to extend.
+    /// 中文：设置要扩展的已完成视频 ID。
+    pub fn video_id(mut self, video_id: impl Into<String>) -> Self {
+        self.video = VideoReferenceInput::new(video_id).ok();
+        self
+    }
+
+    /// EN: Sets the prompt that directs the extension generation.
+    /// 中文：设置指导扩展生成的提示词。
+    pub fn prompt(mut self, prompt: impl Into<String>) -> Self {
+        self.prompt = Some(prompt.into());
+        self
+    }
+
+    /// EN: Sets the extension duration in seconds.
+    /// 中文：设置扩展片段的秒数。
+    pub fn seconds(mut self, seconds: impl Into<String>) -> Self {
+        self.seconds = Some(seconds.into());
+        self
+    }
+
+    /// EN: Builds a validated video extension request.
+    /// 中文：构建经过校验的视频扩展请求。
+    pub fn build(self) -> Result<CreateVideoExtensionRequest, LingerError> {
+        let video = self
+            .video
+            .ok_or_else(|| LingerError::invalid_config("video id is required"))?;
+        let prompt = self
+            .prompt
+            .ok_or_else(|| LingerError::invalid_config("prompt is required"))?;
+        if prompt.trim().is_empty() {
+            return Err(LingerError::invalid_config("prompt must not be empty"));
+        }
+        let seconds = self
+            .seconds
+            .ok_or_else(|| LingerError::invalid_config("seconds is required"))?;
+        if seconds.trim().is_empty() {
+            return Err(LingerError::invalid_config("seconds must not be empty"));
+        }
+        Ok(CreateVideoExtensionRequest {
+            video,
+            prompt,
+            seconds,
+        })
+    }
+}
+
 /// EN: Request body for `POST /v1/videos/{video_id}/remix`.
 /// 中文：`POST /v1/videos/{video_id}/remix` 的请求体。
 #[derive(Clone, Debug, Serialize, PartialEq, Eq)]
