@@ -292,6 +292,10 @@ pub struct CreateImageEditRequest {
     /// 中文：可选的输出质量。
     #[serde(skip_serializing_if = "Option::is_none")]
     pub quality: Option<String>,
+    /// EN: Optional output compression percentage.
+    /// 中文：可选的输出压缩百分比。
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub output_compression: Option<u8>,
     /// EN: Optional response format for supported models.
     /// 中文：受支持模型的可选响应格式。
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -325,6 +329,7 @@ pub struct CreateImageEditRequestBuilder {
     n: Option<u32>,
     size: Option<String>,
     quality: Option<String>,
+    output_compression: Option<u8>,
     response_format: Option<String>,
     user: Option<String>,
     extra: BTreeMap<String, Value>,
@@ -380,6 +385,13 @@ impl CreateImageEditRequestBuilder {
         self
     }
 
+    /// EN: Sets the optional output compression percentage.
+    /// 中文：设置可选的输出压缩百分比。
+    pub fn output_compression(mut self, output_compression: u8) -> Self {
+        self.output_compression = Some(output_compression);
+        self
+    }
+
     /// EN: Sets the optional response format.
     /// 中文：设置可选的响应格式。
     pub fn response_format(mut self, response_format: impl Into<String>) -> Self {
@@ -422,6 +434,14 @@ impl CreateImageEditRequestBuilder {
         if self.n == Some(0) {
             return Err(LingerError::invalid_config("n must be greater than zero"));
         }
+        if self
+            .output_compression
+            .is_some_and(|output_compression| output_compression > 100)
+        {
+            return Err(LingerError::invalid_config(
+                "output_compression must be between 0 and 100",
+            ));
+        }
         Ok(CreateImageEditRequest {
             images: self.images,
             prompt,
@@ -429,6 +449,7 @@ impl CreateImageEditRequestBuilder {
             n: self.n,
             size: self.size,
             quality: self.quality,
+            output_compression: self.output_compression,
             response_format: self.response_format,
             user: self.user,
             extra: self.extra,
