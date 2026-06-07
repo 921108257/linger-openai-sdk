@@ -11,7 +11,7 @@ use crate::chat::{
     CreateChatCompletionRequest, ModifyChatCompletionRequest,
 };
 use crate::chatkit::{
-    ChatKitSession, ChatKitThread, ChatKitThreadDeletion, ChatKitThreadPage,
+    ChatKitSession, ChatKitThread, ChatKitThreadDeletion, ChatKitThreadItemPage, ChatKitThreadPage,
     CreateChatKitSessionRequest,
 };
 use crate::completions::{Completion, CompletionStream, CreateCompletionRequest};
@@ -2803,6 +2803,28 @@ impl ChatKitThreadsResource {
         let request_id = request_id_from_headers(&headers);
         let response =
             serde_json::from_slice::<ChatKitThreadPage>(&body)?.with_request_id(request_id);
+        Ok(response)
+    }
+
+    /// EN: Lists items for a ChatKit thread with `GET /v1/chatkit/threads/{thread_id}/items`.
+    /// 中文：使用 `GET /v1/chatkit/threads/{thread_id}/items` 列出 ChatKit thread items。
+    pub async fn list_items(&self, thread_id: &str) -> Result<ChatKitThreadItemPage, LingerError> {
+        let thread_id = validate_chatkit_thread_id(thread_id)?;
+        let client = Client {
+            config: self.config.clone(),
+            transport: self.transport.clone(),
+        };
+        let path = format!("/v1/chatkit/threads/{thread_id}/items");
+        let mut request = client.build_empty_request(HttpMethod::Get, &path);
+        apply_chatkit_beta_header(&mut request);
+        let response = self.transport.send(request).await?;
+        let (status, headers, body) = response.into_bytes().await?;
+        if !(200..300).contains(&status) {
+            return Err(parse_api_error(status, headers, &body));
+        }
+        let request_id = request_id_from_headers(&headers);
+        let response =
+            serde_json::from_slice::<ChatKitThreadItemPage>(&body)?.with_request_id(request_id);
         Ok(response)
     }
 

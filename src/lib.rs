@@ -55,8 +55,8 @@ pub use crate::chat::{
 };
 pub use crate::chatkit::{
     ChatKitSession, ChatKitSessionExpiration, ChatKitSessionRateLimitOverrides,
-    ChatKitSessionRateLimits, ChatKitThread, ChatKitThreadDeletion, ChatKitThreadPage,
-    ChatKitWorkflow, ChatKitWorkflowParam, CreateChatKitSessionRequest,
+    ChatKitSessionRateLimits, ChatKitThread, ChatKitThreadDeletion, ChatKitThreadItemPage,
+    ChatKitThreadPage, ChatKitWorkflow, ChatKitWorkflowParam, CreateChatKitSessionRequest,
     CreateChatKitSessionRequestBuilder,
 };
 pub use crate::client::{

@@ -27,6 +27,7 @@ Initial API coverage focuses on the current Responses API:
 - `POST /v1/chatkit/sessions` via `client.chatkit().sessions().create(...)`
 - `POST /v1/chatkit/sessions/{session_id}/cancel` via `client.chatkit().sessions().cancel(...)`
 - `GET /v1/chatkit/threads` via `client.chatkit().threads().list()`
+- `GET /v1/chatkit/threads/{thread_id}/items` via `client.chatkit().threads().list_items(...)`
 - `GET /v1/chatkit/threads/{thread_id}` via `client.chatkit().threads().retrieve(...)`
 - `DELETE /v1/chatkit/threads/{thread_id}` via `client.chatkit().threads().delete(...)`
 - `GET /v1/skills` via `client.skills().list()`

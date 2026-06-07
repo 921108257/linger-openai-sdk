@@ -171,6 +171,45 @@ impl ChatKitThreadPage {
     }
 }
 
+/// EN: Page of ChatKit thread items returned by `GET /v1/chatkit/threads/{thread_id}/items`.
+/// 中文：`GET /v1/chatkit/threads/{thread_id}/items` 返回的 ChatKit thread item 分页。
+#[derive(Clone, Debug, Deserialize, Serialize, PartialEq)]
+#[non_exhaustive]
+pub struct ChatKitThreadItemPage {
+    /// EN: API object type, normally `list`.
+    /// 中文：API 对象类型，通常为 `list`。
+    pub object: String,
+    /// EN: Raw ChatKit thread items in this page.
+    /// 中文：当前分页中的原始 ChatKit thread items。
+    pub data: Vec<Value>,
+    /// EN: First item id in this page, when present.
+    /// 中文：当前分页中的第一个 item ID，如存在。
+    pub first_id: Option<String>,
+    /// EN: Last item id in this page, when present.
+    /// 中文：当前分页中的最后一个 item ID，如存在。
+    pub last_id: Option<String>,
+    /// EN: Whether more items are available.
+    /// 中文：是否还有更多 items 可用。
+    pub has_more: bool,
+    /// EN: OpenAI request id from response headers.
+    /// 中文：响应头中的 OpenAI 请求 ID。
+    #[serde(skip)]
+    request_id: Option<RequestId>,
+}
+
+impl ChatKitThreadItemPage {
+    pub(crate) fn with_request_id(mut self, request_id: Option<RequestId>) -> Self {
+        self.request_id = request_id;
+        self
+    }
+
+    /// EN: Returns the OpenAI request id, when present.
+    /// 中文：返回 OpenAI 请求 ID，如存在。
+    pub fn request_id(&self) -> Option<&RequestId> {
+        self.request_id.as_ref()
+    }
+}
+
 /// EN: Workflow metadata on a ChatKit session.
 /// 中文：ChatKit session 上的 workflow 元数据。
 #[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
