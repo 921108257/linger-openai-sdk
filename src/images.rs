@@ -694,8 +694,8 @@ impl CreateImageVariationRequestBuilder {
         validate_optional_string("response_format", self.response_format.as_deref())?;
         validate_optional_string("size", self.size.as_deref())?;
         validate_optional_string("user", self.user.as_deref())?;
-        if self.n == Some(0) {
-            return Err(LingerError::invalid_config("n must be greater than zero"));
+        if self.n.is_some_and(|n| !(1..=10).contains(&n)) {
+            return Err(LingerError::invalid_config("n must be between 1 and 10"));
         }
         Ok(CreateImageVariationRequest {
             image,
