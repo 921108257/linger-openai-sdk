@@ -152,6 +152,7 @@ Initial API coverage focuses on the current Responses API:
   - `POST /v1/assistants` via `client.assistants().create(...)`
   - `GET /v1/assistants` via `client.assistants().list()`
   - `GET /v1/assistants/{assistant_id}` via `client.assistants().retrieve(...)`
+  - `POST /v1/assistants/{assistant_id}` via `client.assistants().modify(...)`
   - `DELETE /v1/assistants/{assistant_id}` via `client.assistants().delete(...)`
   - `POST /v1/threads` via `client.threads().create(...)`
   - `GET /v1/threads/{thread_id}` via `client.threads().retrieve(...)`
@@ -286,6 +287,7 @@ Official docs consulted:
 - `https://platform.openai.com/docs/api-reference/assistants/createAssistant`
 - `https://platform.openai.com/docs/api-reference/assistants/listAssistants`
 - `https://platform.openai.com/docs/api-reference/assistants/getAssistant`
+- `https://platform.openai.com/docs/api-reference/assistants/modifyAssistant`
 - `https://platform.openai.com/docs/api-reference/assistants/deleteAssistant`
 - `https://platform.openai.com/docs/api-reference/threads/createThread`
 - `https://platform.openai.com/docs/api-reference/threads/getThread`

@@ -146,6 +146,149 @@ impl CreateAssistantRequestBuilder {
     }
 }
 
+/// EN: Request body for `POST /v1/assistants/{assistant_id}`.
+/// 中文：`POST /v1/assistants/{assistant_id}` 的请求体。
+#[derive(Clone, Debug, Default, Serialize, PartialEq)]
+#[non_exhaustive]
+pub struct ModifyAssistantRequest {
+    /// EN: Optional replacement model id.
+    /// 中文：可选的替换模型 ID。
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub model: Option<String>,
+    /// EN: Optional assistant name.
+    /// 中文：可选的 Assistant 名称。
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub name: Option<String>,
+    /// EN: Optional assistant description.
+    /// 中文：可选的 Assistant 描述。
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub description: Option<String>,
+    /// EN: Optional assistant instructions.
+    /// 中文：可选的 Assistant 指令。
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub instructions: Option<String>,
+    /// EN: Tool descriptors available to the assistant.
+    /// 中文：Assistant 可用的工具描述。
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub tools: Vec<Value>,
+    /// EN: Optional metadata replacement.
+    /// 中文：可选的元数据替换。
+    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+    pub metadata: BTreeMap<String, String>,
+    /// EN: Forward-compatible optional fields not yet covered by handwritten types.
+    /// 中文：手写类型尚未覆盖的前向兼容可选字段。
+    #[serde(flatten)]
+    pub extra: BTreeMap<String, Value>,
+}
+
+impl ModifyAssistantRequest {
+    /// EN: Starts building an Assistant modify request.
+    /// 中文：开始构建 Assistant 修改请求。
+    pub fn builder() -> ModifyAssistantRequestBuilder {
+        ModifyAssistantRequestBuilder::default()
+    }
+}
+
+/// EN: Builder for Assistant modify requests.
+/// 中文：Assistant 修改请求的构建器。
+#[derive(Clone, Debug, Default)]
+#[non_exhaustive]
+pub struct ModifyAssistantRequestBuilder {
+    model: Option<String>,
+    name: Option<String>,
+    description: Option<String>,
+    instructions: Option<String>,
+    tools: Vec<Value>,
+    metadata: BTreeMap<String, String>,
+    extra: BTreeMap<String, Value>,
+}
+
+impl ModifyAssistantRequestBuilder {
+    /// EN: Sets the optional replacement model id.
+    /// 中文：设置可选的替换模型 ID。
+    pub fn model(mut self, model: impl Into<String>) -> Self {
+        self.model = Some(model.into());
+        self
+    }
+
+    /// EN: Sets the optional Assistant name.
+    /// 中文：设置可选的 Assistant 名称。
+    pub fn name(mut self, name: impl Into<String>) -> Self {
+        self.name = Some(name.into());
+        self
+    }
+
+    /// EN: Sets the optional Assistant description.
+    /// 中文：设置可选的 Assistant 描述。
+    pub fn description(mut self, description: impl Into<String>) -> Self {
+        self.description = Some(description.into());
+        self
+    }
+
+    /// EN: Sets the optional Assistant instructions.
+    /// 中文：设置可选的 Assistant 指令。
+    pub fn instructions(mut self, instructions: impl Into<String>) -> Self {
+        self.instructions = Some(instructions.into());
+        self
+    }
+
+    /// EN: Adds a tool descriptor.
+    /// 中文：添加一个工具描述。
+    pub fn tool(mut self, tool: Value) -> Self {
+        self.tools.push(tool);
+        self
+    }
+
+    /// EN: Replaces the tool descriptor list.
+    /// 中文：替换工具描述列表。
+    pub fn tools(mut self, tools: impl IntoIterator<Item = Value>) -> Self {
+        self.tools = tools.into_iter().collect();
+        self
+    }
+
+    /// EN: Adds a metadata key/value pair.
+    /// 中文：添加一个元数据键值对。
+    pub fn metadata(mut self, key: impl Into<String>, value: impl Into<String>) -> Self {
+        self.metadata.insert(key.into(), value.into());
+        self
+    }
+
+    /// EN: Adds a forward-compatible JSON field.
+    /// 中文：添加前向兼容的 JSON 字段。
+    pub fn extra(mut self, name: impl Into<String>, value: Value) -> Self {
+        self.extra.insert(name.into(), value);
+        self
+    }
+
+    /// EN: Builds and validates the request.
+    /// 中文：构建并校验请求。
+    pub fn build(self) -> Result<ModifyAssistantRequest, LingerError> {
+        validate_optional_string("model", self.model.as_deref())?;
+        validate_optional_string("name", self.name.as_deref())?;
+        validate_optional_string("description", self.description.as_deref())?;
+        validate_optional_string("instructions", self.instructions.as_deref())?;
+        if self.tools.iter().any(Value::is_null) {
+            return Err(LingerError::invalid_config("tools must not contain null"));
+        }
+        for key in self.metadata.keys() {
+            if key.trim().is_empty() {
+                return Err(LingerError::invalid_config(
+                    "metadata keys must not be empty",
+                ));
+            }
+        }
+        Ok(ModifyAssistantRequest {
+            model: self.model,
+            name: self.name,
+            description: self.description,
+            instructions: self.instructions,
+            tools: self.tools,
+            metadata: self.metadata,
+            extra: self.extra,
+        })
+    }
+}
+
 /// EN: Assistant object returned by the Assistants API.
 /// 中文：Assistants API 返回的 Assistant 对象。
 #[derive(Clone, Debug, Deserialize, Serialize, PartialEq)]

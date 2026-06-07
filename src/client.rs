@@ -1,4 +1,6 @@
-use crate::assistants::{Assistant, AssistantDeletion, AssistantPage, CreateAssistantRequest};
+use crate::assistants::{
+    Assistant, AssistantDeletion, AssistantPage, CreateAssistantRequest, ModifyAssistantRequest,
+};
 use crate::audio::{
     AudioSpeechResponse, AudioTranscription, AudioTranslation, AudioVoice, AudioVoiceConsent,
     AudioVoiceConsentDeletion, AudioVoiceConsentListRequest, AudioVoiceConsentPage,
@@ -901,6 +903,31 @@ impl AssistantsResource {
         };
         let path = format!("/v1/assistants/{assistant_id}");
         let request = self.build_beta_empty_request(&client, HttpMethod::Get, &path);
+        let response = self.transport.send(request).await?;
+        let (status, headers, body) = response.into_bytes().await?;
+        if !(200..300).contains(&status) {
+            return Err(parse_api_error(status, headers, &body));
+        }
+        let request_id = request_id_from_headers(&headers);
+        let response = serde_json::from_slice::<Assistant>(&body)?.with_request_id(request_id);
+        Ok(response)
+    }
+
+    /// EN: Modifies an Assistant with `POST /v1/assistants/{assistant_id}`.
+    /// 中文：使用 `POST /v1/assistants/{assistant_id}` 修改 Assistant。
+    pub async fn modify(
+        &self,
+        assistant_id: &str,
+        request: ModifyAssistantRequest,
+    ) -> Result<Assistant, LingerError> {
+        let assistant_id = validate_assistant_id(assistant_id)?;
+        let client = Client {
+            config: self.config.clone(),
+            transport: self.transport.clone(),
+        };
+        let path = format!("/v1/assistants/{assistant_id}");
+        let mut request = client.build_json_request(HttpMethod::Post, &path, &request)?;
+        apply_assistants_beta_header(&mut request);
         let response = self.transport.send(request).await?;
         let (status, headers, body) = response.into_bytes().await?;
         if !(200..300).contains(&status) {

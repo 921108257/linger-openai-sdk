@@ -34,7 +34,7 @@ mod config;
 
 pub use crate::assistants::{
     Assistant, AssistantDeletion, AssistantPage, CreateAssistantRequest,
-    CreateAssistantRequestBuilder,
+    CreateAssistantRequestBuilder, ModifyAssistantRequest, ModifyAssistantRequestBuilder,
 };
 pub use crate::audio::{
     AudioSpeechResponse, AudioTranscription, AudioTranslation, AudioUpload, AudioVoice,
