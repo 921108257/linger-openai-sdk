@@ -2985,6 +2985,24 @@ impl RealtimeCallsResource {
         }
         Ok(())
     }
+
+    /// EN: Rejects an incoming realtime call with `POST /v1/realtime/calls/{call_id}/reject`.
+    /// 中文：使用 `POST /v1/realtime/calls/{call_id}/reject` 拒绝传入的 realtime call。
+    pub async fn reject(&self, call_id: &str) -> Result<(), LingerError> {
+        let call_id = validate_realtime_call_id(call_id)?;
+        let client = Client {
+            config: self.config.clone(),
+            transport: self.transport.clone(),
+        };
+        let path = format!("/v1/realtime/calls/{call_id}/reject");
+        let request = client.build_empty_request(HttpMethod::Post, &path);
+        let response = self.transport.send(request).await?;
+        let (status, headers, body) = response.into_bytes().await?;
+        if !(200..300).contains(&status) {
+            return Err(parse_api_error(status, headers, &body));
+        }
+        Ok(())
+    }
 }
 
 /// EN: Realtime Sessions API resource.
