@@ -3,7 +3,7 @@ use crate::audio::{
     AudioSpeechResponse, AudioTranscription, AudioTranslation, AudioVoice, AudioVoiceConsent,
     AudioVoiceConsentDeletion, AudioVoiceConsentPage, CreateSpeechRequest,
     CreateTranscriptionRequest, CreateTranslationRequest, CreateVoiceConsentRequest,
-    CreateVoiceRequest,
+    CreateVoiceRequest, UpdateVoiceConsentRequest,
 };
 use crate::batches::{Batch, BatchListPage, CreateBatchRequest};
 use crate::chat::{
@@ -1653,6 +1653,31 @@ impl AudioVoiceConsentsResource {
         };
         let path = format!("/v1/audio/voice_consents/{voice_consent_id}");
         let (headers, body) = client.send_retryable_get(&path).await?;
+        let request_id = request_id_from_headers(&headers);
+        let response =
+            serde_json::from_slice::<AudioVoiceConsent>(&body)?.with_request_id(request_id);
+        Ok(response)
+    }
+
+    /// EN: Updates voice consent metadata with `POST /v1/audio/voice_consents/{consent_id}`.
+    /// 中文：使用 `POST /v1/audio/voice_consents/{consent_id}` 更新 voice consent 元数据。
+    pub async fn update(
+        &self,
+        voice_consent_id: &str,
+        request: UpdateVoiceConsentRequest,
+    ) -> Result<AudioVoiceConsent, LingerError> {
+        let voice_consent_id = validate_voice_consent_id(voice_consent_id)?;
+        let client = Client {
+            config: self.config.clone(),
+            transport: self.transport.clone(),
+        };
+        let path = format!("/v1/audio/voice_consents/{voice_consent_id}");
+        let request = client.build_json_request(HttpMethod::Post, &path, &request)?;
+        let response = self.transport.send(request).await?;
+        let (status, headers, body) = response.into_bytes().await?;
+        if !(200..300).contains(&status) {
+            return Err(parse_api_error(status, headers, &body));
+        }
         let request_id = request_id_from_headers(&headers);
         let response =
             serde_json::from_slice::<AudioVoiceConsent>(&body)?.with_request_id(request_id);

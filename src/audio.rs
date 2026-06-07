@@ -295,6 +295,48 @@ impl CreateVoiceConsentRequestBuilder {
     }
 }
 
+/// EN: JSON request body for `POST /v1/audio/voice_consents/{consent_id}`.
+/// 中文：`POST /v1/audio/voice_consents/{consent_id}` 的 JSON 请求体。
+#[derive(Clone, Debug, Serialize, PartialEq, Eq)]
+#[non_exhaustive]
+pub struct UpdateVoiceConsentRequest {
+    /// EN: Updated label for this consent recording.
+    /// 中文：此 consent 录音更新后的标签。
+    pub name: String,
+}
+
+impl UpdateVoiceConsentRequest {
+    /// EN: Starts building a voice consent update request.
+    /// 中文：开始构建 voice consent 更新请求。
+    pub fn builder() -> UpdateVoiceConsentRequestBuilder {
+        UpdateVoiceConsentRequestBuilder::default()
+    }
+}
+
+/// EN: Builder for voice consent update requests.
+/// 中文：voice consent 更新请求的构建器。
+#[derive(Clone, Debug, Default)]
+#[non_exhaustive]
+pub struct UpdateVoiceConsentRequestBuilder {
+    name: Option<String>,
+}
+
+impl UpdateVoiceConsentRequestBuilder {
+    /// EN: Sets the updated consent recording label.
+    /// 中文：设置更新后的 consent 录音标签。
+    pub fn name(mut self, name: impl Into<String>) -> Self {
+        self.name = Some(name.into());
+        self
+    }
+
+    /// EN: Builds and validates the request.
+    /// 中文：构建并校验请求。
+    pub fn build(self) -> Result<UpdateVoiceConsentRequest, LingerError> {
+        let name = required_string("name", self.name)?;
+        Ok(UpdateVoiceConsentRequest { name })
+    }
+}
+
 /// EN: Request body descriptor for `POST /v1/audio/voices`.
 /// 中文：`POST /v1/audio/voices` 的请求体描述。
 #[derive(Clone, Debug, PartialEq, Eq)]

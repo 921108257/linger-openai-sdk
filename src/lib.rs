@@ -42,6 +42,7 @@ pub use crate::audio::{
     CreateSpeechRequestBuilder, CreateTranscriptionRequest, CreateTranscriptionRequestBuilder,
     CreateTranslationRequest, CreateTranslationRequestBuilder, CreateVoiceConsentRequest,
     CreateVoiceConsentRequestBuilder, CreateVoiceRequest, CreateVoiceRequestBuilder,
+    UpdateVoiceConsentRequest, UpdateVoiceConsentRequestBuilder,
 };
 pub use crate::batches::{
     Batch, BatchListPage, BatchRequestCounts, CreateBatchRequest, CreateBatchRequestBuilder,
