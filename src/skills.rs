@@ -137,21 +137,14 @@ impl SkillListRequest {
     }
 
     pub(crate) fn path(&self) -> String {
-        let mut query = Vec::new();
-        if let Some(limit) = self.limit {
-            query.push(format!("limit={limit}"));
-        }
-        if let Some(order) = self.order {
-            query.push(format!("order={}", order.as_query_value()));
-        }
-        if let Some(after) = &self.after {
-            query.push(format!("after={}", encode_query_value(after)));
-        }
-        if query.is_empty() {
-            "/v1/skills".to_string()
-        } else {
-            format!("/v1/skills?{}", query.join("&"))
-        }
+        path_with_query(
+            "/v1/skills",
+            ListQuery {
+                limit: self.limit,
+                order: self.order.map(SkillListOrder::as_query_value),
+                after: self.after.as_deref(),
+            },
+        )
     }
 }
 
@@ -203,6 +196,119 @@ impl SkillListRequestBuilder {
             }
         }
         Ok(SkillListRequest {
+            limit: self.limit,
+            order: self.order,
+            after: self.after,
+        })
+    }
+}
+
+/// EN: Sort order for skill version list pagination.
+/// 中文：skill version 列表分页的排序方向。
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[non_exhaustive]
+pub enum SkillVersionListOrder {
+    /// EN: Ascending order.
+    /// 中文：升序。
+    Asc,
+    /// EN: Descending order.
+    /// 中文：降序。
+    Desc,
+}
+
+impl SkillVersionListOrder {
+    pub(crate) fn as_query_value(self) -> &'static str {
+        match self {
+            Self::Asc => "asc",
+            Self::Desc => "desc",
+        }
+    }
+}
+
+/// EN: Query parameters for `GET /v1/skills/{skill_id}/versions`.
+/// 中文：`GET /v1/skills/{skill_id}/versions` 的查询参数。
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+#[non_exhaustive]
+pub struct SkillVersionListRequest {
+    /// EN: Maximum number of versions to retrieve.
+    /// 中文：要获取的最大版本数量。
+    pub limit: Option<u8>,
+    /// EN: Sort order by version number.
+    /// 中文：按版本号排序的方向。
+    pub order: Option<SkillVersionListOrder>,
+    /// EN: Skill version ID after which the next page starts.
+    /// 中文：下一页开始位置之前的 skill version ID。
+    pub after: Option<String>,
+}
+
+impl SkillVersionListRequest {
+    /// EN: Starts building skill version list query parameters.
+    /// 中文：开始构建 skill version 列表查询参数。
+    pub fn builder() -> SkillVersionListRequestBuilder {
+        SkillVersionListRequestBuilder::default()
+    }
+
+    pub(crate) fn path(&self, skill_id: &str) -> String {
+        let base = format!("/v1/skills/{skill_id}/versions");
+        path_with_query(
+            &base,
+            ListQuery {
+                limit: self.limit,
+                order: self.order.map(SkillVersionListOrder::as_query_value),
+                after: self.after.as_deref(),
+            },
+        )
+    }
+}
+
+/// EN: Builder for skill version list query parameters.
+/// 中文：skill version 列表查询参数构建器。
+#[derive(Clone, Debug, Default)]
+#[non_exhaustive]
+pub struct SkillVersionListRequestBuilder {
+    limit: Option<u8>,
+    order: Option<SkillVersionListOrder>,
+    after: Option<String>,
+}
+
+impl SkillVersionListRequestBuilder {
+    /// EN: Sets the maximum number of versions to retrieve.
+    /// 中文：设置要获取的最大版本数量。
+    pub fn limit(mut self, limit: u8) -> Self {
+        self.limit = Some(limit);
+        self
+    }
+
+    /// EN: Sets the sort order by version number.
+    /// 中文：设置按版本号排序的方向。
+    pub fn order(mut self, order: SkillVersionListOrder) -> Self {
+        self.order = Some(order);
+        self
+    }
+
+    /// EN: Sets the skill version ID after which the next page starts.
+    /// 中文：设置下一页开始位置之前的 skill version ID。
+    pub fn after(mut self, after: impl Into<String>) -> Self {
+        self.after = Some(after.into());
+        self
+    }
+
+    /// EN: Builds and validates the query parameters.
+    /// 中文：构建并校验查询参数。
+    pub fn build(self) -> Result<SkillVersionListRequest, LingerError> {
+        if let Some(limit) = self.limit {
+            if limit == 0 || limit > 100 {
+                return Err(LingerError::invalid_config(
+                    "limit must be between 1 and 100",
+                ));
+            }
+        }
+        if let Some(after) = &self.after {
+            if after.trim().is_empty() {
+                return Err(LingerError::invalid_config("after must not be empty"));
+            }
+        }
+        Ok(SkillVersionListRequest {
             limit: self.limit,
             order: self.order,
             after: self.after,
@@ -718,4 +824,28 @@ fn encode_query_value(value: &str) -> String {
         }
     }
     encoded
+}
+
+struct ListQuery<'a> {
+    limit: Option<u8>,
+    order: Option<&'static str>,
+    after: Option<&'a str>,
+}
+
+fn path_with_query(base: &str, params: ListQuery<'_>) -> String {
+    let mut query = Vec::new();
+    if let Some(limit) = params.limit {
+        query.push(format!("limit={limit}"));
+    }
+    if let Some(order) = params.order {
+        query.push(format!("order={order}"));
+    }
+    if let Some(after) = params.after {
+        query.push(format!("after={}", encode_query_value(after)));
+    }
+    if query.is_empty() {
+        base.to_string()
+    } else {
+        format!("{base}?{}", query.join("&"))
+    }
 }

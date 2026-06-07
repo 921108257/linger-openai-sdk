@@ -58,8 +58,8 @@ use crate::responses::{
 use crate::retry::RetryDecision;
 use crate::skills::{
     CreateSkillRequest, CreateSkillVersionRequest, Skill, SkillContent, SkillDeletion,
-    SkillListRequest, SkillPage, SkillVersion, SkillVersionDeletion, SkillVersionPage,
-    UpdateSkillRequest,
+    SkillListRequest, SkillPage, SkillVersion, SkillVersionDeletion, SkillVersionListRequest,
+    SkillVersionPage, UpdateSkillRequest,
 };
 use crate::threads::{
     CreateThreadAndRunRequest, CreateThreadMessageRequest, CreateThreadRequest,
@@ -4227,12 +4227,21 @@ impl SkillVersionsResource {
     /// EN: Lists skill versions with `GET /v1/skills/{skill_id}/versions`.
     /// 中文：使用 `GET /v1/skills/{skill_id}/versions` 列出 skill versions。
     pub async fn list(&self) -> Result<SkillVersionPage, LingerError> {
+        self.list_with(SkillVersionListRequest::default()).await
+    }
+
+    /// EN: Lists skill versions with query parameters for `GET /v1/skills/{skill_id}/versions`.
+    /// 中文：使用查询参数调用 `GET /v1/skills/{skill_id}/versions` 列出 skill versions。
+    pub async fn list_with(
+        &self,
+        request: SkillVersionListRequest,
+    ) -> Result<SkillVersionPage, LingerError> {
         let skill_id = validate_skill_id(&self.skill_id)?;
         let client = Client {
             config: self.config.clone(),
             transport: self.transport.clone(),
         };
-        let path = format!("/v1/skills/{skill_id}/versions");
+        let path = request.path(skill_id);
         let (headers, body) = client.send_retryable_get(&path).await?;
         let request_id = request_id_from_headers(&headers);
         let response =

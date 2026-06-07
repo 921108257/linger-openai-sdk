@@ -155,7 +155,9 @@ pub use crate::skills::{
     CreateSkillRequest, CreateSkillRequestBuilder, CreateSkillVersionRequest,
     CreateSkillVersionRequestBuilder, Skill, SkillContent, SkillDeletion, SkillListOrder,
     SkillListRequest, SkillListRequestBuilder, SkillPage, SkillUpload, SkillVersion,
-    SkillVersionDeletion, SkillVersionPage, UpdateSkillRequest, UpdateSkillRequestBuilder,
+    SkillVersionDeletion, SkillVersionListOrder, SkillVersionListRequest,
+    SkillVersionListRequestBuilder, SkillVersionPage, UpdateSkillRequest,
+    UpdateSkillRequestBuilder,
 };
 pub use crate::threads::{
     CreateThreadAndRunRequest, CreateThreadAndRunRequestBuilder, CreateThreadMessageRequest,
