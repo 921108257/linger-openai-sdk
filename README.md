@@ -33,6 +33,7 @@ Initial API coverage focuses on the current Responses API:
 - `GET /v1/chatkit/threads/{thread_id}/items` via `client.chatkit().threads().list_items(...)`
 - `GET /v1/chatkit/threads/{thread_id}` via `client.chatkit().threads().retrieve(...)`
 - `DELETE /v1/chatkit/threads/{thread_id}` via `client.chatkit().threads().delete(...)`
+- `POST /v1/skills` via `client.skills().create(...)`
 - `GET /v1/skills` via `client.skills().list()`
 - `GET /v1/skills/{skill_id}` via `client.skills().retrieve(...)`
 - `POST /v1/skills/{skill_id}` via `client.skills().update(...)`

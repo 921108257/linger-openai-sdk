@@ -57,8 +57,8 @@ use crate::responses::{
 };
 use crate::retry::RetryDecision;
 use crate::skills::{
-    CreateSkillVersionRequest, Skill, SkillContent, SkillDeletion, SkillPage, SkillVersion,
-    SkillVersionDeletion, SkillVersionPage, UpdateSkillRequest,
+    CreateSkillRequest, CreateSkillVersionRequest, Skill, SkillContent, SkillDeletion, SkillPage,
+    SkillVersion, SkillVersionDeletion, SkillVersionPage, UpdateSkillRequest,
 };
 use crate::threads::{
     CreateThreadAndRunRequest, CreateThreadMessageRequest, CreateThreadRequest,
@@ -4060,6 +4060,25 @@ pub struct SkillsResource {
 }
 
 impl SkillsResource {
+    /// EN: Creates a skill with `POST /v1/skills`.
+    /// 中文：使用 `POST /v1/skills` 创建 skill。
+    pub async fn create(&self, request: CreateSkillRequest) -> Result<Skill, LingerError> {
+        let client = Client {
+            config: self.config.clone(),
+            transport: self.transport.clone(),
+        };
+        let mut http_request = client.build_empty_request(HttpMethod::Post, "/v1/skills");
+        request.apply_multipart_body(&mut http_request);
+        let response = self.transport.send(http_request).await?;
+        let (status, headers, body) = response.into_bytes().await?;
+        if !(200..300).contains(&status) {
+            return Err(parse_api_error(status, headers, &body));
+        }
+        let request_id = request_id_from_headers(&headers);
+        let response = serde_json::from_slice::<Skill>(&body)?.with_request_id(request_id);
+        Ok(response)
+    }
+
     /// EN: Lists skills with `GET /v1/skills`.
     /// 中文：使用 `GET /v1/skills` 列出 skills。
     pub async fn list(&self) -> Result<SkillPage, LingerError> {

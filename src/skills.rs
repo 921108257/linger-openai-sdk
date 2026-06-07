@@ -91,6 +91,69 @@ impl SkillPage {
     }
 }
 
+/// EN: Request body descriptor for `POST /v1/skills`.
+/// 中文：`POST /v1/skills` 的请求体描述。
+#[derive(Clone, Debug, PartialEq, Eq)]
+#[non_exhaustive]
+pub struct CreateSkillRequest {
+    /// EN: Skill bundle file sent as the multipart `files` field.
+    /// 中文：作为 multipart `files` 字段发送的 skill bundle 文件。
+    pub file: SkillUpload,
+}
+
+impl CreateSkillRequest {
+    /// EN: Starts building a skill creation request.
+    /// 中文：开始构建 skill 创建请求。
+    pub fn builder() -> CreateSkillRequestBuilder {
+        CreateSkillRequestBuilder::default()
+    }
+
+    pub(crate) fn apply_multipart_body(&self, request: &mut HttpRequest) {
+        let boundary = multipart_boundary(&self.file.content);
+        request.insert_header(
+            "content-type",
+            format!("multipart/form-data; boundary={boundary}"),
+        );
+        request.set_body_stream(self.multipart_stream(boundary));
+    }
+
+    fn multipart_stream(
+        &self,
+        boundary: String,
+    ) -> impl futures_core::Stream<Item = Result<Bytes, LingerError>> {
+        let mut chunks = Vec::new();
+        push_file_field(&mut chunks, &boundary, "files", &self.file);
+        chunks.push(Ok(Bytes::from(format!("--{boundary}--\r\n"))));
+        futures_util::stream::iter(chunks)
+    }
+}
+
+/// EN: Builder for skill creation requests.
+/// 中文：skill 创建请求的构建器。
+#[derive(Clone, Debug, Default)]
+#[non_exhaustive]
+pub struct CreateSkillRequestBuilder {
+    file: Option<SkillUpload>,
+}
+
+impl CreateSkillRequestBuilder {
+    /// EN: Sets the skill bundle file to upload.
+    /// 中文：设置要上传的 skill bundle 文件。
+    pub fn file(mut self, file: SkillUpload) -> Self {
+        self.file = Some(file);
+        self
+    }
+
+    /// EN: Builds and validates the request.
+    /// 中文：构建并校验请求。
+    pub fn build(self) -> Result<CreateSkillRequest, LingerError> {
+        let file = self
+            .file
+            .ok_or_else(|| LingerError::invalid_config("file is required"))?;
+        Ok(CreateSkillRequest { file })
+    }
+}
+
 /// EN: Request body for `POST /v1/skills/{skill_id}`.
 /// 中文：`POST /v1/skills/{skill_id}` 的请求体。
 #[derive(Clone, Debug, Serialize, PartialEq, Eq)]
@@ -177,13 +240,8 @@ impl CreateSkillVersionRequest {
         if let Some(default) = self.default {
             push_text_field(&mut chunks, &boundary, "default", bool_field(default));
         }
-        chunks.push(Ok(Bytes::from(format!(
-            "--{boundary}\r\nContent-Disposition: form-data; name=\"files\"; filename=\"{}\"\r\nContent-Type: {}\r\n\r\n",
-            escape_multipart_param(&self.file.filename),
-            self.file.content_type
-        ))));
-        chunks.push(Ok(self.file.content.clone()));
-        chunks.push(Ok(Bytes::from(format!("\r\n--{boundary}--\r\n"))));
+        push_file_field(&mut chunks, &boundary, "files", &self.file);
+        chunks.push(Ok(Bytes::from(format!("--{boundary}--\r\n"))));
         futures_util::stream::iter(chunks)
     }
 }
@@ -461,6 +519,21 @@ fn push_text_field(
     chunks.push(Ok(Bytes::from(format!(
         "--{boundary}\r\nContent-Disposition: form-data; name=\"{name}\"\r\n\r\n{value}\r\n"
     ))));
+}
+
+fn push_file_field(
+    chunks: &mut Vec<Result<Bytes, LingerError>>,
+    boundary: &str,
+    field: &str,
+    file: &SkillUpload,
+) {
+    chunks.push(Ok(Bytes::from(format!(
+        "--{boundary}\r\nContent-Disposition: form-data; name=\"{field}\"; filename=\"{}\"\r\nContent-Type: {}\r\n\r\n",
+        escape_multipart_param(&file.filename),
+        file.content_type
+    ))));
+    chunks.push(Ok(file.content.clone()));
+    chunks.push(Ok(Bytes::from("\r\n")));
 }
 
 fn bool_field(value: bool) -> &'static str {
