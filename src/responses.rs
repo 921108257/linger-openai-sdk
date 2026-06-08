@@ -486,12 +486,26 @@ pub enum ResponseConversation {
     /// EN: Use the conversation with this id.
     /// 中文：使用此 ID 对应的 conversation。
     Id(String),
+    /// EN: Use the conversation object with this id.
+    /// 中文：使用包含此 ID 的 conversation 对象。
+    Object {
+        /// EN: Conversation id.
+        /// 中文：Conversation ID。
+        id: String,
+    },
 }
 
 impl ResponseConversation {
+    /// EN: Creates a conversation object selector with the provided id.
+    /// 中文：使用提供的 ID 创建 conversation 对象选择器。
+    pub fn object(id: impl Into<String>) -> Self {
+        Self::Object { id: id.into() }
+    }
+
     fn id(&self) -> &str {
         match self {
             Self::Id(id) => id,
+            Self::Object { id } => id,
         }
     }
 }
