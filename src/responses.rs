@@ -790,6 +790,15 @@ impl From<ResponseFunctionTool> for ResponseTool {
     }
 }
 
+impl From<ResponseFileSearchTool> for ResponseTool {
+    fn from(tool: ResponseFileSearchTool) -> Self {
+        Self {
+            value: serde_json::to_value(tool)
+                .expect("serializing a response file search tool should not fail"),
+        }
+    }
+}
+
 /// EN: Function tool definition for Responses API tool calling.
 /// 中文：Responses API 工具调用使用的 function 工具定义。
 #[derive(Clone, Debug, Serialize, PartialEq)]
@@ -848,6 +857,69 @@ impl ResponseFunctionTool {
     /// 中文：设置函数是否通过工具搜索延迟加载。
     pub fn defer_loading(mut self, defer_loading: bool) -> Self {
         self.defer_loading = Some(defer_loading);
+        self
+    }
+}
+
+/// EN: File search tool definition for Responses API built-in file search.
+/// 中文：Responses API 内置文件搜索使用的 file_search 工具定义。
+#[derive(Clone, Debug, Serialize, PartialEq)]
+#[non_exhaustive]
+pub struct ResponseFileSearchTool {
+    #[serde(rename = "type")]
+    kind: &'static str,
+    /// EN: Vector store ids the tool searches.
+    /// 中文：工具要搜索的 vector store ID 列表。
+    pub vector_store_ids: Vec<String>,
+    /// EN: Optional maximum number of search results to return.
+    /// 中文：可选的最大搜索结果数量。
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub max_num_results: Option<u8>,
+    /// EN: Optional ranking options object.
+    /// 中文：可选的排序选项对象。
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub ranking_options: Option<Value>,
+    /// EN: Optional filter object to apply.
+    /// 中文：可选的过滤器对象。
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub filters: Option<Value>,
+}
+
+impl ResponseFileSearchTool {
+    /// EN: Creates a file search tool for the provided vector store ids.
+    /// 中文：使用提供的 vector store ID 创建 file_search 工具。
+    pub fn new<I, S>(vector_store_ids: I) -> Self
+    where
+        I: IntoIterator<Item = S>,
+        S: Into<String>,
+    {
+        Self {
+            kind: "file_search",
+            vector_store_ids: vector_store_ids.into_iter().map(Into::into).collect(),
+            max_num_results: None,
+            ranking_options: None,
+            filters: None,
+        }
+    }
+
+    /// EN: Sets the maximum number of search results to return.
+    /// 中文：设置最大搜索结果数量。
+    pub fn max_num_results(mut self, max_num_results: u8) -> Self {
+        self.max_num_results = Some(max_num_results);
+        self
+    }
+
+    /// EN: Sets ranking options for file search.
+    /// 中文：设置文件搜索排序选项。
+    pub fn ranking_options(mut self, ranking_options: Value) -> Self {
+        self.ranking_options = Some(ranking_options);
+        self
+    }
+
+    /// EN: Sets a filter for file search.
+    /// 中文：设置文件搜索过滤器。
+    pub fn filters(mut self, filters: Value) -> Self {
+        self.filters = Some(filters);
         self
     }
 }
@@ -2323,31 +2395,77 @@ fn validate_tools(tools: &[Value]) -> Result<(), LingerError> {
         let Some(object) = tool.as_object() else {
             continue;
         };
-        if object.get("type").and_then(Value::as_str) != Some("function") {
-            continue;
+        match object.get("type").and_then(Value::as_str) {
+            Some("function") => validate_function_tool(object)?,
+            Some("file_search") => validate_file_search_tool(object)?,
+            _ => {}
         }
-        let name = object
-            .get("name")
-            .and_then(Value::as_str)
-            .unwrap_or_default();
-        validate_optional_string("tools[].name", Some(name))?;
-        let parameters = object
-            .get("parameters")
-            .ok_or_else(|| LingerError::invalid_config("function tools must include parameters"))?;
-        if parameters.is_null() {
+    }
+    Ok(())
+}
+
+fn validate_function_tool(object: &serde_json::Map<String, Value>) -> Result<(), LingerError> {
+    let name = object
+        .get("name")
+        .and_then(Value::as_str)
+        .unwrap_or_default();
+    validate_optional_string("tools[].name", Some(name))?;
+    let parameters = object
+        .get("parameters")
+        .ok_or_else(|| LingerError::invalid_config("function tools must include parameters"))?;
+    if parameters.is_null() {
+        return Err(LingerError::invalid_config(
+            "function tool parameters must not be null",
+        ));
+    }
+    if !parameters.is_object() {
+        return Err(LingerError::invalid_config(
+            "function tool parameters must be a JSON object",
+        ));
+    }
+    if !object.get("strict").is_some_and(Value::is_boolean) {
+        return Err(LingerError::invalid_config(
+            "function tools must include boolean strict",
+        ));
+    }
+    Ok(())
+}
+
+fn validate_file_search_tool(object: &serde_json::Map<String, Value>) -> Result<(), LingerError> {
+    let vector_store_ids = object
+        .get("vector_store_ids")
+        .and_then(Value::as_array)
+        .ok_or_else(|| {
+            LingerError::invalid_config("file_search tools must include vector_store_ids")
+        })?;
+    if vector_store_ids.is_empty() {
+        return Err(LingerError::invalid_config(
+            "file_search vector_store_ids must not be empty",
+        ));
+    }
+    for vector_store_id in vector_store_ids {
+        let Some(vector_store_id) = vector_store_id.as_str() else {
             return Err(LingerError::invalid_config(
-                "function tool parameters must not be null",
+                "file_search vector_store_ids must contain strings",
+            ));
+        };
+        validate_optional_string("file_search vector_store_ids", Some(vector_store_id))?;
+    }
+    if let Some(max_num_results) = object.get("max_num_results") {
+        let max_num_results = max_num_results.as_u64().ok_or_else(|| {
+            LingerError::invalid_config("file_search max_num_results must be an integer")
+        })?;
+        if !(1..=50).contains(&max_num_results) {
+            return Err(LingerError::invalid_config(
+                "file_search max_num_results must be between 1 and 50",
             ));
         }
-        if !parameters.is_object() {
-            return Err(LingerError::invalid_config(
-                "function tool parameters must be a JSON object",
-            ));
-        }
-        if !object.get("strict").is_some_and(Value::is_boolean) {
-            return Err(LingerError::invalid_config(
-                "function tools must include boolean strict",
-            ));
+    }
+    for field in ["ranking_options", "filters"] {
+        if object.get(field).is_some_and(Value::is_null) {
+            return Err(LingerError::invalid_config(format!(
+                "file_search {field} must not be null"
+            )));
         }
     }
     Ok(())
