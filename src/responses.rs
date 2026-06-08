@@ -662,6 +662,16 @@ pub enum ResponseToolChoice {
         /// 中文：要调用的 custom 工具名称。
         name: String,
     },
+    /// EN: Force the model to call a tool on a remote MCP server.
+    /// 中文：强制模型调用远程 MCP 服务器上的工具。
+    Mcp {
+        /// EN: MCP server label to use.
+        /// 中文：要使用的 MCP 服务器标签。
+        server_label: String,
+        /// EN: Optional tool name to call on the MCP server.
+        /// 中文：要在 MCP 服务器上调用的可选工具名称。
+        name: Option<String>,
+    },
 }
 
 impl ResponseToolChoice {
@@ -681,6 +691,24 @@ impl ResponseToolChoice {
     /// 中文：为提供的 custom 工具名称创建工具选择。
     pub fn custom(name: impl Into<String>) -> Self {
         Self::Custom { name: name.into() }
+    }
+
+    /// EN: Creates an MCP server tool choice for the provided server label.
+    /// 中文：为提供的服务器标签创建 MCP 工具选择。
+    pub fn mcp(server_label: impl Into<String>) -> Self {
+        Self::Mcp {
+            server_label: server_label.into(),
+            name: None,
+        }
+    }
+
+    /// EN: Creates an MCP tool choice for a named tool on the provided server.
+    /// 中文：为提供的服务器和工具名称创建 MCP 工具选择。
+    pub fn mcp_tool(server_label: impl Into<String>, name: impl Into<String>) -> Self {
+        Self::Mcp {
+            server_label: server_label.into(),
+            name: Some(name.into()),
+        }
     }
 }
 
@@ -710,6 +738,16 @@ impl Serialize for ResponseToolChoice {
                 state.serialize_field("name", name)?;
                 state.end()
             }
+            Self::Mcp { server_label, name } => {
+                let mut state = serializer
+                    .serialize_struct("ResponseToolChoiceMcp", 2 + usize::from(name.is_some()))?;
+                state.serialize_field("type", "mcp")?;
+                state.serialize_field("server_label", server_label)?;
+                if let Some(name) = name {
+                    state.serialize_field("name", name)?;
+                }
+                state.end()
+            }
         }
     }
 }
@@ -724,6 +762,7 @@ impl<'de> Deserialize<'de> for ResponseToolChoice {
             #[serde(rename = "type")]
             tool_type: String,
             name: Option<String>,
+            server_label: Option<String>,
         }
 
         let value = Value::deserialize(deserializer)?;
@@ -751,6 +790,15 @@ impl<'de> Deserialize<'de> for ResponseToolChoice {
                 .ok_or_else(|| serde::de::Error::missing_field("name"))?;
             return Ok(Self::Custom { name });
         }
+        if object.tool_type == "mcp" {
+            let server_label = object
+                .server_label
+                .ok_or_else(|| serde::de::Error::missing_field("server_label"))?;
+            return Ok(Self::Mcp {
+                server_label,
+                name: object.name,
+            });
+        }
         if let Some(tool_type) = ResponseHostedToolChoice::from_wire_type(&object.tool_type) {
             return Ok(Self::HostedTool { tool_type });
         }
@@ -770,6 +818,7 @@ impl<'de> Deserialize<'de> for ResponseToolChoice {
                 "code_interpreter",
                 "function",
                 "custom",
+                "mcp",
             ],
         ))
     }
