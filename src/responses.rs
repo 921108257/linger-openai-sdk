@@ -36,6 +36,10 @@ pub struct CreateResponseRequest {
     /// 中文：是否存储生成的响应以便稍后检索。
     #[serde(skip_serializing_if = "Option::is_none")]
     pub store: Option<bool>,
+    /// EN: Optional metadata attached to the generated response.
+    /// 中文：附加到生成响应的可选元数据。
+    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+    pub metadata: BTreeMap<String, String>,
     /// EN: Whether to allow tool calls to run in parallel.
     /// 中文：是否允许并行运行工具调用。
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -110,6 +114,7 @@ pub struct CreateResponseRequestBuilder {
     previous_response_id: Option<String>,
     max_output_tokens: Option<u32>,
     store: Option<bool>,
+    metadata: BTreeMap<String, String>,
     parallel_tool_calls: Option<bool>,
     temperature: Option<f64>,
     top_p: Option<f64>,
@@ -163,6 +168,13 @@ impl CreateResponseRequestBuilder {
     /// 中文：设置是否存储生成的响应以便稍后检索。
     pub fn store(mut self, store: bool) -> Self {
         self.store = Some(store);
+        self
+    }
+
+    /// EN: Adds a metadata key/value pair.
+    /// 中文：添加一个元数据键值对。
+    pub fn metadata(mut self, key: impl Into<String>, value: impl Into<String>) -> Self {
+        self.metadata.insert(key.into(), value.into());
         self
     }
 
@@ -285,6 +297,7 @@ impl CreateResponseRequestBuilder {
         }
         validate_optional_string("prompt_cache_key", self.prompt_cache_key.as_deref())?;
         validate_optional_string("safety_identifier", self.safety_identifier.as_deref())?;
+        validate_metadata(&self.metadata)?;
         if self
             .safety_identifier
             .as_deref()
@@ -302,6 +315,7 @@ impl CreateResponseRequestBuilder {
             previous_response_id: self.previous_response_id,
             max_output_tokens: self.max_output_tokens,
             store: self.store,
+            metadata: self.metadata,
             parallel_tool_calls: self.parallel_tool_calls,
             temperature: self.temperature,
             top_p: self.top_p,
@@ -1203,6 +1217,32 @@ fn validate_optional_string(name: &str, value: Option<&str>) -> Result<(), Linge
         return Err(LingerError::invalid_config(format!(
             "{name} must not be empty"
         )));
+    }
+    Ok(())
+}
+
+fn validate_metadata(metadata: &BTreeMap<String, String>) -> Result<(), LingerError> {
+    if metadata.len() > 16 {
+        return Err(LingerError::invalid_config(
+            "metadata must contain at most 16 entries",
+        ));
+    }
+    for (key, value) in metadata {
+        if key.trim().is_empty() {
+            return Err(LingerError::invalid_config(
+                "metadata keys must not be empty",
+            ));
+        }
+        if key.chars().count() > 64 {
+            return Err(LingerError::invalid_config(
+                "metadata keys must be at most 64 characters",
+            ));
+        }
+        if value.chars().count() > 512 {
+            return Err(LingerError::invalid_config(
+                "metadata values must be at most 512 characters",
+            ));
+        }
     }
     Ok(())
 }
