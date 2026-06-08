@@ -77,6 +77,10 @@ pub struct CreateResponseRequest {
     /// 中文：可选的 nucleus sampling 值。
     #[serde(skip_serializing_if = "Option::is_none")]
     pub top_p: Option<f64>,
+    /// EN: Optional maximum number of top token log probabilities to return.
+    /// 中文：可选的每个 token 位置返回的最高概率 token log probability 数量。
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub top_logprobs: Option<u8>,
     /// EN: Optional reasoning configuration for reasoning-capable models.
     /// 中文：支持推理模型的可选推理配置。
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -157,6 +161,7 @@ pub struct CreateResponseRequestBuilder {
     parallel_tool_calls: Option<bool>,
     temperature: Option<f64>,
     top_p: Option<f64>,
+    top_logprobs: Option<u8>,
     reasoning: Option<ResponseReasoning>,
     truncation: Option<ResponseTruncation>,
     prompt_cache_key: Option<String>,
@@ -285,6 +290,13 @@ impl CreateResponseRequestBuilder {
         self
     }
 
+    /// EN: Sets the maximum number of top token log probabilities to return.
+    /// 中文：设置每个 token 位置返回的最高概率 token log probability 数量。
+    pub fn top_logprobs(mut self, top_logprobs: u8) -> Self {
+        self.top_logprobs = Some(top_logprobs);
+        self
+    }
+
     /// EN: Sets reasoning configuration for reasoning-capable models.
     /// 中文：设置支持推理模型的推理配置。
     pub fn reasoning(mut self, reasoning: ResponseReasoning) -> Self {
@@ -395,6 +407,14 @@ impl CreateResponseRequestBuilder {
                 "top_p must be between 0.0 and 1.0",
             ));
         }
+        if self
+            .top_logprobs
+            .is_some_and(|top_logprobs| top_logprobs > 20)
+        {
+            return Err(LingerError::invalid_config(
+                "top_logprobs must be between 0 and 20",
+            ));
+        }
         validate_optional_string("prompt_cache_key", self.prompt_cache_key.as_deref())?;
         validate_optional_string("safety_identifier", self.safety_identifier.as_deref())?;
         validate_optional_string("personality", self.personality.as_deref())?;
@@ -453,6 +473,7 @@ impl CreateResponseRequestBuilder {
             parallel_tool_calls: self.parallel_tool_calls,
             temperature: self.temperature,
             top_p: self.top_p,
+            top_logprobs: self.top_logprobs,
             reasoning: self.reasoning,
             truncation: self.truncation,
             prompt_cache_key: self.prompt_cache_key,
