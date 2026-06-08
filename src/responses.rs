@@ -53,6 +53,10 @@ pub struct CreateResponseRequest {
     /// 中文：控制模型是否可以调用工具的可选模式。
     #[serde(skip_serializing_if = "Option::is_none")]
     pub tool_choice: Option<ResponseToolChoice>,
+    /// EN: Optional reusable prompt template reference and variables.
+    /// 中文：可选的可复用 prompt 模板引用及变量。
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub prompt: Option<ResponsePrompt>,
     /// EN: Optional upper bound for generated output tokens.
     /// 中文：生成输出 token 数量的可选上限。
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -163,6 +167,7 @@ pub struct CreateResponseRequestBuilder {
     moderation: Option<ResponseModeration>,
     tools: Vec<Value>,
     tool_choice: Option<ResponseToolChoice>,
+    prompt: Option<ResponsePrompt>,
     max_output_tokens: Option<u32>,
     store: Option<bool>,
     background: Option<bool>,
@@ -255,6 +260,13 @@ impl CreateResponseRequestBuilder {
     /// 中文：设置模型生成响应时应如何选择工具。
     pub fn tool_choice(mut self, tool_choice: ResponseToolChoice) -> Self {
         self.tool_choice = Some(tool_choice);
+        self
+    }
+
+    /// EN: Sets the reusable prompt template reference for this response.
+    /// 中文：设置此响应使用的可复用 prompt 模板引用。
+    pub fn prompt(mut self, prompt: ResponsePrompt) -> Self {
+        self.prompt = Some(prompt);
         self
     }
 
@@ -460,6 +472,9 @@ impl CreateResponseRequestBuilder {
         if let Some(tool_choice) = &self.tool_choice {
             validate_tool_choice(tool_choice)?;
         }
+        if let Some(prompt) = &self.prompt {
+            validate_prompt(prompt)?;
+        }
         if self
             .personality
             .as_deref()
@@ -491,6 +506,7 @@ impl CreateResponseRequestBuilder {
             moderation: self.moderation,
             tools: self.tools,
             tool_choice: self.tool_choice,
+            prompt: self.prompt,
             max_output_tokens: self.max_output_tokens,
             store: self.store,
             background: self.background,
@@ -610,6 +626,50 @@ impl From<String> for ResponseConversation {
 impl From<&str> for ResponseConversation {
     fn from(value: &str) -> Self {
         Self::Id(value.to_string())
+    }
+}
+
+/// EN: Reference to a reusable Responses API prompt template.
+/// 中文：Responses API 可复用 prompt 模板引用。
+#[derive(Clone, Debug, Serialize, PartialEq)]
+#[non_exhaustive]
+pub struct ResponsePrompt {
+    /// EN: Unique prompt template identifier.
+    /// 中文：唯一的 prompt 模板标识符。
+    pub id: String,
+    /// EN: Optional prompt template version.
+    /// 中文：可选的 prompt 模板版本。
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub version: Option<String>,
+    /// EN: Optional variables substituted into the prompt template.
+    /// 中文：可选的 prompt 模板变量替换值。
+    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+    pub variables: BTreeMap<String, Value>,
+}
+
+impl ResponsePrompt {
+    /// EN: Creates a prompt template reference with the provided id.
+    /// 中文：使用提供的 id 创建 prompt 模板引用。
+    pub fn new(id: impl Into<String>) -> Self {
+        Self {
+            id: id.into(),
+            version: None,
+            variables: BTreeMap::new(),
+        }
+    }
+
+    /// EN: Sets the prompt template version.
+    /// 中文：设置 prompt 模板版本。
+    pub fn version(mut self, version: impl Into<String>) -> Self {
+        self.version = Some(version.into());
+        self
+    }
+
+    /// EN: Adds a prompt template variable.
+    /// 中文：添加 prompt 模板变量。
+    pub fn variable(mut self, name: impl Into<String>, value: Value) -> Self {
+        self.variables.insert(name.into(), value);
+        self
     }
 }
 
@@ -2021,6 +2081,24 @@ fn validate_json_items(name: &str, values: &[Value]) -> Result<(), LingerError> 
 fn validate_tool_choice(tool_choice: &ResponseToolChoice) -> Result<(), LingerError> {
     if let ResponseToolChoice::AllowedTools { tools, .. } = tool_choice {
         validate_json_items("tool_choice.tools", tools)?;
+    }
+    Ok(())
+}
+
+fn validate_prompt(prompt: &ResponsePrompt) -> Result<(), LingerError> {
+    validate_optional_string("prompt.id", Some(&prompt.id))?;
+    validate_optional_string("prompt.version", prompt.version.as_deref())?;
+    for (name, value) in &prompt.variables {
+        if name.trim().is_empty() {
+            return Err(LingerError::invalid_config(
+                "prompt variable names must not be empty",
+            ));
+        }
+        if value.is_null() {
+            return Err(LingerError::invalid_config(
+                "prompt variable values must not be null",
+            ));
+        }
     }
     Ok(())
 }
