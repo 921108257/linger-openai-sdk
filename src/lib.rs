@@ -158,7 +158,7 @@ pub use crate::responses::{
     ResponseImageGenerationOutputFormat, ResponseImageGenerationQuality,
     ResponseImageGenerationTool, ResponseInclude, ResponseInput, ResponseInputItem,
     ResponseInputItemContent, ResponseInputItemMessage, ResponseInputItemsPage,
-    ResponseInputMessage, ResponseInputMessageContent, ResponseInputTokens,
+    ResponseInputMessage, ResponseInputMessageContent, ResponseInputTokens, ResponseLocalShellTool,
     ResponseMcpAllowedTools, ResponseMcpApprovalFilter, ResponseMcpApprovalMode,
     ResponseMcpConnector, ResponseMcpRequireApproval, ResponseMcpTool, ResponseMcpToolFilter,
     ResponseModeration, ResponseOutput, ResponseOutputMessage, ResponsePrompt,

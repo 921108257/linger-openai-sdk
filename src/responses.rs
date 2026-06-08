@@ -808,6 +808,15 @@ impl From<ResponseComputerTool> for ResponseTool {
     }
 }
 
+impl From<ResponseLocalShellTool> for ResponseTool {
+    fn from(tool: ResponseLocalShellTool) -> Self {
+        Self {
+            value: serde_json::to_value(tool)
+                .expect("serializing a response local shell tool should not fail"),
+        }
+    }
+}
+
 impl From<ResponseCodeInterpreterTool> for ResponseTool {
     fn from(tool: ResponseCodeInterpreterTool) -> Self {
         Self {
@@ -918,6 +927,31 @@ pub enum ResponseComputerEnvironment {
     /// 中文：浏览器环境。
     #[serde(rename = "browser")]
     Browser,
+}
+
+/// EN: Local shell tool definition for Responses API requests.
+/// 中文：Responses API 请求使用的 local shell 工具定义。
+#[derive(Clone, Debug, Serialize, PartialEq, Eq)]
+#[non_exhaustive]
+pub struct ResponseLocalShellTool {
+    #[serde(rename = "type")]
+    kind: &'static str,
+}
+
+impl ResponseLocalShellTool {
+    /// EN: Creates a local shell tool.
+    /// 中文：创建 local shell 工具。
+    pub fn new() -> Self {
+        Self {
+            kind: "local_shell",
+        }
+    }
+}
+
+impl Default for ResponseLocalShellTool {
+    fn default() -> Self {
+        Self::new()
+    }
 }
 
 /// EN: Function tool definition for Responses API tool calling.
