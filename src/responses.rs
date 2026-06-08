@@ -3,6 +3,7 @@ use crate::stream::{SseEvent, SseStream};
 use crate::transport::BodyStream;
 use crate::RequestId;
 use futures_core::Stream;
+use serde::ser::SerializeStruct;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::collections::BTreeMap;
@@ -626,10 +627,9 @@ impl ResponseModeration {
     }
 }
 
-/// EN: Tool selection mode for a Responses API request.
-/// 中文：Responses API 请求的工具选择模式。
-#[derive(Clone, Copy, Debug, Deserialize, Serialize, PartialEq, Eq)]
-#[serde(rename_all = "snake_case")]
+/// EN: Tool selection mode or specific tool for a Responses API request.
+/// 中文：Responses API 请求的工具选择模式或指定工具。
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[non_exhaustive]
 pub enum ResponseToolChoice {
     /// EN: The model must not call tools and should generate a message.
@@ -641,6 +641,108 @@ pub enum ResponseToolChoice {
     /// EN: The model must call one or more tools.
     /// 中文：模型必须调用一个或多个工具。
     Required,
+    /// EN: Force the model to call a built-in hosted tool.
+    /// 中文：强制模型调用一个内置托管工具。
+    HostedTool {
+        /// EN: Hosted tool type to call.
+        /// 中文：要调用的托管工具类型。
+        tool_type: ResponseHostedToolChoice,
+    },
+}
+
+impl ResponseToolChoice {
+    /// EN: Creates a hosted tool choice for the provided built-in tool type.
+    /// 中文：为提供的内置工具类型创建 hosted tool 选择。
+    pub fn hosted_tool(tool_type: ResponseHostedToolChoice) -> Self {
+        Self::HostedTool { tool_type }
+    }
+}
+
+impl Serialize for ResponseToolChoice {
+    fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
+    where
+        S: serde::Serializer,
+    {
+        match self {
+            Self::None => serializer.serialize_str("none"),
+            Self::Auto => serializer.serialize_str("auto"),
+            Self::Required => serializer.serialize_str("required"),
+            Self::HostedTool { tool_type } => {
+                let mut state = serializer.serialize_struct("ResponseToolChoiceHostedTool", 1)?;
+                state.serialize_field("type", tool_type)?;
+                state.end()
+            }
+        }
+    }
+}
+
+impl<'de> Deserialize<'de> for ResponseToolChoice {
+    fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
+    where
+        D: serde::Deserializer<'de>,
+    {
+        #[derive(Deserialize)]
+        struct HostedTool {
+            #[serde(rename = "type")]
+            tool_type: ResponseHostedToolChoice,
+        }
+
+        let value = Value::deserialize(deserializer)?;
+        if let Some(value) = value.as_str() {
+            return match value {
+                "none" => Ok(Self::None),
+                "auto" => Ok(Self::Auto),
+                "required" => Ok(Self::Required),
+                other => Err(serde::de::Error::unknown_variant(
+                    other,
+                    &["none", "auto", "required"],
+                )),
+            };
+        }
+        let hosted_tool = HostedTool::deserialize(value).map_err(serde::de::Error::custom)?;
+        Ok(Self::HostedTool {
+            tool_type: hosted_tool.tool_type,
+        })
+    }
+}
+
+/// EN: Built-in hosted tool type for a Responses API tool choice.
+/// 中文：Responses API 工具选择使用的内置托管工具类型。
+#[derive(Clone, Copy, Debug, Deserialize, Serialize, PartialEq, Eq)]
+#[non_exhaustive]
+pub enum ResponseHostedToolChoice {
+    /// EN: File search hosted tool.
+    /// 中文：文件搜索托管工具。
+    #[serde(rename = "file_search")]
+    FileSearch,
+    /// EN: Web search preview hosted tool.
+    /// 中文：网页搜索预览托管工具。
+    #[serde(rename = "web_search_preview")]
+    WebSearchPreview,
+    /// EN: Computer hosted tool.
+    /// 中文：计算机托管工具。
+    #[serde(rename = "computer")]
+    Computer,
+    /// EN: Computer use preview hosted tool.
+    /// 中文：计算机使用预览托管工具。
+    #[serde(rename = "computer_use_preview")]
+    ComputerUsePreview,
+    /// EN: Computer use hosted tool.
+    /// 中文：计算机使用托管工具。
+    #[serde(rename = "computer_use")]
+    ComputerUse,
+    /// EN: Versioned web search preview hosted tool.
+    /// 中文：带版本的网页搜索预览托管工具。
+    #[serde(rename = "web_search_preview_2025_03_11")]
+    WebSearchPreview2025_03_11,
+    /// EN: Image generation hosted tool.
+    /// 中文：图像生成托管工具。
+    #[serde(rename = "image_generation")]
+    ImageGeneration,
+    /// EN: Code interpreter hosted tool.
+    /// 中文：代码解释器托管工具。
+    #[serde(rename = "code_interpreter")]
+    CodeInterpreter,
 }
 
 /// EN: Reasoning configuration for reasoning-capable Responses API models.
