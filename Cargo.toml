@@ -4,17 +4,20 @@ version = "0.1.0"
 edition = "2021"
 rust-version = "1.82"
 license = "MIT OR Apache-2.0"
-description = "Rust-native SDK for OpenAI APIs."
+description = "Rust-native async SDK for OpenAI APIs with typed requests, streaming, uploads, retries, and pluggable transports."
 readme = "README.md"
 documentation = "https://docs.rs/linger-openai-sdk"
+homepage = "https://github.com/921108257/linger-openai-sdk"
+repository = "https://github.com/921108257/linger-openai-sdk"
 keywords = ["openai", "sdk", "api", "async", "rust"]
 categories = ["api-bindings", "asynchronous"]
 
 [features]
-default = ["reqwest-transport", "rustls-tls"]
+default = ["reqwest-transport", "rustls-tls", "system-proxy"]
 reqwest-transport = ["dep:reqwest"]
 rustls-tls = ["reqwest?/rustls-tls"]
 native-tls = ["reqwest?/native-tls"]
+system-proxy = ["reqwest?/system-proxy"]
 
 [dependencies]
 base64 = "0.22"
@@ -33,7 +36,9 @@ features = ["charset", "http2", "json", "stream"]
 optional = true
 
 [dev-dependencies]
+dotenvy = "0.15"
 futures = "0.3"
+tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
 
 [[example]]
 name = "responses_create"

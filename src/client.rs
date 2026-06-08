@@ -109,6 +109,14 @@ impl Client {
             transport: SharedTransport::new(crate::transport::ReqwestTransport::default()),
         })
     }
+    
+    #[cfg(feature = "reqwest-transport")]
+    pub fn with_config(config: ClientConfig) -> Result<Self, LingerError> {
+        Ok(Self {
+            config,
+            transport: SharedTransport::new(crate::transport::ReqwestTransport::default()),
+        })
+    }
 
     /// EN: Creates a client from config and a custom transport.
     /// 中文：通过配置和自定义传输层创建客户端。
