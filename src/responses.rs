@@ -799,6 +799,15 @@ impl From<ResponseFileSearchTool> for ResponseTool {
     }
 }
 
+impl From<ResponseComputerTool> for ResponseTool {
+    fn from(tool: ResponseComputerTool) -> Self {
+        Self {
+            value: serde_json::to_value(tool)
+                .expect("serializing a response computer tool should not fail"),
+        }
+    }
+}
+
 impl From<ResponseCodeInterpreterTool> for ResponseTool {
     fn from(tool: ResponseCodeInterpreterTool) -> Self {
         Self {
@@ -833,6 +842,82 @@ impl From<ResponseWebSearchTool> for ResponseTool {
                 .expect("serializing a response web search tool should not fail"),
         }
     }
+}
+
+/// EN: Computer tool definition for Responses API computer-use models.
+/// 中文：Responses API computer-use 模型使用的 computer 工具定义。
+#[derive(Clone, Debug, Serialize, PartialEq)]
+#[non_exhaustive]
+pub struct ResponseComputerTool {
+    #[serde(rename = "type")]
+    kind: &'static str,
+    /// EN: Computer environment controlled by the tool.
+    /// 中文：工具控制的计算机环境。
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub environment: Option<ResponseComputerEnvironment>,
+    /// EN: Width of the virtual computer display.
+    /// 中文：虚拟计算机显示器宽度。
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub display_width: Option<u32>,
+    /// EN: Height of the virtual computer display.
+    /// 中文：虚拟计算机显示器高度。
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub display_height: Option<u32>,
+}
+
+impl ResponseComputerTool {
+    /// EN: Creates the basic hosted computer tool.
+    /// 中文：创建基础 hosted computer 工具。
+    pub fn computer() -> Self {
+        Self {
+            kind: "computer",
+            environment: None,
+            display_width: None,
+            display_height: None,
+        }
+    }
+
+    /// EN: Creates a computer-use preview tool for a display environment.
+    /// 中文：为指定显示环境创建 computer-use preview 工具。
+    pub fn computer_use_preview(
+        environment: ResponseComputerEnvironment,
+        display_width: u32,
+        display_height: u32,
+    ) -> Self {
+        Self {
+            kind: "computer_use_preview",
+            environment: Some(environment),
+            display_width: Some(display_width),
+            display_height: Some(display_height),
+        }
+    }
+}
+
+/// EN: Environment controlled by a Responses API computer tool.
+/// 中文：Responses API computer 工具控制的环境。
+#[derive(Clone, Copy, Debug, Deserialize, Serialize, PartialEq, Eq)]
+#[non_exhaustive]
+pub enum ResponseComputerEnvironment {
+    /// EN: Windows desktop environment.
+    /// 中文：Windows 桌面环境。
+    #[serde(rename = "windows")]
+    Windows,
+    /// EN: macOS desktop environment.
+    /// 中文：macOS 桌面环境。
+    #[serde(rename = "mac")]
+    Mac,
+    /// EN: Linux desktop environment.
+    /// 中文：Linux 桌面环境。
+    #[serde(rename = "linux")]
+    Linux,
+    /// EN: Ubuntu desktop environment.
+    /// 中文：Ubuntu 桌面环境。
+    #[serde(rename = "ubuntu")]
+    Ubuntu,
+    /// EN: Browser environment.
+    /// 中文：浏览器环境。
+    #[serde(rename = "browser")]
+    Browser,
 }
 
 /// EN: Function tool definition for Responses API tool calling.
@@ -3326,6 +3411,7 @@ fn validate_tools(tools: &[Value]) -> Result<(), LingerError> {
         match object.get("type").and_then(Value::as_str) {
             Some("function") => validate_function_tool(object)?,
             Some("file_search") => validate_file_search_tool(object)?,
+            Some("computer_use_preview") => validate_computer_use_preview_tool(object)?,
             Some("code_interpreter") => validate_code_interpreter_tool(object)?,
             Some("image_generation") => validate_image_generation_tool(object)?,
             Some("mcp") => validate_mcp_tool(object)?,
@@ -3336,6 +3422,39 @@ fn validate_tools(tools: &[Value]) -> Result<(), LingerError> {
                 | "web_search_preview_2025_03_11",
             ) => validate_web_search_tool(object)?,
             _ => {}
+        }
+    }
+    Ok(())
+}
+
+fn validate_computer_use_preview_tool(
+    object: &serde_json::Map<String, Value>,
+) -> Result<(), LingerError> {
+    let environment = object
+        .get("environment")
+        .and_then(Value::as_str)
+        .ok_or_else(|| {
+            LingerError::invalid_config("computer_use_preview tools must include environment")
+        })?;
+    if !matches!(
+        environment,
+        "windows" | "mac" | "linux" | "ubuntu" | "browser"
+    ) {
+        return Err(LingerError::invalid_config(
+            "computer_use_preview environment has an unsupported value",
+        ));
+    }
+
+    for field in ["display_width", "display_height"] {
+        let value = object.get(field).and_then(Value::as_u64).ok_or_else(|| {
+            LingerError::invalid_config(format!(
+                "computer_use_preview tools must include integer {field}"
+            ))
+        })?;
+        if value == 0 {
+            return Err(LingerError::invalid_config(format!(
+                "computer_use_preview {field} must be greater than 0"
+            )));
         }
     }
     Ok(())
