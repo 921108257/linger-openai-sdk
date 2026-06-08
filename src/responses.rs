@@ -393,6 +393,9 @@ impl CreateResponseRequestBuilder {
                 "previous_response_id cannot be used with conversation",
             ));
         }
+        if let Some(context_management) = &self.context_management {
+            validate_context_management(context_management)?;
+        }
         validate_json_items("tools", &self.tools)?;
         if self
             .personality
@@ -1610,6 +1613,21 @@ fn validate_json_items(name: &str, values: &[Value]) -> Result<(), LingerError> 
         return Err(LingerError::invalid_config(format!(
             "{name} must not contain null"
         )));
+    }
+    Ok(())
+}
+
+fn validate_context_management(
+    context_management: &[ResponseContextManagement],
+) -> Result<(), LingerError> {
+    if context_management.iter().any(|entry| {
+        entry
+            .compact_threshold
+            .is_some_and(|compact_threshold| compact_threshold < 1000)
+    }) {
+        return Err(LingerError::invalid_config(
+            "context_management compact_threshold must be at least 1000",
+        ));
     }
     Ok(())
 }
