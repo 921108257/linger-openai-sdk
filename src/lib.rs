@@ -157,7 +157,8 @@ pub use crate::responses::{
     ResponseReasoningBuilder, ResponseReasoningEffort, ResponseReasoningSummary,
     ResponseServiceTier, ResponseStream, ResponseStreamEvent, ResponseStreamItem,
     ResponseTextConfig, ResponseTextFormat, ResponseTextJsonSchemaFormat, ResponseTextVerbosity,
-    ResponseTool, ResponseToolChoice, ResponseTruncation, ResponseUsage, StreamOptions,
+    ResponseTool, ResponseToolChoice, ResponseTruncation, ResponseUsage,
+    ResponseWebSearchContextSize, ResponseWebSearchTool, ResponseWebSearchToolType, StreamOptions,
     StreamOptionsBuilder,
 };
 pub use crate::retry::{NoopRetrySleeper, RetryDecision, RetryPolicy, RetrySleeper};

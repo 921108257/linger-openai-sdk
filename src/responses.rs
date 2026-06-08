@@ -799,6 +799,15 @@ impl From<ResponseFileSearchTool> for ResponseTool {
     }
 }
 
+impl From<ResponseWebSearchTool> for ResponseTool {
+    fn from(tool: ResponseWebSearchTool) -> Self {
+        Self {
+            value: serde_json::to_value(tool)
+                .expect("serializing a response web search tool should not fail"),
+        }
+    }
+}
+
 /// EN: Function tool definition for Responses API tool calling.
 /// 中文：Responses API 工具调用使用的 function 工具定义。
 #[derive(Clone, Debug, Serialize, PartialEq)]
@@ -922,6 +931,142 @@ impl ResponseFileSearchTool {
         self.filters = Some(filters);
         self
     }
+}
+
+/// EN: Web search tool definition for Responses API built-in web search.
+/// 中文：Responses API 内置网页搜索使用的 web search 工具定义。
+#[derive(Clone, Debug, Serialize, PartialEq)]
+#[non_exhaustive]
+pub struct ResponseWebSearchTool {
+    #[serde(rename = "type")]
+    kind: ResponseWebSearchToolType,
+    /// EN: Optional filters for web search.
+    /// 中文：可选的网页搜索过滤器。
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub filters: Option<Value>,
+    /// EN: Optional approximate user location object.
+    /// 中文：可选的用户大致位置对象。
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub user_location: Option<Value>,
+    /// EN: Optional search context size guidance.
+    /// 中文：可选的搜索上下文大小提示。
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub search_context_size: Option<ResponseWebSearchContextSize>,
+    /// EN: Optional preview search content types.
+    /// 中文：可选的 preview 搜索内容类型。
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub search_content_types: Vec<String>,
+}
+
+impl ResponseWebSearchTool {
+    /// EN: Creates the current web search tool.
+    /// 中文：创建当前 web_search 工具。
+    pub fn web_search() -> Self {
+        Self::new(ResponseWebSearchToolType::WebSearch)
+    }
+
+    /// EN: Creates the versioned 2025-08-26 web search tool.
+    /// 中文：创建 2025-08-26 版本的 web_search 工具。
+    pub fn web_search_2025_08_26() -> Self {
+        Self::new(ResponseWebSearchToolType::WebSearch20250826)
+    }
+
+    /// EN: Creates the current web search preview tool.
+    /// 中文：创建当前 web_search_preview 工具。
+    pub fn web_search_preview() -> Self {
+        Self::new(ResponseWebSearchToolType::WebSearchPreview)
+    }
+
+    /// EN: Creates the versioned 2025-03-11 web search preview tool.
+    /// 中文：创建 2025-03-11 版本的 web_search_preview 工具。
+    pub fn web_search_preview_2025_03_11() -> Self {
+        Self::new(ResponseWebSearchToolType::WebSearchPreview20250311)
+    }
+
+    fn new(kind: ResponseWebSearchToolType) -> Self {
+        Self {
+            kind,
+            filters: None,
+            user_location: None,
+            search_context_size: None,
+            search_content_types: Vec::new(),
+        }
+    }
+
+    /// EN: Sets web search filters.
+    /// 中文：设置网页搜索过滤器。
+    pub fn filters(mut self, filters: Value) -> Self {
+        self.filters = Some(filters);
+        self
+    }
+
+    /// EN: Sets the approximate user location object.
+    /// 中文：设置用户大致位置对象。
+    pub fn user_location(mut self, user_location: Value) -> Self {
+        self.user_location = Some(user_location);
+        self
+    }
+
+    /// EN: Sets search context size guidance.
+    /// 中文：设置搜索上下文大小提示。
+    pub fn search_context_size(
+        mut self,
+        search_context_size: ResponseWebSearchContextSize,
+    ) -> Self {
+        self.search_context_size = Some(search_context_size);
+        self
+    }
+
+    /// EN: Sets preview search content types.
+    /// 中文：设置 preview 搜索内容类型。
+    pub fn search_content_types<I, S>(mut self, search_content_types: I) -> Self
+    where
+        I: IntoIterator<Item = S>,
+        S: Into<String>,
+    {
+        self.search_content_types = search_content_types.into_iter().map(Into::into).collect();
+        self
+    }
+}
+
+/// EN: Web search tool wire type.
+/// 中文：网页搜索工具的传输类型。
+#[derive(Clone, Copy, Debug, Serialize, PartialEq, Eq)]
+#[non_exhaustive]
+pub enum ResponseWebSearchToolType {
+    /// EN: Current web search tool.
+    /// 中文：当前 web_search 工具。
+    #[serde(rename = "web_search")]
+    WebSearch,
+    /// EN: Versioned 2025-08-26 web search tool.
+    /// 中文：2025-08-26 版本的 web_search 工具。
+    #[serde(rename = "web_search_2025_08_26")]
+    WebSearch20250826,
+    /// EN: Current web search preview tool.
+    /// 中文：当前 web_search_preview 工具。
+    #[serde(rename = "web_search_preview")]
+    WebSearchPreview,
+    /// EN: Versioned 2025-03-11 web search preview tool.
+    /// 中文：2025-03-11 版本的 web_search_preview 工具。
+    #[serde(rename = "web_search_preview_2025_03_11")]
+    WebSearchPreview20250311,
+}
+
+/// EN: Search context size guidance for web search tools.
+/// 中文：网页搜索工具的搜索上下文大小提示。
+#[derive(Clone, Copy, Debug, Deserialize, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+#[non_exhaustive]
+pub enum ResponseWebSearchContextSize {
+    /// EN: Use a small search context.
+    /// 中文：使用较小的搜索上下文。
+    Low,
+    /// EN: Use the default medium search context.
+    /// 中文：使用默认的中等搜索上下文。
+    Medium,
+    /// EN: Use a larger search context.
+    /// 中文：使用较大的搜索上下文。
+    High,
 }
 
 /// EN: Tool selection mode or specific tool for a Responses API request.
@@ -2398,6 +2543,12 @@ fn validate_tools(tools: &[Value]) -> Result<(), LingerError> {
         match object.get("type").and_then(Value::as_str) {
             Some("function") => validate_function_tool(object)?,
             Some("file_search") => validate_file_search_tool(object)?,
+            Some(
+                "web_search"
+                | "web_search_2025_08_26"
+                | "web_search_preview"
+                | "web_search_preview_2025_03_11",
+            ) => validate_web_search_tool(object)?,
             _ => {}
         }
     }
@@ -2466,6 +2617,37 @@ fn validate_file_search_tool(object: &serde_json::Map<String, Value>) -> Result<
             return Err(LingerError::invalid_config(format!(
                 "file_search {field} must not be null"
             )));
+        }
+    }
+    Ok(())
+}
+
+fn validate_web_search_tool(object: &serde_json::Map<String, Value>) -> Result<(), LingerError> {
+    for field in ["filters", "user_location"] {
+        if let Some(value) = object.get(field) {
+            if value.is_null() {
+                return Err(LingerError::invalid_config(format!(
+                    "web_search {field} must not be null"
+                )));
+            }
+            if !value.is_object() {
+                return Err(LingerError::invalid_config(format!(
+                    "web_search {field} must be a JSON object"
+                )));
+            }
+        }
+    }
+    if let Some(content_types) = object.get("search_content_types") {
+        let content_types = content_types.as_array().ok_or_else(|| {
+            LingerError::invalid_config("web_search search_content_types must be an array")
+        })?;
+        for content_type in content_types {
+            let Some(content_type) = content_type.as_str() else {
+                return Err(LingerError::invalid_config(
+                    "web_search search_content_types must contain strings",
+                ));
+            };
+            validate_optional_string("web_search search_content_types", Some(content_type))?;
         }
     }
     Ok(())
