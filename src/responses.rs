@@ -60,6 +60,10 @@ pub struct CreateResponseRequest {
     /// 中文：用于滥用检测的可选稳定安全标识符。
     #[serde(skip_serializing_if = "Option::is_none")]
     pub safety_identifier: Option<String>,
+    /// EN: Optional processing tier for serving the response request.
+    /// 中文：用于处理响应请求的可选服务层级。
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub service_tier: Option<ResponseServiceTier>,
     /// EN: Optional additional output data to include in the model response.
     /// 中文：要包含在模型响应中的可选额外输出数据。
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -108,6 +112,7 @@ pub struct CreateResponseRequestBuilder {
     truncation: Option<ResponseTruncation>,
     prompt_cache_key: Option<String>,
     safety_identifier: Option<String>,
+    service_tier: Option<ResponseServiceTier>,
     include: Option<Vec<ResponseInclude>>,
     text: Option<ResponseTextConfig>,
     extra: BTreeMap<String, Value>,
@@ -198,6 +203,13 @@ impl CreateResponseRequestBuilder {
         self
     }
 
+    /// EN: Sets the service tier used to serve the response request.
+    /// 中文：设置用于处理响应请求的服务层级。
+    pub fn service_tier(mut self, service_tier: ResponseServiceTier) -> Self {
+        self.service_tier = Some(service_tier);
+        self
+    }
+
     /// EN: Sets additional output data to include in the model response.
     /// 中文：设置要包含在模型响应中的额外输出数据。
     pub fn include<I>(mut self, include: I) -> Self
@@ -281,6 +293,7 @@ impl CreateResponseRequestBuilder {
             truncation: self.truncation,
             prompt_cache_key: self.prompt_cache_key,
             safety_identifier: self.safety_identifier,
+            service_tier: self.service_tier,
             include: self.include,
             text: self.text,
             stream: None,
@@ -340,6 +353,26 @@ pub enum ResponseTruncation {
     /// EN: Disable truncation and let oversized inputs fail.
     /// 中文：禁用截断，让超出上下文限制的输入失败。
     Disabled,
+}
+
+/// EN: Service tier used to serve a Responses API request.
+/// 中文：用于处理 Responses API 请求的服务层级。
+#[derive(Clone, Copy, Debug, Deserialize, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+#[non_exhaustive]
+pub enum ResponseServiceTier {
+    /// EN: Use the project-configured service tier, defaulting to standard processing.
+    /// 中文：使用项目配置的服务层级，默认使用标准处理。
+    Auto,
+    /// EN: Use standard pricing and performance for the selected model.
+    /// 中文：对所选模型使用标准价格和性能。
+    Default,
+    /// EN: Use flex processing when available for the request.
+    /// 中文：在请求可用时使用 flex 处理。
+    Flex,
+    /// EN: Use priority processing when available for the request.
+    /// 中文：在请求可用时使用 priority 处理。
+    Priority,
 }
 
 /// EN: Request body for `POST /v1/responses/input_tokens`.
