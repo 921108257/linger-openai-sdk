@@ -373,6 +373,11 @@ impl CreateResponseRequestBuilder {
         if let Some(conversation) = &self.conversation {
             validate_optional_string("conversation", Some(conversation.id()))?;
         }
+        if self.previous_response_id.is_some() && self.conversation.is_some() {
+            return Err(LingerError::invalid_config(
+                "previous_response_id cannot be used with conversation",
+            ));
+        }
         validate_json_items("tools", &self.tools)?;
         if self
             .personality
