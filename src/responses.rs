@@ -251,8 +251,21 @@ impl CreateResponseRequestBuilder {
 
     /// EN: Sets the tools the model may call while generating the response.
     /// 中文：设置模型生成响应时可以调用的工具列表。
-    pub fn tools(mut self, tools: impl IntoIterator<Item = Value>) -> Self {
-        self.tools = tools.into_iter().collect();
+    pub fn tools<T>(mut self, tools: impl IntoIterator<Item = T>) -> Self
+    where
+        T: Into<ResponseTool>,
+    {
+        self.tools = tools
+            .into_iter()
+            .map(|tool| tool.into().into_value())
+            .collect();
+        self
+    }
+
+    /// EN: Adds one tool the model may call while generating the response.
+    /// 中文：添加一个模型生成响应时可以调用的工具。
+    pub fn tool(mut self, tool: impl Into<ResponseTool>) -> Self {
+        self.tools.push(tool.into().into_value());
         self
     }
 
@@ -468,7 +481,7 @@ impl CreateResponseRequestBuilder {
         if let Some(moderation) = &self.moderation {
             validate_moderation(moderation)?;
         }
-        validate_json_items("tools", &self.tools)?;
+        validate_tools(&self.tools)?;
         if let Some(tool_choice) = &self.tool_choice {
             validate_tool_choice(tool_choice)?;
         }
@@ -737,6 +750,105 @@ impl ResponseModeration {
         Self {
             model: model.into(),
         }
+    }
+}
+
+/// EN: Tool definition accepted by a Responses API request.
+/// 中文：Responses API 请求接受的工具定义。
+#[derive(Clone, Debug, PartialEq)]
+#[non_exhaustive]
+pub struct ResponseTool {
+    value: Value,
+}
+
+impl ResponseTool {
+    /// EN: Creates a forward-compatible raw JSON tool definition.
+    /// 中文：创建前向兼容的原始 JSON 工具定义。
+    pub fn raw(value: Value) -> Self {
+        Self { value }
+    }
+
+    /// EN: Converts the tool definition into the request JSON value.
+    /// 中文：将工具定义转换为请求 JSON 值。
+    pub fn into_value(self) -> Value {
+        self.value
+    }
+}
+
+impl From<Value> for ResponseTool {
+    fn from(value: Value) -> Self {
+        Self::raw(value)
+    }
+}
+
+impl From<ResponseFunctionTool> for ResponseTool {
+    fn from(tool: ResponseFunctionTool) -> Self {
+        Self {
+            value: serde_json::to_value(tool)
+                .expect("serializing a response function tool should not fail"),
+        }
+    }
+}
+
+/// EN: Function tool definition for Responses API tool calling.
+/// 中文：Responses API 工具调用使用的 function 工具定义。
+#[derive(Clone, Debug, Serialize, PartialEq)]
+#[non_exhaustive]
+pub struct ResponseFunctionTool {
+    #[serde(rename = "type")]
+    kind: &'static str,
+    /// EN: Function name the model may call.
+    /// 中文：模型可以调用的函数名称。
+    pub name: String,
+    /// EN: Optional function description used by the model.
+    /// 中文：供模型使用的可选函数描述。
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub description: Option<String>,
+    /// EN: JSON schema describing function parameters.
+    /// 中文：描述函数参数的 JSON schema。
+    pub parameters: Value,
+    /// EN: Whether to enforce strict parameter validation.
+    /// 中文：是否强制严格参数校验。
+    pub strict: bool,
+    /// EN: Whether this function is deferred and loaded via tool search.
+    /// 中文：此函数是否通过工具搜索延迟加载。
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub defer_loading: Option<bool>,
+}
+
+impl ResponseFunctionTool {
+    /// EN: Creates a function tool with default strict parameter validation.
+    /// 中文：创建默认启用严格参数校验的 function 工具。
+    pub fn new(name: impl Into<String>, parameters: Value) -> Self {
+        Self {
+            kind: "function",
+            name: name.into(),
+            description: None,
+            parameters,
+            strict: true,
+            defer_loading: None,
+        }
+    }
+
+    /// EN: Sets the function description used by the model.
+    /// 中文：设置供模型使用的函数描述。
+    pub fn description(mut self, description: impl Into<String>) -> Self {
+        self.description = Some(description.into());
+        self
+    }
+
+    /// EN: Sets whether strict parameter validation is enforced.
+    /// 中文：设置是否强制严格参数校验。
+    pub fn strict(mut self, strict: bool) -> Self {
+        self.strict = strict;
+        self
+    }
+
+    /// EN: Sets whether the function is deferred and loaded via tool search.
+    /// 中文：设置函数是否通过工具搜索延迟加载。
+    pub fn defer_loading(mut self, defer_loading: bool) -> Self {
+        self.defer_loading = Some(defer_loading);
+        self
     }
 }
 
@@ -2201,6 +2313,42 @@ fn validate_json_items(name: &str, values: &[Value]) -> Result<(), LingerError> 
         return Err(LingerError::invalid_config(format!(
             "{name} must not contain null"
         )));
+    }
+    Ok(())
+}
+
+fn validate_tools(tools: &[Value]) -> Result<(), LingerError> {
+    validate_json_items("tools", tools)?;
+    for tool in tools {
+        let Some(object) = tool.as_object() else {
+            continue;
+        };
+        if object.get("type").and_then(Value::as_str) != Some("function") {
+            continue;
+        }
+        let name = object
+            .get("name")
+            .and_then(Value::as_str)
+            .unwrap_or_default();
+        validate_optional_string("tools[].name", Some(name))?;
+        let parameters = object
+            .get("parameters")
+            .ok_or_else(|| LingerError::invalid_config("function tools must include parameters"))?;
+        if parameters.is_null() {
+            return Err(LingerError::invalid_config(
+                "function tool parameters must not be null",
+            ));
+        }
+        if !parameters.is_object() {
+            return Err(LingerError::invalid_config(
+                "function tool parameters must be a JSON object",
+            ));
+        }
+        if !object.get("strict").is_some_and(Value::is_boolean) {
+            return Err(LingerError::invalid_config(
+                "function tools must include boolean strict",
+            ));
+        }
     }
     Ok(())
 }
