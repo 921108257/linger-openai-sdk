@@ -36,25 +36,25 @@
 
 ## 安装
 
-本仓库当前是本地 crate，可以通过 path 依赖使用：
+发布到 crates.io 后，可以通过版本依赖使用：
 
 ```toml
 [dependencies]
-linger-openai-sdk = { path = "../linger-openai-sdk" }
+linger-openai-sdk = "0.1"
 ```
 
 默认 feature 会启用 `reqwest` 传输层和 `rustls`：
 
 ```toml
 [dependencies]
-linger-openai-sdk = { path = "../linger-openai-sdk", features = ["reqwest-transport", "rustls-tls"] }
+linger-openai-sdk = { version = "0.1", features = ["reqwest-transport", "rustls-tls"] }
 ```
 
 如果你要禁用默认传输层并自己提供 `Transport`：
 
 ```toml
 [dependencies]
-linger-openai-sdk = { path = "../linger-openai-sdk", default-features = false }
+linger-openai-sdk = { version = "0.1", default-features = false }
 ```
 
 最低 Rust 版本：`1.82`。

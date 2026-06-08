@@ -36,25 +36,25 @@ This SDK currently documents and implements the main user-facing APIs. Organizat
 
 ## Installation
 
-This repository is currently used as a local crate. Add it as a path dependency:
+After publication to crates.io, add it as a version dependency:
 
 ```toml
 [dependencies]
-linger-openai-sdk = { path = "../linger-openai-sdk" }
+linger-openai-sdk = "0.1"
 ```
 
 Default features enable the `reqwest` transport and `rustls`:
 
 ```toml
 [dependencies]
-linger-openai-sdk = { path = "../linger-openai-sdk", features = ["reqwest-transport", "rustls-tls"] }
+linger-openai-sdk = { version = "0.1", features = ["reqwest-transport", "rustls-tls"] }
 ```
 
 To disable the default transport and provide your own `Transport` implementation:
 
 ```toml
 [dependencies]
-linger-openai-sdk = { path = "../linger-openai-sdk", default-features = false }
+linger-openai-sdk = { version = "0.1", default-features = false }
 ```
 
 Minimum supported Rust version: `1.82`.

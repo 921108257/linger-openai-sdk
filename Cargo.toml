@@ -5,6 +5,10 @@ edition = "2021"
 rust-version = "1.82"
 license = "MIT OR Apache-2.0"
 description = "Rust-native SDK for OpenAI APIs."
+readme = "README.md"
+documentation = "https://docs.rs/linger-openai-sdk"
+keywords = ["openai", "sdk", "api", "async", "rust"]
+categories = ["api-bindings", "asynchronous"]
 
 [features]
 default = ["reqwest-transport", "rustls-tls"]
