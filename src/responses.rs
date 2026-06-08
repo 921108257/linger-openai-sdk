@@ -32,6 +32,10 @@ pub struct CreateResponseRequest {
     /// 中文：用于多轮会话状态的可选上一条响应 ID。
     #[serde(skip_serializing_if = "Option::is_none")]
     pub previous_response_id: Option<String>,
+    /// EN: Optional conversation this response should belong to.
+    /// 中文：此响应应归属的可选 conversation。
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub conversation: Option<ResponseConversation>,
     /// EN: Optional tools the model may call while generating the response.
     /// 中文：模型生成响应时可以调用的可选工具列表。
     #[serde(skip_serializing_if = "Vec::is_empty")]
@@ -133,6 +137,7 @@ pub struct CreateResponseRequestBuilder {
     instructions: Option<String>,
     personality: Option<String>,
     previous_response_id: Option<String>,
+    conversation: Option<ResponseConversation>,
     tools: Vec<Value>,
     tool_choice: Option<ResponseToolChoice>,
     max_output_tokens: Option<u32>,
@@ -186,6 +191,13 @@ impl CreateResponseRequestBuilder {
     /// 中文：设置用于多轮会话状态的上一条响应 ID。
     pub fn previous_response_id(mut self, previous_response_id: impl Into<String>) -> Self {
         self.previous_response_id = Some(previous_response_id.into());
+        self
+    }
+
+    /// EN: Sets the conversation this response should belong to.
+    /// 中文：设置此响应应归属的 conversation。
+    pub fn conversation(mut self, conversation: impl Into<ResponseConversation>) -> Self {
+        self.conversation = Some(conversation.into());
         self
     }
 
@@ -358,6 +370,9 @@ impl CreateResponseRequestBuilder {
         validate_optional_string("prompt_cache_key", self.prompt_cache_key.as_deref())?;
         validate_optional_string("safety_identifier", self.safety_identifier.as_deref())?;
         validate_optional_string("personality", self.personality.as_deref())?;
+        if let Some(conversation) = &self.conversation {
+            validate_optional_string("conversation", Some(conversation.id()))?;
+        }
         validate_json_items("tools", &self.tools)?;
         if self
             .personality
@@ -385,6 +400,7 @@ impl CreateResponseRequestBuilder {
             instructions: self.instructions,
             personality: self.personality,
             previous_response_id: self.previous_response_id,
+            conversation: self.conversation,
             tools: self.tools,
             tool_choice: self.tool_choice,
             max_output_tokens: self.max_output_tokens,
@@ -459,6 +475,37 @@ pub enum ResponseTruncation {
     /// EN: Disable truncation and let oversized inputs fail.
     /// 中文：禁用截断，让超出上下文限制的输入失败。
     Disabled,
+}
+
+/// EN: Conversation selector for a Responses API request.
+/// 中文：Responses API 请求的 conversation 选择器。
+#[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
+#[serde(untagged)]
+#[non_exhaustive]
+pub enum ResponseConversation {
+    /// EN: Use the conversation with this id.
+    /// 中文：使用此 ID 对应的 conversation。
+    Id(String),
+}
+
+impl ResponseConversation {
+    fn id(&self) -> &str {
+        match self {
+            Self::Id(id) => id,
+        }
+    }
+}
+
+impl From<String> for ResponseConversation {
+    fn from(value: String) -> Self {
+        Self::Id(value)
+    }
+}
+
+impl From<&str> for ResponseConversation {
+    fn from(value: &str) -> Self {
+        Self::Id(value.to_string())
+    }
 }
 
 /// EN: Tool selection mode for a Responses API request.
