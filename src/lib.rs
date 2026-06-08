@@ -167,8 +167,9 @@ pub use crate::responses::{
     ResponseReasoningEffort, ResponseReasoningSummary, ResponseServiceTier, ResponseStream,
     ResponseStreamEvent, ResponseStreamItem, ResponseTextConfig, ResponseTextFormat,
     ResponseTextJsonSchemaFormat, ResponseTextVerbosity, ResponseTool, ResponseToolChoice,
-    ResponseTruncation, ResponseUsage, ResponseWebSearchContextSize, ResponseWebSearchTool,
-    ResponseWebSearchToolType, StreamOptions, StreamOptionsBuilder,
+    ResponseToolSearchExecution, ResponseToolSearchTool, ResponseTruncation, ResponseUsage,
+    ResponseWebSearchContextSize, ResponseWebSearchTool, ResponseWebSearchToolType, StreamOptions,
+    StreamOptionsBuilder,
 };
 pub use crate::retry::{NoopRetrySleeper, RetryDecision, RetryPolicy, RetrySleeper};
 pub use crate::skills::{

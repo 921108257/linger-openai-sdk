@@ -844,6 +844,15 @@ impl From<ResponseNamespaceTool> for ResponseTool {
     }
 }
 
+impl From<ResponseToolSearchTool> for ResponseTool {
+    fn from(tool: ResponseToolSearchTool) -> Self {
+        Self {
+            value: serde_json::to_value(tool)
+                .expect("serializing a response tool search tool should not fail"),
+        }
+    }
+}
+
 impl From<ResponseCodeInterpreterTool> for ResponseTool {
     fn from(tool: ResponseCodeInterpreterTool) -> Self {
         Self {
@@ -1173,6 +1182,94 @@ impl ResponseNamespaceTool {
             .collect();
         self
     }
+}
+
+/// EN: Tool-search tool definition for deferred Responses API tools.
+/// 中文：用于延迟 Responses API 工具的 tool-search 工具定义。
+#[derive(Clone, Debug, Serialize, PartialEq)]
+#[non_exhaustive]
+pub struct ResponseToolSearchTool {
+    #[serde(rename = "type")]
+    kind: &'static str,
+    /// EN: Whether tool search is executed by the server or client.
+    /// 中文：工具搜索由服务器还是客户端执行。
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub execution: Option<ResponseToolSearchExecution>,
+    /// EN: Optional description shown to the model.
+    /// 中文：展示给模型的可选描述。
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub description: Option<String>,
+    /// EN: Optional parameter schema for client-executed tool search.
+    /// 中文：客户端执行工具搜索时使用的可选参数 schema。
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub parameters: Option<Value>,
+}
+
+impl ResponseToolSearchTool {
+    /// EN: Creates a tool-search tool without an execution hint.
+    /// 中文：创建不带执行位置提示的 tool-search 工具。
+    pub fn new() -> Self {
+        Self {
+            kind: "tool_search",
+            execution: None,
+            description: None,
+            parameters: None,
+        }
+    }
+
+    /// EN: Creates a server-executed tool-search tool.
+    /// 中文：创建由服务器执行的 tool-search 工具。
+    pub fn server() -> Self {
+        Self::new().execution(ResponseToolSearchExecution::Server)
+    }
+
+    /// EN: Creates a client-executed tool-search tool.
+    /// 中文：创建由客户端执行的 tool-search 工具。
+    pub fn client() -> Self {
+        Self::new().execution(ResponseToolSearchExecution::Client)
+    }
+
+    /// EN: Sets the tool-search execution location.
+    /// 中文：设置 tool-search 的执行位置。
+    pub fn execution(mut self, execution: ResponseToolSearchExecution) -> Self {
+        self.execution = Some(execution);
+        self
+    }
+
+    /// EN: Sets the description shown to the model.
+    /// 中文：设置展示给模型的描述。
+    pub fn description(mut self, description: impl Into<String>) -> Self {
+        self.description = Some(description.into());
+        self
+    }
+
+    /// EN: Sets the parameter schema for client-executed tool search.
+    /// 中文：设置客户端执行工具搜索时使用的参数 schema。
+    pub fn parameters(mut self, parameters: Value) -> Self {
+        self.parameters = Some(parameters);
+        self
+    }
+}
+
+impl Default for ResponseToolSearchTool {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+/// EN: Execution location for Responses API tool search.
+/// 中文：Responses API tool search 的执行位置。
+#[derive(Clone, Copy, Debug, Deserialize, Serialize, PartialEq, Eq)]
+#[non_exhaustive]
+pub enum ResponseToolSearchExecution {
+    /// EN: Execute tool search on the server.
+    /// 中文：在服务器执行工具搜索。
+    #[serde(rename = "server")]
+    Server,
+    /// EN: Execute tool search on the client.
+    /// 中文：在客户端执行工具搜索。
+    #[serde(rename = "client")]
+    Client,
 }
 
 /// EN: Function tool definition for Responses API tool calling.
@@ -3667,6 +3764,7 @@ fn validate_tools(tools: &[Value]) -> Result<(), LingerError> {
             Some("function") => validate_function_tool(object)?,
             Some("custom") => validate_custom_tool(object)?,
             Some("namespace") => validate_namespace_tool(object)?,
+            Some("tool_search") => validate_tool_search_tool(object)?,
             Some("file_search") => validate_file_search_tool(object)?,
             Some("computer_use_preview") => validate_computer_use_preview_tool(object)?,
             Some("code_interpreter") => validate_code_interpreter_tool(object)?,
@@ -3744,6 +3842,39 @@ fn validate_custom_tool_format(format: &Value) -> Result<(), LingerError> {
             "custom tool format type has an unsupported value",
         )),
     }
+}
+
+fn validate_tool_search_tool(object: &serde_json::Map<String, Value>) -> Result<(), LingerError> {
+    if let Some(execution) = object.get("execution") {
+        let Some(execution) = execution.as_str() else {
+            return Err(LingerError::invalid_config(
+                "tool_search execution must be a string",
+            ));
+        };
+        if !matches!(execution, "server" | "client") {
+            return Err(LingerError::invalid_config(
+                "tool_search execution has an unsupported value",
+            ));
+        }
+    }
+    if let Some(description) = object.get("description") {
+        if !(description.is_string() || description.is_null()) {
+            return Err(LingerError::invalid_config(
+                "tool_search description must be a string or null",
+            ));
+        }
+        if let Some(description) = description.as_str() {
+            validate_optional_string("tool_search description", Some(description))?;
+        }
+    }
+    if let Some(parameters) = object.get("parameters") {
+        if !(parameters.is_object() || parameters.is_null()) {
+            return Err(LingerError::invalid_config(
+                "tool_search parameters must be a JSON object or null",
+            ));
+        }
+    }
+    Ok(())
 }
 
 fn validate_namespace_tool(object: &serde_json::Map<String, Value>) -> Result<(), LingerError> {
