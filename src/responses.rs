@@ -32,6 +32,10 @@ pub struct CreateResponseRequest {
     /// 中文：用于多轮会话状态的可选上一条响应 ID。
     #[serde(skip_serializing_if = "Option::is_none")]
     pub previous_response_id: Option<String>,
+    /// EN: Optional tools the model may call while generating the response.
+    /// 中文：模型生成响应时可以调用的可选工具列表。
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub tools: Vec<Value>,
     /// EN: Optional upper bound for generated output tokens.
     /// 中文：生成输出 token 数量的可选上限。
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -125,6 +129,7 @@ pub struct CreateResponseRequestBuilder {
     instructions: Option<String>,
     personality: Option<String>,
     previous_response_id: Option<String>,
+    tools: Vec<Value>,
     max_output_tokens: Option<u32>,
     store: Option<bool>,
     metadata: BTreeMap<String, String>,
@@ -176,6 +181,13 @@ impl CreateResponseRequestBuilder {
     /// 中文：设置用于多轮会话状态的上一条响应 ID。
     pub fn previous_response_id(mut self, previous_response_id: impl Into<String>) -> Self {
         self.previous_response_id = Some(previous_response_id.into());
+        self
+    }
+
+    /// EN: Sets the tools the model may call while generating the response.
+    /// 中文：设置模型生成响应时可以调用的工具列表。
+    pub fn tools(mut self, tools: impl IntoIterator<Item = Value>) -> Self {
+        self.tools = tools.into_iter().collect();
         self
     }
 
@@ -334,6 +346,7 @@ impl CreateResponseRequestBuilder {
         validate_optional_string("prompt_cache_key", self.prompt_cache_key.as_deref())?;
         validate_optional_string("safety_identifier", self.safety_identifier.as_deref())?;
         validate_optional_string("personality", self.personality.as_deref())?;
+        validate_json_items("tools", &self.tools)?;
         if self
             .personality
             .as_deref()
@@ -360,6 +373,7 @@ impl CreateResponseRequestBuilder {
             instructions: self.instructions,
             personality: self.personality,
             previous_response_id: self.previous_response_id,
+            tools: self.tools,
             max_output_tokens: self.max_output_tokens,
             store: self.store,
             metadata: self.metadata,
@@ -1431,6 +1445,15 @@ fn validate_metadata(metadata: &BTreeMap<String, String>) -> Result<(), LingerEr
                 "metadata values must be at most 512 characters",
             ));
         }
+    }
+    Ok(())
+}
+
+fn validate_json_items(name: &str, values: &[Value]) -> Result<(), LingerError> {
+    if values.iter().any(Value::is_null) {
+        return Err(LingerError::invalid_config(format!(
+            "{name} must not contain null"
+        )));
     }
     Ok(())
 }
