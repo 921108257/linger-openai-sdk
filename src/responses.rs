@@ -799,6 +799,15 @@ impl From<ResponseFileSearchTool> for ResponseTool {
     }
 }
 
+impl From<ResponseCodeInterpreterTool> for ResponseTool {
+    fn from(tool: ResponseCodeInterpreterTool) -> Self {
+        Self {
+            value: serde_json::to_value(tool)
+                .expect("serializing a response code interpreter tool should not fail"),
+        }
+    }
+}
+
 impl From<ResponseWebSearchTool> for ResponseTool {
     fn from(tool: ResponseWebSearchTool) -> Self {
         Self {
@@ -931,6 +940,177 @@ impl ResponseFileSearchTool {
         self.filters = Some(filters);
         self
     }
+}
+
+/// EN: Code interpreter tool definition for Responses API built-in Python execution.
+/// 中文：Responses API 内置 Python 执行使用的 code_interpreter 工具定义。
+#[derive(Clone, Debug, Serialize, PartialEq)]
+#[non_exhaustive]
+pub struct ResponseCodeInterpreterTool {
+    #[serde(rename = "type")]
+    kind: &'static str,
+    /// EN: Code interpreter container id or auto container configuration.
+    /// 中文：code interpreter 容器 ID 或自动容器配置。
+    pub container: ResponseCodeInterpreterContainer,
+}
+
+impl ResponseCodeInterpreterTool {
+    /// EN: Creates a code interpreter tool that reuses an existing container id.
+    /// 中文：创建复用已有容器 ID 的 code_interpreter 工具。
+    pub fn container_id(container_id: impl Into<String>) -> Self {
+        Self {
+            kind: "code_interpreter",
+            container: ResponseCodeInterpreterContainer::Id(container_id.into()),
+        }
+    }
+
+    /// EN: Creates a code interpreter tool with an automatically managed container.
+    /// 中文：创建使用自动托管容器的 code_interpreter 工具。
+    pub fn auto() -> Self {
+        Self::auto_container(ResponseCodeInterpreterAutoContainer::new())
+    }
+
+    /// EN: Creates a code interpreter tool from an auto container configuration.
+    /// 中文：使用自动容器配置创建 code_interpreter 工具。
+    pub fn auto_container(container: ResponseCodeInterpreterAutoContainer) -> Self {
+        Self {
+            kind: "code_interpreter",
+            container: ResponseCodeInterpreterContainer::Auto(container),
+        }
+    }
+
+    /// EN: Sets uploaded file ids for the auto container.
+    /// 中文：设置自动容器可访问的上传文件 ID。
+    pub fn file_ids<I, S>(mut self, file_ids: I) -> Self
+    where
+        I: IntoIterator<Item = S>,
+        S: Into<String>,
+    {
+        if let ResponseCodeInterpreterContainer::Auto(container) = &mut self.container {
+            container.file_ids = file_ids.into_iter().map(Into::into).collect();
+        }
+        self
+    }
+
+    /// EN: Sets the memory limit for the auto container.
+    /// 中文：设置自动容器的内存限制。
+    pub fn memory_limit(mut self, memory_limit: ResponseCodeInterpreterMemoryLimit) -> Self {
+        if let ResponseCodeInterpreterContainer::Auto(container) = &mut self.container {
+            container.memory_limit = Some(memory_limit);
+        }
+        self
+    }
+
+    /// EN: Sets raw network policy configuration for the auto container.
+    /// 中文：设置自动容器的原始网络策略配置。
+    pub fn network_policy(mut self, network_policy: Value) -> Self {
+        if let ResponseCodeInterpreterContainer::Auto(container) = &mut self.container {
+            container.network_policy = Some(network_policy);
+        }
+        self
+    }
+}
+
+/// EN: Code interpreter container selector.
+/// 中文：code interpreter 容器选择器。
+#[derive(Clone, Debug, Serialize, PartialEq)]
+#[serde(untagged)]
+#[non_exhaustive]
+pub enum ResponseCodeInterpreterContainer {
+    /// EN: Existing container id.
+    /// 中文：已有容器 ID。
+    Id(String),
+    /// EN: Automatically managed container configuration.
+    /// 中文：自动托管容器配置。
+    Auto(ResponseCodeInterpreterAutoContainer),
+}
+
+/// EN: Auto container configuration for a code interpreter tool.
+/// 中文：code interpreter 工具的自动容器配置。
+#[derive(Clone, Debug, Serialize, PartialEq)]
+#[non_exhaustive]
+pub struct ResponseCodeInterpreterAutoContainer {
+    #[serde(rename = "type")]
+    kind: &'static str,
+    /// EN: Uploaded file ids to make available to Python code.
+    /// 中文：提供给 Python 代码使用的上传文件 ID。
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub file_ids: Vec<String>,
+    /// EN: Optional memory limit for the container.
+    /// 中文：容器的可选内存限制。
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub memory_limit: Option<ResponseCodeInterpreterMemoryLimit>,
+    /// EN: Optional raw network policy for the container.
+    /// 中文：容器的可选原始网络策略。
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub network_policy: Option<Value>,
+}
+
+impl ResponseCodeInterpreterAutoContainer {
+    /// EN: Creates an empty auto container configuration.
+    /// 中文：创建空的自动容器配置。
+    pub fn new() -> Self {
+        Self {
+            kind: "auto",
+            file_ids: Vec::new(),
+            memory_limit: None,
+            network_policy: None,
+        }
+    }
+
+    /// EN: Sets uploaded file ids for the auto container.
+    /// 中文：设置自动容器可访问的上传文件 ID。
+    pub fn file_ids<I, S>(mut self, file_ids: I) -> Self
+    where
+        I: IntoIterator<Item = S>,
+        S: Into<String>,
+    {
+        self.file_ids = file_ids.into_iter().map(Into::into).collect();
+        self
+    }
+
+    /// EN: Sets the memory limit for the auto container.
+    /// 中文：设置自动容器的内存限制。
+    pub fn memory_limit(mut self, memory_limit: ResponseCodeInterpreterMemoryLimit) -> Self {
+        self.memory_limit = Some(memory_limit);
+        self
+    }
+
+    /// EN: Sets raw network policy configuration for the auto container.
+    /// 中文：设置自动容器的原始网络策略配置。
+    pub fn network_policy(mut self, network_policy: Value) -> Self {
+        self.network_policy = Some(network_policy);
+        self
+    }
+}
+
+impl Default for ResponseCodeInterpreterAutoContainer {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+/// EN: Memory limit for a code interpreter auto container.
+/// 中文：code interpreter 自动容器的内存限制。
+#[derive(Clone, Copy, Debug, Deserialize, Serialize, PartialEq, Eq)]
+#[non_exhaustive]
+pub enum ResponseCodeInterpreterMemoryLimit {
+    /// EN: One gigabyte memory limit.
+    /// 中文：1GB 内存限制。
+    #[serde(rename = "1g")]
+    OneGigabyte,
+    /// EN: Four gigabyte memory limit.
+    /// 中文：4GB 内存限制。
+    #[serde(rename = "4g")]
+    FourGigabytes,
+    /// EN: Sixteen gigabyte memory limit.
+    /// 中文：16GB 内存限制。
+    #[serde(rename = "16g")]
+    SixteenGigabytes,
+    /// EN: Sixty-four gigabyte memory limit.
+    /// 中文：64GB 内存限制。
+    #[serde(rename = "64g")]
+    SixtyFourGigabytes,
 }
 
 /// EN: Web search tool definition for Responses API built-in web search.
@@ -2543,6 +2723,7 @@ fn validate_tools(tools: &[Value]) -> Result<(), LingerError> {
         match object.get("type").and_then(Value::as_str) {
             Some("function") => validate_function_tool(object)?,
             Some("file_search") => validate_file_search_tool(object)?,
+            Some("code_interpreter") => validate_code_interpreter_tool(object)?,
             Some(
                 "web_search"
                 | "web_search_2025_08_26"
@@ -2620,6 +2801,109 @@ fn validate_file_search_tool(object: &serde_json::Map<String, Value>) -> Result<
         }
     }
     Ok(())
+}
+
+fn validate_code_interpreter_tool(
+    object: &serde_json::Map<String, Value>,
+) -> Result<(), LingerError> {
+    let container = object.get("container").ok_or_else(|| {
+        LingerError::invalid_config("code_interpreter tools must include container")
+    })?;
+    if container.is_null() {
+        return Err(LingerError::invalid_config(
+            "code_interpreter container must not be null",
+        ));
+    }
+    if let Some(container_id) = container.as_str() {
+        validate_optional_string("code_interpreter container", Some(container_id))?;
+        return Ok(());
+    }
+    let container = container.as_object().ok_or_else(|| {
+        LingerError::invalid_config("code_interpreter container must be a string or object")
+    })?;
+    let container_type = container
+        .get("type")
+        .and_then(Value::as_str)
+        .unwrap_or_default();
+    if container_type != "auto" {
+        return Err(LingerError::invalid_config(
+            "code_interpreter auto container type must be auto",
+        ));
+    }
+    if let Some(file_ids) = container.get("file_ids") {
+        let file_ids = file_ids.as_array().ok_or_else(|| {
+            LingerError::invalid_config("code_interpreter file_ids must be an array")
+        })?;
+        if file_ids.len() > 50 {
+            return Err(LingerError::invalid_config(
+                "code_interpreter file_ids must contain at most 50 entries",
+            ));
+        }
+        for file_id in file_ids {
+            let Some(file_id) = file_id.as_str() else {
+                return Err(LingerError::invalid_config(
+                    "code_interpreter file_ids must contain strings",
+                ));
+            };
+            validate_optional_string("code_interpreter file_ids", Some(file_id))?;
+        }
+    }
+    if let Some(memory_limit) = container.get("memory_limit") {
+        if !memory_limit.is_null() {
+            let Some(memory_limit) = memory_limit.as_str() else {
+                return Err(LingerError::invalid_config(
+                    "code_interpreter memory_limit must be a string",
+                ));
+            };
+            if !matches!(memory_limit, "1g" | "4g" | "16g" | "64g") {
+                return Err(LingerError::invalid_config(
+                    "code_interpreter memory_limit must be one of 1g, 4g, 16g, or 64g",
+                ));
+            }
+        }
+    }
+    if let Some(network_policy) = container.get("network_policy") {
+        validate_code_interpreter_network_policy(network_policy)?;
+    }
+    Ok(())
+}
+
+fn validate_code_interpreter_network_policy(network_policy: &Value) -> Result<(), LingerError> {
+    if network_policy.is_null() {
+        return Err(LingerError::invalid_config(
+            "code_interpreter network_policy must not be null",
+        ));
+    }
+    let policy = network_policy.as_object().ok_or_else(|| {
+        LingerError::invalid_config("code_interpreter network_policy must be a JSON object")
+    })?;
+    match policy.get("type").and_then(Value::as_str) {
+        Some("disabled") => Ok(()),
+        Some("allowlist") => {
+            if let Some(domains) = policy.get("allowed_domains") {
+                let domains = domains.as_array().ok_or_else(|| {
+                    LingerError::invalid_config("code_interpreter allowed_domains must be an array")
+                })?;
+                if domains.is_empty() {
+                    return Err(LingerError::invalid_config(
+                        "code_interpreter allowed_domains must not be empty",
+                    ));
+                }
+                for domain in domains {
+                    let Some(domain) = domain.as_str() else {
+                        return Err(LingerError::invalid_config(
+                            "code_interpreter allowed_domains must contain strings",
+                        ));
+                    };
+                    validate_optional_string("code_interpreter allowed_domains", Some(domain))?;
+                }
+            }
+            Ok(())
+        }
+        _ => Err(LingerError::invalid_config(
+            "code_interpreter network_policy type must be disabled or allowlist",
+        )),
+    }
 }
 
 fn validate_web_search_tool(object: &serde_json::Map<String, Value>) -> Result<(), LingerError> {
