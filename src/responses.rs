@@ -655,6 +655,13 @@ pub enum ResponseToolChoice {
         /// 中文：要调用的 function 名称。
         name: String,
     },
+    /// EN: Force the model to call a named custom tool.
+    /// 中文：强制模型调用指定名称的 custom 工具。
+    Custom {
+        /// EN: Custom tool name to call.
+        /// 中文：要调用的 custom 工具名称。
+        name: String,
+    },
 }
 
 impl ResponseToolChoice {
@@ -668,6 +675,12 @@ impl ResponseToolChoice {
     /// 中文：为提供的 function 名称创建工具选择。
     pub fn function(name: impl Into<String>) -> Self {
         Self::Function { name: name.into() }
+    }
+
+    /// EN: Creates a custom tool choice for the provided custom tool name.
+    /// 中文：为提供的 custom 工具名称创建工具选择。
+    pub fn custom(name: impl Into<String>) -> Self {
+        Self::Custom { name: name.into() }
     }
 }
 
@@ -688,6 +701,12 @@ impl Serialize for ResponseToolChoice {
             Self::Function { name } => {
                 let mut state = serializer.serialize_struct("ResponseToolChoiceFunction", 2)?;
                 state.serialize_field("type", "function")?;
+                state.serialize_field("name", name)?;
+                state.end()
+            }
+            Self::Custom { name } => {
+                let mut state = serializer.serialize_struct("ResponseToolChoiceCustom", 2)?;
+                state.serialize_field("type", "custom")?;
                 state.serialize_field("name", name)?;
                 state.end()
             }
@@ -726,6 +745,12 @@ impl<'de> Deserialize<'de> for ResponseToolChoice {
                 .ok_or_else(|| serde::de::Error::missing_field("name"))?;
             return Ok(Self::Function { name });
         }
+        if object.tool_type == "custom" {
+            let name = object
+                .name
+                .ok_or_else(|| serde::de::Error::missing_field("name"))?;
+            return Ok(Self::Custom { name });
+        }
         if let Some(tool_type) = ResponseHostedToolChoice::from_wire_type(&object.tool_type) {
             return Ok(Self::HostedTool { tool_type });
         }
@@ -744,6 +769,7 @@ impl<'de> Deserialize<'de> for ResponseToolChoice {
                 "image_generation",
                 "code_interpreter",
                 "function",
+                "custom",
             ],
         ))
     }
