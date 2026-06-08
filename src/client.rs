@@ -48,10 +48,11 @@ use crate::images::{
 use crate::models::{Model, ModelDeletion, ModelsPage};
 use crate::moderations::{CreateModerationRequest, ModerationCreateResponse};
 use crate::realtime::{
-    CreateRealtimeCallReferRequest, CreateRealtimeClientSecretRequest,
+    CreateRealtimeCallReferRequest, CreateRealtimeCallRequest, CreateRealtimeClientSecretRequest,
     CreateRealtimeSessionRequest, CreateRealtimeTranscriptionSessionRequest,
-    CreateRealtimeTranslationClientSecretRequest, RealtimeClientSecret, RealtimeSession,
-    RealtimeTranscriptionSession, RealtimeTranslationClientSecret, RejectRealtimeCallRequest,
+    CreateRealtimeTranslationClientSecretRequest, RealtimeCallSdpAnswer, RealtimeClientSecret,
+    RealtimeSession, RealtimeTranscriptionSession, RealtimeTranslationClientSecret,
+    RejectRealtimeCallRequest,
 };
 use crate::responses::{
     CompactResponseRequest, CreateResponseInputTokensRequest, CreateResponseRequest, Response,
@@ -3170,6 +3171,27 @@ pub struct RealtimeCallsResource {
 }
 
 impl RealtimeCallsResource {
+    /// EN: Creates a realtime call with `POST /v1/realtime/calls`.
+    /// 中文：使用 `POST /v1/realtime/calls` 创建 realtime call。
+    pub async fn create(
+        &self,
+        request: CreateRealtimeCallRequest,
+    ) -> Result<RealtimeCallSdpAnswer, LingerError> {
+        let client = Client {
+            config: self.config.clone(),
+            transport: self.transport.clone(),
+        };
+        let mut http_request = client.build_empty_request(HttpMethod::Post, "/v1/realtime/calls");
+        request.apply_body(&mut http_request)?;
+        let response = self.transport.send(http_request).await?;
+        let (status, headers, body) = response.into_bytes().await?;
+        if !(200..300).contains(&status) {
+            return Err(parse_api_error(status, headers, &body));
+        }
+        let request_id = request_id_from_headers(&headers);
+        RealtimeCallSdpAnswer::from_parts(&headers, request_id, body)
+    }
+
     /// EN: Accepts an incoming realtime call with `POST /v1/realtime/calls/{call_id}/accept`.
     /// 中文：使用 `POST /v1/realtime/calls/{call_id}/accept` 接听传入的 realtime call。
     pub async fn accept(
