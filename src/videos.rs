@@ -1,6 +1,7 @@
-use crate::transport::BodyStream;
+use crate::transport::{BodyStream, HttpRequest};
 use crate::LingerError;
 use crate::RequestId;
+use bytes::Bytes;
 use serde::{Deserialize, Serialize};
 
 /// EN: Video job metadata returned by the Videos API.
@@ -419,6 +420,139 @@ impl CreateVideoRemixRequestBuilder {
     }
 }
 
+/// EN: Uploadable video file bytes and multipart metadata.
+/// 中文：可上传视频文件字节及 multipart 元数据。
+#[derive(Clone, Debug, PartialEq, Eq)]
+#[non_exhaustive]
+pub struct VideoUpload {
+    /// EN: Filename sent in the multipart part.
+    /// 中文：multipart 分段中发送的文件名。
+    pub filename: String,
+    /// EN: Content type sent for the video part.
+    /// 中文：视频分段发送的内容类型。
+    pub content_type: String,
+    content: Bytes,
+}
+
+impl VideoUpload {
+    /// EN: Creates an upload from already available bytes without copying them.
+    /// 中文：通过已可用字节创建上传对象，不复制这些字节。
+    pub fn from_bytes(
+        filename: impl Into<String>,
+        content: impl Into<Bytes>,
+    ) -> Result<Self, LingerError> {
+        let filename = filename.into();
+        validate_header_param("filename", &filename)?;
+        Ok(Self {
+            filename,
+            content_type: "application/octet-stream".to_string(),
+            content: content.into(),
+        })
+    }
+
+    /// EN: Sets the video part content type.
+    /// 中文：设置视频分段的内容类型。
+    pub fn content_type(mut self, content_type: impl Into<String>) -> Result<Self, LingerError> {
+        let content_type = content_type.into();
+        validate_header_value("content_type", &content_type)?;
+        self.content_type = content_type;
+        Ok(self)
+    }
+
+    /// EN: Returns the video bytes as a cheap `Bytes` clone.
+    /// 中文：以廉价 `Bytes` 克隆返回视频字节。
+    pub fn bytes(&self) -> Bytes {
+        self.content.clone()
+    }
+}
+
+/// EN: Request body for `POST /v1/videos/characters`.
+/// 中文：`POST /v1/videos/characters` 的请求体。
+#[derive(Clone, Debug, PartialEq, Eq)]
+#[non_exhaustive]
+pub struct CreateVideoCharacterRequest {
+    /// EN: Display name for the created character.
+    /// 中文：创建后角色的显示名称。
+    pub name: String,
+    /// EN: Uploaded video used to create the character.
+    /// 中文：用于创建角色的上传视频。
+    pub video: VideoUpload,
+}
+
+impl CreateVideoCharacterRequest {
+    /// EN: Starts building a video character creation request.
+    /// 中文：开始构建 video character 创建请求。
+    pub fn builder() -> CreateVideoCharacterRequestBuilder {
+        CreateVideoCharacterRequestBuilder::default()
+    }
+
+    pub(crate) fn apply_multipart_body(&self, request: &mut HttpRequest) {
+        let boundary = video_multipart_boundary(&self.name, &self.video.content);
+        request.insert_header(
+            "content-type",
+            format!("multipart/form-data; boundary={boundary}"),
+        );
+        request.set_body_stream(self.multipart_stream(boundary));
+    }
+
+    fn multipart_stream(
+        &self,
+        boundary: String,
+    ) -> impl futures_core::Stream<Item = Result<Bytes, LingerError>> {
+        let mut chunks = Vec::new();
+        chunks.push(Ok(Bytes::from(format!(
+            "--{boundary}\r\nContent-Disposition: form-data; name=\"name\"\r\n\r\n{}\r\n",
+            self.name
+        ))));
+        chunks.push(Ok(Bytes::from(format!(
+            "--{boundary}\r\nContent-Disposition: form-data; name=\"video\"; filename=\"{}\"\r\nContent-Type: {}\r\n\r\n",
+            escape_multipart_param(&self.video.filename),
+            self.video.content_type
+        ))));
+        chunks.push(Ok(self.video.content.clone()));
+        chunks.push(Ok(Bytes::from(format!("\r\n--{boundary}--\r\n"))));
+        futures_util::stream::iter(chunks)
+    }
+}
+
+/// EN: Builder for video character creation requests.
+/// 中文：video character 创建请求的构建器。
+#[derive(Clone, Debug, Default)]
+#[non_exhaustive]
+pub struct CreateVideoCharacterRequestBuilder {
+    name: Option<String>,
+    video: Option<VideoUpload>,
+}
+
+impl CreateVideoCharacterRequestBuilder {
+    /// EN: Sets the display name for the character.
+    /// 中文：设置角色显示名称。
+    pub fn name(mut self, name: impl Into<String>) -> Self {
+        self.name = Some(name.into());
+        self
+    }
+
+    /// EN: Sets the uploaded video used to create the character.
+    /// 中文：设置用于创建角色的上传视频。
+    pub fn video(mut self, video: VideoUpload) -> Self {
+        self.video = Some(video);
+        self
+    }
+
+    /// EN: Builds and validates the request.
+    /// 中文：构建并校验请求。
+    pub fn build(self) -> Result<CreateVideoCharacterRequest, LingerError> {
+        let name = self
+            .name
+            .filter(|value| !value.trim().is_empty())
+            .ok_or_else(|| LingerError::invalid_config("name is required"))?;
+        let video = self
+            .video
+            .ok_or_else(|| LingerError::invalid_config("video is required"))?;
+        Ok(CreateVideoCharacterRequest { name, video })
+    }
+}
+
 /// EN: Video character metadata returned by the Videos API.
 /// 中文：Videos API 返回的视频角色元数据。
 #[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
@@ -547,4 +681,46 @@ impl VideoContentVariant {
             Self::Spritesheet => "spritesheet",
         }
     }
+}
+
+fn video_multipart_boundary(name: &str, content: &Bytes) -> String {
+    for counter in 0.. {
+        let boundary = format!("linger-openai-sdk-video-boundary-{counter}");
+        let boundary_bytes = boundary.as_bytes();
+        if !contains_bytes(name.as_bytes(), boundary_bytes)
+            && !contains_bytes(content, boundary_bytes)
+        {
+            return boundary;
+        }
+    }
+    unreachable!("unbounded boundary counter")
+}
+
+fn contains_bytes(haystack: &[u8], needle: &[u8]) -> bool {
+    if needle.is_empty() {
+        return true;
+    }
+    haystack
+        .windows(needle.len())
+        .any(|window| window == needle)
+}
+
+fn validate_header_param(name: &str, value: &str) -> Result<(), LingerError> {
+    if value.trim().is_empty() {
+        return Err(LingerError::invalid_config(format!("{name} is required")));
+    }
+    validate_header_value(name, value)
+}
+
+fn validate_header_value(name: &str, value: &str) -> Result<(), LingerError> {
+    if value.contains('\r') || value.contains('\n') {
+        return Err(LingerError::invalid_config(format!(
+            "{name} must not contain CR or LF"
+        )));
+    }
+    Ok(())
+}
+
+fn escape_multipart_param(value: &str) -> String {
+    value.replace('\\', "\\\\").replace('"', "\\\"")
 }

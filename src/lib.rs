@@ -213,9 +213,10 @@ pub use crate::vector_stores::{
     VectorStoreSearchResult,
 };
 pub use crate::videos::{
-    CreateVideoEditRequest, CreateVideoEditRequestBuilder, CreateVideoExtensionRequest,
-    CreateVideoExtensionRequestBuilder, CreateVideoRemixRequest, CreateVideoRemixRequestBuilder,
-    CreateVideoRequest, CreateVideoRequestBuilder, Video, VideoCharacter, VideoContent,
-    VideoContentVariant, VideoDeletion, VideoError, VideoPage, VideoReferenceInput,
+    CreateVideoCharacterRequest, CreateVideoCharacterRequestBuilder, CreateVideoEditRequest,
+    CreateVideoEditRequestBuilder, CreateVideoExtensionRequest, CreateVideoExtensionRequestBuilder,
+    CreateVideoRemixRequest, CreateVideoRemixRequestBuilder, CreateVideoRequest,
+    CreateVideoRequestBuilder, Video, VideoCharacter, VideoContent, VideoContentVariant,
+    VideoDeletion, VideoError, VideoPage, VideoReferenceInput, VideoUpload,
 };
 pub use crate::webhooks::WebhookVerifier;

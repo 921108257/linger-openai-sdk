@@ -84,9 +84,9 @@ use crate::vector_stores::{
     VectorStoreSearchPage,
 };
 use crate::videos::{
-    CreateVideoEditRequest, CreateVideoExtensionRequest, CreateVideoRemixRequest,
-    CreateVideoRequest, Video, VideoCharacter, VideoContent, VideoContentVariant, VideoDeletion,
-    VideoPage,
+    CreateVideoCharacterRequest, CreateVideoEditRequest, CreateVideoExtensionRequest,
+    CreateVideoRemixRequest, CreateVideoRequest, Video, VideoCharacter, VideoContent,
+    VideoContentVariant, VideoDeletion, VideoPage,
 };
 use bytes::Bytes;
 
@@ -4166,6 +4166,29 @@ pub struct VideoCharactersResource {
 }
 
 impl VideoCharactersResource {
+    /// EN: Creates a video character with `POST /v1/videos/characters`.
+    /// 中文：使用 `POST /v1/videos/characters` 创建 video character。
+    pub async fn create(
+        &self,
+        request: CreateVideoCharacterRequest,
+    ) -> Result<VideoCharacter, LingerError> {
+        let client = Client {
+            config: self.config.clone(),
+            transport: self.transport.clone(),
+        };
+        let mut http_request =
+            client.build_empty_request(HttpMethod::Post, "/v1/videos/characters");
+        request.apply_multipart_body(&mut http_request);
+        let response = self.transport.send(http_request).await?;
+        let (status, headers, body) = response.into_bytes().await?;
+        if !(200..300).contains(&status) {
+            return Err(parse_api_error(status, headers, &body));
+        }
+        let request_id = request_id_from_headers(&headers);
+        let response = serde_json::from_slice::<VideoCharacter>(&body)?.with_request_id(request_id);
+        Ok(response)
+    }
+
     /// EN: Retrieves a video character with `GET /v1/videos/characters/{character_id}`.
     /// 中文：使用 `GET /v1/videos/characters/{character_id}` 获取 video character。
     pub async fn retrieve(&self, character_id: &str) -> Result<VideoCharacter, LingerError> {
