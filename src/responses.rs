@@ -40,6 +40,10 @@ pub struct CreateResponseRequest {
     /// 中文：此响应请求的可选上下文管理条目。
     #[serde(skip_serializing_if = "Option::is_none")]
     pub context_management: Option<Vec<ResponseContextManagement>>,
+    /// EN: Optional moderation configuration for this response request.
+    /// 中文：此响应请求的可选 moderation 配置。
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub moderation: Option<ResponseModeration>,
     /// EN: Optional tools the model may call while generating the response.
     /// 中文：模型生成响应时可以调用的可选工具列表。
     #[serde(skip_serializing_if = "Vec::is_empty")]
@@ -143,6 +147,7 @@ pub struct CreateResponseRequestBuilder {
     previous_response_id: Option<String>,
     conversation: Option<ResponseConversation>,
     context_management: Option<Vec<ResponseContextManagement>>,
+    moderation: Option<ResponseModeration>,
     tools: Vec<Value>,
     tool_choice: Option<ResponseToolChoice>,
     max_output_tokens: Option<u32>,
@@ -213,6 +218,13 @@ impl CreateResponseRequestBuilder {
         I: IntoIterator<Item = ResponseContextManagement>,
     {
         self.context_management = Some(context_management.into_iter().collect());
+        self
+    }
+
+    /// EN: Sets moderation configuration for this response request.
+    /// 中文：设置此响应请求的 moderation 配置。
+    pub fn moderation(mut self, moderation: ResponseModeration) -> Self {
+        self.moderation = Some(moderation);
         self
     }
 
@@ -425,6 +437,7 @@ impl CreateResponseRequestBuilder {
             previous_response_id: self.previous_response_id,
             conversation: self.conversation,
             context_management: self.context_management,
+            moderation: self.moderation,
             tools: self.tools,
             tool_choice: self.tool_choice,
             max_output_tokens: self.max_output_tokens,
@@ -588,6 +601,26 @@ pub enum ResponseContextManagementType {
     /// EN: Compact conversation context when configured thresholds are reached.
     /// 中文：达到配置阈值时压缩会话上下文。
     Compaction,
+}
+
+/// EN: Moderation configuration for a Responses API request.
+/// 中文：Responses API 请求的 moderation 配置。
+#[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
+#[non_exhaustive]
+pub struct ResponseModeration {
+    /// EN: Moderation model id used for this response.
+    /// 中文：此响应使用的 moderation 模型 ID。
+    pub model: String,
+}
+
+impl ResponseModeration {
+    /// EN: Creates moderation configuration with the provided model id.
+    /// 中文：使用提供的模型 ID 创建 moderation 配置。
+    pub fn new(model: impl Into<String>) -> Self {
+        Self {
+            model: model.into(),
+        }
+    }
 }
 
 /// EN: Tool selection mode for a Responses API request.
