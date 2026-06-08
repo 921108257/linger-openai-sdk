@@ -808,6 +808,15 @@ impl From<ResponseCodeInterpreterTool> for ResponseTool {
     }
 }
 
+impl From<ResponseImageGenerationTool> for ResponseTool {
+    fn from(tool: ResponseImageGenerationTool) -> Self {
+        Self {
+            value: serde_json::to_value(tool)
+                .expect("serializing a response image generation tool should not fail"),
+        }
+    }
+}
+
 impl From<ResponseWebSearchTool> for ResponseTool {
     fn from(tool: ResponseWebSearchTool) -> Self {
         Self {
@@ -1111,6 +1120,297 @@ pub enum ResponseCodeInterpreterMemoryLimit {
     /// 中文：64GB 内存限制。
     #[serde(rename = "64g")]
     SixtyFourGigabytes,
+}
+
+/// EN: Image generation tool definition for Responses API built-in image creation.
+/// 中文：Responses API 内置图像创建使用的 image_generation 工具定义。
+#[derive(Clone, Debug, Serialize, PartialEq)]
+#[non_exhaustive]
+pub struct ResponseImageGenerationTool {
+    #[serde(rename = "type")]
+    kind: &'static str,
+    /// EN: Optional image generation model id.
+    /// 中文：可选的图像生成模型 ID。
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub model: Option<String>,
+    /// EN: Optional generated image quality.
+    /// 中文：可选的生成图像质量。
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub quality: Option<ResponseImageGenerationQuality>,
+    /// EN: Optional generated image size.
+    /// 中文：可选的生成图像尺寸。
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub size: Option<String>,
+    /// EN: Optional output image format.
+    /// 中文：可选的输出图像格式。
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub output_format: Option<ResponseImageGenerationOutputFormat>,
+    /// EN: Optional output image compression percentage.
+    /// 中文：可选的输出图像压缩百分比。
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub output_compression: Option<u8>,
+    /// EN: Optional image moderation level.
+    /// 中文：可选的图像审核级别。
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub moderation: Option<ResponseImageGenerationModeration>,
+    /// EN: Optional generated image background.
+    /// 中文：可选的生成图像背景。
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub background: Option<ResponseImageGenerationBackground>,
+    /// EN: Optional input image fidelity for edit actions.
+    /// 中文：编辑动作的可选输入图像保真度。
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub input_fidelity: Option<ResponseImageGenerationInputFidelity>,
+    /// EN: Optional mask for inpainting edits.
+    /// 中文：修补编辑使用的可选遮罩。
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub input_image_mask: Option<ResponseImageGenerationMask>,
+    /// EN: Optional number of partial images to stream.
+    /// 中文：可选的流式部分图像数量。
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub partial_images: Option<u8>,
+    /// EN: Optional image generation action.
+    /// 中文：可选的图像生成动作。
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub action: Option<ResponseImageGenerationAction>,
+}
+
+impl ResponseImageGenerationTool {
+    /// EN: Creates an image generation tool with default server-side options.
+    /// 中文：创建使用服务端默认选项的 image_generation 工具。
+    pub fn new() -> Self {
+        Self {
+            kind: "image_generation",
+            model: None,
+            quality: None,
+            size: None,
+            output_format: None,
+            output_compression: None,
+            moderation: None,
+            background: None,
+            input_fidelity: None,
+            input_image_mask: None,
+            partial_images: None,
+            action: None,
+        }
+    }
+
+    /// EN: Sets the image generation model id.
+    /// 中文：设置图像生成模型 ID。
+    pub fn model(mut self, model: impl Into<String>) -> Self {
+        self.model = Some(model.into());
+        self
+    }
+
+    /// EN: Sets generated image quality.
+    /// 中文：设置生成图像质量。
+    pub fn quality(mut self, quality: ResponseImageGenerationQuality) -> Self {
+        self.quality = Some(quality);
+        self
+    }
+
+    /// EN: Sets generated image size.
+    /// 中文：设置生成图像尺寸。
+    pub fn size(mut self, size: impl Into<String>) -> Self {
+        self.size = Some(size.into());
+        self
+    }
+
+    /// EN: Sets output image format.
+    /// 中文：设置输出图像格式。
+    pub fn output_format(mut self, output_format: ResponseImageGenerationOutputFormat) -> Self {
+        self.output_format = Some(output_format);
+        self
+    }
+
+    /// EN: Sets output image compression percentage.
+    /// 中文：设置输出图像压缩百分比。
+    pub fn output_compression(mut self, output_compression: u8) -> Self {
+        self.output_compression = Some(output_compression);
+        self
+    }
+
+    /// EN: Sets image moderation level.
+    /// 中文：设置图像审核级别。
+    pub fn moderation(mut self, moderation: ResponseImageGenerationModeration) -> Self {
+        self.moderation = Some(moderation);
+        self
+    }
+
+    /// EN: Sets generated image background.
+    /// 中文：设置生成图像背景。
+    pub fn background(mut self, background: ResponseImageGenerationBackground) -> Self {
+        self.background = Some(background);
+        self
+    }
+
+    /// EN: Sets input image fidelity for edit actions.
+    /// 中文：设置编辑动作的输入图像保真度。
+    pub fn input_fidelity(mut self, input_fidelity: ResponseImageGenerationInputFidelity) -> Self {
+        self.input_fidelity = Some(input_fidelity);
+        self
+    }
+
+    /// EN: Sets the mask for inpainting edits.
+    /// 中文：设置修补编辑使用的遮罩。
+    pub fn input_image_mask(mut self, input_image_mask: ResponseImageGenerationMask) -> Self {
+        self.input_image_mask = Some(input_image_mask);
+        self
+    }
+
+    /// EN: Sets the number of partial images to stream.
+    /// 中文：设置要流式返回的部分图像数量。
+    pub fn partial_images(mut self, partial_images: u8) -> Self {
+        self.partial_images = Some(partial_images);
+        self
+    }
+
+    /// EN: Sets image generation action.
+    /// 中文：设置图像生成动作。
+    pub fn action(mut self, action: ResponseImageGenerationAction) -> Self {
+        self.action = Some(action);
+        self
+    }
+}
+
+impl Default for ResponseImageGenerationTool {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+/// EN: Image generation mask for inpainting edits.
+/// 中文：修补编辑使用的图像生成遮罩。
+#[derive(Clone, Debug, Default, Serialize, PartialEq, Eq)]
+#[non_exhaustive]
+pub struct ResponseImageGenerationMask {
+    /// EN: Base64 data URL mask image.
+    /// 中文：base64 data URL 遮罩图像。
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub image_url: Option<String>,
+    /// EN: Uploaded file id for the mask image.
+    /// 中文：遮罩图像的已上传文件 ID。
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub file_id: Option<String>,
+}
+
+impl ResponseImageGenerationMask {
+    /// EN: Creates a mask from a base64 data URL image.
+    /// 中文：使用 base64 data URL 图像创建遮罩。
+    pub fn image_url(image_url: impl Into<String>) -> Self {
+        Self {
+            image_url: Some(image_url.into()),
+            file_id: None,
+        }
+    }
+
+    /// EN: Creates a mask from an uploaded file id.
+    /// 中文：使用已上传文件 ID 创建遮罩。
+    pub fn file_id(file_id: impl Into<String>) -> Self {
+        Self {
+            image_url: None,
+            file_id: Some(file_id.into()),
+        }
+    }
+}
+
+/// EN: Image generation quality.
+/// 中文：图像生成质量。
+#[derive(Clone, Copy, Debug, Deserialize, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+#[non_exhaustive]
+pub enum ResponseImageGenerationQuality {
+    /// EN: Low image quality.
+    /// 中文：低图像质量。
+    Low,
+    /// EN: Medium image quality.
+    /// 中文：中等图像质量。
+    Medium,
+    /// EN: High image quality.
+    /// 中文：高图像质量。
+    High,
+    /// EN: Let the API choose image quality automatically.
+    /// 中文：让 API 自动选择图像质量。
+    Auto,
+}
+
+/// EN: Image generation output format.
+/// 中文：图像生成输出格式。
+#[derive(Clone, Copy, Debug, Deserialize, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+#[non_exhaustive]
+pub enum ResponseImageGenerationOutputFormat {
+    /// EN: PNG output.
+    /// 中文：PNG 输出。
+    Png,
+    /// EN: WebP output.
+    /// 中文：WebP 输出。
+    Webp,
+    /// EN: JPEG output.
+    /// 中文：JPEG 输出。
+    Jpeg,
+}
+
+/// EN: Image generation moderation level.
+/// 中文：图像生成审核级别。
+#[derive(Clone, Copy, Debug, Deserialize, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+#[non_exhaustive]
+pub enum ResponseImageGenerationModeration {
+    /// EN: Let the API choose moderation automatically.
+    /// 中文：让 API 自动选择审核级别。
+    Auto,
+    /// EN: Use the low moderation level.
+    /// 中文：使用低审核级别。
+    Low,
+}
+
+/// EN: Image generation background mode.
+/// 中文：图像生成背景模式。
+#[derive(Clone, Copy, Debug, Deserialize, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+#[non_exhaustive]
+pub enum ResponseImageGenerationBackground {
+    /// EN: Transparent background.
+    /// 中文：透明背景。
+    Transparent,
+    /// EN: Opaque background.
+    /// 中文：不透明背景。
+    Opaque,
+    /// EN: Let the API choose the background automatically.
+    /// 中文：让 API 自动选择背景。
+    Auto,
+}
+
+/// EN: Input image fidelity for image generation edits.
+/// 中文：图像生成编辑的输入图像保真度。
+#[derive(Clone, Copy, Debug, Deserialize, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+#[non_exhaustive]
+pub enum ResponseImageGenerationInputFidelity {
+    /// EN: High input image fidelity.
+    /// 中文：高输入图像保真度。
+    High,
+    /// EN: Low input image fidelity.
+    /// 中文：低输入图像保真度。
+    Low,
+}
+
+/// EN: Image generation action.
+/// 中文：图像生成动作。
+#[derive(Clone, Copy, Debug, Deserialize, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+#[non_exhaustive]
+pub enum ResponseImageGenerationAction {
+    /// EN: Generate a new image.
+    /// 中文：生成新图像。
+    Generate,
+    /// EN: Edit an existing image.
+    /// 中文：编辑已有图像。
+    Edit,
+    /// EN: Let the API choose the action automatically.
+    /// 中文：让 API 自动选择动作。
+    Auto,
 }
 
 /// EN: Web search tool definition for Responses API built-in web search.
@@ -2724,6 +3024,7 @@ fn validate_tools(tools: &[Value]) -> Result<(), LingerError> {
             Some("function") => validate_function_tool(object)?,
             Some("file_search") => validate_file_search_tool(object)?,
             Some("code_interpreter") => validate_code_interpreter_tool(object)?,
+            Some("image_generation") => validate_image_generation_tool(object)?,
             Some(
                 "web_search"
                 | "web_search_2025_08_26"
@@ -2902,6 +3203,100 @@ fn validate_code_interpreter_network_policy(network_policy: &Value) -> Result<()
         }
         _ => Err(LingerError::invalid_config(
             "code_interpreter network_policy type must be disabled or allowlist",
+        )),
+    }
+}
+
+fn validate_image_generation_tool(
+    object: &serde_json::Map<String, Value>,
+) -> Result<(), LingerError> {
+    for field in ["model", "size"] {
+        if let Some(value) = object.get(field) {
+            let Some(value) = value.as_str() else {
+                return Err(LingerError::invalid_config(format!(
+                    "image_generation {field} must be a string"
+                )));
+            };
+            validate_optional_string(&format!("image_generation {field}"), Some(value))?;
+        }
+    }
+    validate_image_generation_enum(object, "quality", &["low", "medium", "high", "auto"])?;
+    validate_image_generation_enum(object, "output_format", &["png", "webp", "jpeg"])?;
+    validate_image_generation_enum(object, "moderation", &["auto", "low"])?;
+    validate_image_generation_enum(object, "background", &["transparent", "opaque", "auto"])?;
+    validate_image_generation_enum(object, "input_fidelity", &["high", "low"])?;
+    validate_image_generation_enum(object, "action", &["generate", "edit", "auto"])?;
+    if let Some(output_compression) = object.get("output_compression") {
+        let output_compression = output_compression.as_u64().ok_or_else(|| {
+            LingerError::invalid_config("image_generation output_compression must be an integer")
+        })?;
+        if output_compression > 100 {
+            return Err(LingerError::invalid_config(
+                "image_generation output_compression must be between 0 and 100",
+            ));
+        }
+    }
+    if let Some(partial_images) = object.get("partial_images") {
+        let partial_images = partial_images.as_u64().ok_or_else(|| {
+            LingerError::invalid_config("image_generation partial_images must be an integer")
+        })?;
+        if partial_images > 3 {
+            return Err(LingerError::invalid_config(
+                "image_generation partial_images must be between 0 and 3",
+            ));
+        }
+    }
+    if let Some(input_image_mask) = object.get("input_image_mask") {
+        validate_image_generation_mask(input_image_mask)?;
+    }
+    Ok(())
+}
+
+fn validate_image_generation_enum(
+    object: &serde_json::Map<String, Value>,
+    field: &str,
+    allowed: &[&str],
+) -> Result<(), LingerError> {
+    if let Some(value) = object.get(field) {
+        let Some(value) = value.as_str() else {
+            return Err(LingerError::invalid_config(format!(
+                "image_generation {field} must be a string"
+            )));
+        };
+        validate_optional_string(&format!("image_generation {field}"), Some(value))?;
+        if !allowed.contains(&value) {
+            return Err(LingerError::invalid_config(format!(
+                "image_generation {field} has an unsupported value"
+            )));
+        }
+    }
+    Ok(())
+}
+
+fn validate_image_generation_mask(input_image_mask: &Value) -> Result<(), LingerError> {
+    if input_image_mask.is_null() {
+        return Err(LingerError::invalid_config(
+            "image_generation input_image_mask must not be null",
+        ));
+    }
+    let mask = input_image_mask.as_object().ok_or_else(|| {
+        LingerError::invalid_config("image_generation input_image_mask must be a JSON object")
+    })?;
+    let image_url = mask.get("image_url").and_then(Value::as_str);
+    let file_id = mask.get("file_id").and_then(Value::as_str);
+    match (image_url, file_id) {
+        (Some(image_url), None) => validate_optional_string(
+            "image_generation input_image_mask.image_url",
+            Some(image_url),
+        ),
+        (None, Some(file_id)) => {
+            validate_optional_string("image_generation input_image_mask.file_id", Some(file_id))
+        }
+        (None, None) => Err(LingerError::invalid_config(
+            "image_generation input_image_mask must include image_url or file_id",
+        )),
+        (Some(_), Some(_)) => Err(LingerError::invalid_config(
+            "image_generation input_image_mask must not include both image_url and file_id",
         )),
     }
 }
