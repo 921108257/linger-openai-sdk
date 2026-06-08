@@ -817,6 +817,15 @@ impl From<ResponseLocalShellTool> for ResponseTool {
     }
 }
 
+impl From<ResponseApplyPatchTool> for ResponseTool {
+    fn from(tool: ResponseApplyPatchTool) -> Self {
+        Self {
+            value: serde_json::to_value(tool)
+                .expect("serializing a response apply patch tool should not fail"),
+        }
+    }
+}
+
 impl From<ResponseCodeInterpreterTool> for ResponseTool {
     fn from(tool: ResponseCodeInterpreterTool) -> Self {
         Self {
@@ -949,6 +958,31 @@ impl ResponseLocalShellTool {
 }
 
 impl Default for ResponseLocalShellTool {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+/// EN: Apply-patch tool definition for Responses API requests.
+/// 中文：Responses API 请求使用的 apply-patch 工具定义。
+#[derive(Clone, Debug, Serialize, PartialEq, Eq)]
+#[non_exhaustive]
+pub struct ResponseApplyPatchTool {
+    #[serde(rename = "type")]
+    kind: &'static str,
+}
+
+impl ResponseApplyPatchTool {
+    /// EN: Creates an apply-patch tool.
+    /// 中文：创建 apply-patch 工具。
+    pub fn new() -> Self {
+        Self {
+            kind: "apply_patch",
+        }
+    }
+}
+
+impl Default for ResponseApplyPatchTool {
     fn default() -> Self {
         Self::new()
     }
