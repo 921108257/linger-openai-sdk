@@ -80,6 +80,10 @@ pub struct CreateResponseRequest {
     /// 中文：可选的文本生成配置。
     #[serde(skip_serializing_if = "Option::is_none")]
     pub text: Option<ResponseTextConfig>,
+    /// EN: Optional streaming configuration used when streaming a response.
+    /// 中文：流式响应时使用的可选流配置。
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub stream_options: Option<StreamOptions>,
     /// EN: Optional stream flag set by streaming convenience methods.
     /// 中文：由流式便捷方法设置的可选 stream 标志。
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -125,6 +129,7 @@ pub struct CreateResponseRequestBuilder {
     service_tier: Option<ResponseServiceTier>,
     include: Option<Vec<ResponseInclude>>,
     text: Option<ResponseTextConfig>,
+    stream_options: Option<StreamOptions>,
     extra: BTreeMap<String, Value>,
 }
 
@@ -254,6 +259,13 @@ impl CreateResponseRequestBuilder {
         self
     }
 
+    /// EN: Sets streaming options for a request that will be sent with streaming enabled.
+    /// 中文：设置将在启用流式传输时发送的请求流选项。
+    pub fn stream_options(mut self, stream_options: StreamOptions) -> Self {
+        self.stream_options = Some(stream_options);
+        self
+    }
+
     /// EN: Adds a forward-compatible JSON field.
     /// 中文：添加前向兼容的 JSON 字段。
     pub fn extra(mut self, name: impl Into<String>, value: Value) -> Self {
@@ -326,6 +338,7 @@ impl CreateResponseRequestBuilder {
             service_tier: self.service_tier,
             include: self.include,
             text: self.text,
+            stream_options: self.stream_options,
             stream: None,
             extra: self.extra,
         })
@@ -726,11 +739,49 @@ pub enum ResponseTextFormat {
     JsonObject,
 }
 
-/// EN: Placeholder for stream options as the public API grows.
-/// 中文：为后续公共 API 扩展保留的流选项。
+/// EN: Options for streaming Responses API requests.
+/// 中文：Responses API 流式请求的选项。
 #[derive(Clone, Debug, Default, Serialize, PartialEq, Eq)]
 #[non_exhaustive]
-pub struct StreamOptions {}
+pub struct StreamOptions {
+    /// EN: Whether to include obfuscation padding fields in streaming delta events.
+    /// 中文：是否在流式增量事件中包含混淆填充字段。
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub include_obfuscation: Option<bool>,
+}
+
+impl StreamOptions {
+    /// EN: Starts building stream options.
+    /// 中文：开始构建流选项。
+    pub fn builder() -> StreamOptionsBuilder {
+        StreamOptionsBuilder::default()
+    }
+}
+
+/// EN: Builder for Responses API stream options.
+/// 中文：Responses API 流选项的构建器。
+#[derive(Clone, Debug, Default)]
+#[non_exhaustive]
+pub struct StreamOptionsBuilder {
+    include_obfuscation: Option<bool>,
+}
+
+impl StreamOptionsBuilder {
+    /// EN: Sets whether streaming delta events include obfuscation padding fields.
+    /// 中文：设置流式增量事件是否包含混淆填充字段。
+    pub fn include_obfuscation(mut self, include_obfuscation: bool) -> Self {
+        self.include_obfuscation = Some(include_obfuscation);
+        self
+    }
+
+    /// EN: Builds the stream options.
+    /// 中文：构建流选项。
+    pub fn build(self) -> StreamOptions {
+        StreamOptions {
+            include_obfuscation: self.include_obfuscation,
+        }
+    }
+}
 
 /// EN: Response object returned by the Responses API.
 /// 中文：Responses API 返回的响应对象。
