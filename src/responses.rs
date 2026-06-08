@@ -36,6 +36,10 @@ pub struct CreateResponseRequest {
     /// 中文：此响应应归属的可选 conversation。
     #[serde(skip_serializing_if = "Option::is_none")]
     pub conversation: Option<ResponseConversation>,
+    /// EN: Optional context management entries for this response request.
+    /// 中文：此响应请求的可选上下文管理条目。
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub context_management: Option<Vec<ResponseContextManagement>>,
     /// EN: Optional tools the model may call while generating the response.
     /// 中文：模型生成响应时可以调用的可选工具列表。
     #[serde(skip_serializing_if = "Vec::is_empty")]
@@ -138,6 +142,7 @@ pub struct CreateResponseRequestBuilder {
     personality: Option<String>,
     previous_response_id: Option<String>,
     conversation: Option<ResponseConversation>,
+    context_management: Option<Vec<ResponseContextManagement>>,
     tools: Vec<Value>,
     tool_choice: Option<ResponseToolChoice>,
     max_output_tokens: Option<u32>,
@@ -198,6 +203,16 @@ impl CreateResponseRequestBuilder {
     /// 中文：设置此响应应归属的 conversation。
     pub fn conversation(mut self, conversation: impl Into<ResponseConversation>) -> Self {
         self.conversation = Some(conversation.into());
+        self
+    }
+
+    /// EN: Sets context management entries for this response request.
+    /// 中文：设置此响应请求的上下文管理条目。
+    pub fn context_management<I>(mut self, context_management: I) -> Self
+    where
+        I: IntoIterator<Item = ResponseContextManagement>,
+    {
+        self.context_management = Some(context_management.into_iter().collect());
         self
     }
 
@@ -406,6 +421,7 @@ impl CreateResponseRequestBuilder {
             personality: self.personality,
             previous_response_id: self.previous_response_id,
             conversation: self.conversation,
+            context_management: self.context_management,
             tools: self.tools,
             tool_choice: self.tool_choice,
             max_output_tokens: self.max_output_tokens,
@@ -525,6 +541,43 @@ impl From<&str> for ResponseConversation {
     fn from(value: &str) -> Self {
         Self::Id(value.to_string())
     }
+}
+
+/// EN: Context management entry for a Responses API request.
+/// 中文：Responses API 请求的上下文管理条目。
+#[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
+#[non_exhaustive]
+pub struct ResponseContextManagement {
+    /// EN: Context management entry type.
+    /// 中文：上下文管理条目类型。
+    #[serde(rename = "type")]
+    pub kind: ResponseContextManagementType,
+    /// EN: Optional token threshold at which compaction should run.
+    /// 中文：触发压缩的可选 token 阈值。
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub compact_threshold: Option<u32>,
+}
+
+impl ResponseContextManagement {
+    /// EN: Creates a compaction context management entry.
+    /// 中文：创建 compaction 上下文管理条目。
+    pub fn compaction() -> Self {
+        Self {
+            kind: ResponseContextManagementType::Compaction,
+            compact_threshold: None,
+        }
+    }
+}
+
+/// EN: Context management entry type.
+/// 中文：上下文管理条目类型。
+#[derive(Clone, Copy, Debug, Deserialize, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+#[non_exhaustive]
+pub enum ResponseContextManagementType {
+    /// EN: Compact conversation context when configured thresholds are reached.
+    /// 中文：达到配置阈值时压缩会话上下文。
+    Compaction,
 }
 
 /// EN: Tool selection mode for a Responses API request.

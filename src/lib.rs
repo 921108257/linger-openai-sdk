@@ -147,14 +147,15 @@ pub use crate::realtime::{
 pub use crate::responses::{
     CompactResponseRequest, CompactResponseRequestBuilder, CreateResponseInputTokensRequest,
     CreateResponseInputTokensRequestBuilder, CreateResponseRequest, CreateResponseRequestBuilder,
-    Response, ResponseCompaction, ResponseContent, ResponseConversation, ResponseDeletion,
-    ResponseInclude, ResponseInput, ResponseInputItem, ResponseInputItemContent,
-    ResponseInputItemMessage, ResponseInputItemsPage, ResponseInputMessage,
-    ResponseInputMessageContent, ResponseInputTokens, ResponseOutput, ResponseOutputMessage,
-    ResponsePromptCacheRetention, ResponseReasoning, ResponseReasoningBuilder,
-    ResponseReasoningEffort, ResponseReasoningSummary, ResponseServiceTier, ResponseStream,
-    ResponseStreamEvent, ResponseStreamItem, ResponseTextConfig, ResponseTextFormat,
-    ResponseToolChoice, ResponseTruncation, ResponseUsage, StreamOptions, StreamOptionsBuilder,
+    Response, ResponseCompaction, ResponseContent, ResponseContextManagement,
+    ResponseContextManagementType, ResponseConversation, ResponseDeletion, ResponseInclude,
+    ResponseInput, ResponseInputItem, ResponseInputItemContent, ResponseInputItemMessage,
+    ResponseInputItemsPage, ResponseInputMessage, ResponseInputMessageContent, ResponseInputTokens,
+    ResponseOutput, ResponseOutputMessage, ResponsePromptCacheRetention, ResponseReasoning,
+    ResponseReasoningBuilder, ResponseReasoningEffort, ResponseReasoningSummary,
+    ResponseServiceTier, ResponseStream, ResponseStreamEvent, ResponseStreamItem,
+    ResponseTextConfig, ResponseTextFormat, ResponseToolChoice, ResponseTruncation, ResponseUsage,
+    StreamOptions, StreamOptionsBuilder,
 };
 pub use crate::retry::{NoopRetrySleeper, RetryDecision, RetryPolicy, RetrySleeper};
 pub use crate::skills::{
