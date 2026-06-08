@@ -24,6 +24,10 @@ pub struct CreateResponseRequest {
     /// 中文：此响应可选的系统或开发者指令。
     #[serde(skip_serializing_if = "Option::is_none")]
     pub instructions: Option<String>,
+    /// EN: Optional model-owned style preset to apply to this response.
+    /// 中文：应用于此响应的可选模型自有风格预设。
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub personality: Option<String>,
     /// EN: Optional previous response id for multi-turn conversation state.
     /// 中文：用于多轮会话状态的可选上一条响应 ID。
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -115,6 +119,7 @@ pub struct CreateResponseRequestBuilder {
     model: Option<String>,
     input: Option<ResponseInput>,
     instructions: Option<String>,
+    personality: Option<String>,
     previous_response_id: Option<String>,
     max_output_tokens: Option<u32>,
     store: Option<bool>,
@@ -152,6 +157,13 @@ impl CreateResponseRequestBuilder {
     /// 中文：设置此响应的系统或开发者指令。
     pub fn instructions(mut self, instructions: impl Into<String>) -> Self {
         self.instructions = Some(instructions.into());
+        self
+    }
+
+    /// EN: Sets the model-owned style preset for this response.
+    /// 中文：设置此响应的模型自有风格预设。
+    pub fn personality(mut self, personality: impl Into<String>) -> Self {
+        self.personality = Some(personality.into());
         self
     }
 
@@ -309,6 +321,16 @@ impl CreateResponseRequestBuilder {
         }
         validate_optional_string("prompt_cache_key", self.prompt_cache_key.as_deref())?;
         validate_optional_string("safety_identifier", self.safety_identifier.as_deref())?;
+        validate_optional_string("personality", self.personality.as_deref())?;
+        if self
+            .personality
+            .as_deref()
+            .is_some_and(|value| value.chars().count() > 64)
+        {
+            return Err(LingerError::invalid_config(
+                "personality must be at most 64 characters",
+            ));
+        }
         validate_metadata(&self.metadata)?;
         if self
             .safety_identifier
@@ -324,6 +346,7 @@ impl CreateResponseRequestBuilder {
             model,
             input,
             instructions: self.instructions,
+            personality: self.personality,
             previous_response_id: self.previous_response_id,
             max_output_tokens: self.max_output_tokens,
             store: self.store,
