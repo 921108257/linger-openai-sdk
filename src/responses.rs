@@ -475,6 +475,9 @@ impl CreateResponseRequestBuilder {
         if let Some(prompt) = &self.prompt {
             validate_prompt(prompt)?;
         }
+        if let Some(text) = &self.text {
+            validate_text_config(text)?;
+        }
         if self
             .personality
             .as_deref()
@@ -1308,6 +1311,9 @@ impl CreateResponseInputTokensRequestBuilder {
         if self.input.is_none() && self.extra.is_empty() {
             return Err(LingerError::invalid_config("input is required"));
         }
+        if let Some(text) = &self.text {
+            validate_text_config(text)?;
+        }
         validate_extra_fields(&self.extra)?;
         Ok(CreateResponseInputTokensRequest {
             model: self.model,
@@ -1492,6 +1498,26 @@ pub struct ResponseTextConfig {
     /// 中文：可选的文本格式配置。
     #[serde(skip_serializing_if = "Option::is_none")]
     pub format: Option<ResponseTextFormat>,
+    /// EN: Optional output verbosity.
+    /// 中文：可选的输出详细程度。
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub verbosity: Option<ResponseTextVerbosity>,
+}
+
+impl ResponseTextConfig {
+    /// EN: Sets the text output format.
+    /// 中文：设置文本输出格式。
+    pub fn format(mut self, format: impl Into<ResponseTextFormat>) -> Self {
+        self.format = Some(format.into());
+        self
+    }
+
+    /// EN: Sets the text output verbosity.
+    /// 中文：设置文本输出详细程度。
+    pub fn verbosity(mut self, verbosity: ResponseTextVerbosity) -> Self {
+        self.verbosity = Some(verbosity);
+        self
+    }
 }
 
 /// EN: Text output format configuration.
@@ -1508,6 +1534,107 @@ pub enum ResponseTextFormat {
     /// 中文：JSON 对象输出。
     #[serde(rename = "json_object")]
     JsonObject,
+    /// EN: JSON Schema structured output.
+    /// 中文：JSON Schema 结构化输出。
+    #[serde(rename = "json_schema")]
+    JsonSchema {
+        /// EN: Response format name.
+        /// 中文：响应格式名称。
+        name: String,
+        /// EN: JSON schema the model output should match.
+        /// 中文：模型输出应匹配的 JSON schema。
+        schema: Value,
+        /// EN: Optional schema description.
+        /// 中文：可选的 schema 描述。
+        #[serde(skip_serializing_if = "Option::is_none")]
+        description: Option<String>,
+        /// EN: Whether to enable strict schema adherence.
+        /// 中文：是否启用严格 schema 遵循。
+        #[serde(skip_serializing_if = "Option::is_none")]
+        strict: Option<bool>,
+    },
+}
+
+impl ResponseTextFormat {
+    /// EN: Starts a JSON Schema text format configuration.
+    /// 中文：开始构建 JSON Schema 文本格式配置。
+    pub fn json_schema(name: impl Into<String>, schema: Value) -> ResponseTextJsonSchemaFormat {
+        ResponseTextJsonSchemaFormat::new(name, schema)
+    }
+}
+
+/// EN: Builder value for JSON Schema structured text output.
+/// 中文：JSON Schema 结构化文本输出的构建值。
+#[derive(Clone, Debug, PartialEq)]
+#[non_exhaustive]
+pub struct ResponseTextJsonSchemaFormat {
+    /// EN: Response format name.
+    /// 中文：响应格式名称。
+    pub name: String,
+    /// EN: JSON schema the model output should match.
+    /// 中文：模型输出应匹配的 JSON schema。
+    pub schema: Value,
+    /// EN: Optional schema description.
+    /// 中文：可选的 schema 描述。
+    pub description: Option<String>,
+    /// EN: Whether to enable strict schema adherence.
+    /// 中文：是否启用严格 schema 遵循。
+    pub strict: Option<bool>,
+}
+
+impl ResponseTextJsonSchemaFormat {
+    /// EN: Creates a JSON Schema text format configuration.
+    /// 中文：创建 JSON Schema 文本格式配置。
+    pub fn new(name: impl Into<String>, schema: Value) -> Self {
+        Self {
+            name: name.into(),
+            schema,
+            description: None,
+            strict: None,
+        }
+    }
+
+    /// EN: Sets the schema description.
+    /// 中文：设置 schema 描述。
+    pub fn description(mut self, description: impl Into<String>) -> Self {
+        self.description = Some(description.into());
+        self
+    }
+
+    /// EN: Sets strict schema adherence.
+    /// 中文：设置严格 schema 遵循。
+    pub fn strict(mut self, strict: bool) -> Self {
+        self.strict = Some(strict);
+        self
+    }
+}
+
+impl From<ResponseTextJsonSchemaFormat> for ResponseTextFormat {
+    fn from(format: ResponseTextJsonSchemaFormat) -> Self {
+        Self::JsonSchema {
+            name: format.name,
+            schema: format.schema,
+            description: format.description,
+            strict: format.strict,
+        }
+    }
+}
+
+/// EN: Text output verbosity.
+/// 中文：文本输出详细程度。
+#[derive(Clone, Copy, Debug, Deserialize, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+#[non_exhaustive]
+pub enum ResponseTextVerbosity {
+    /// EN: Low verbosity.
+    /// 中文：低详细程度。
+    Low,
+    /// EN: Medium verbosity.
+    /// 中文：中等详细程度。
+    Medium,
+    /// EN: High verbosity.
+    /// 中文：高详细程度。
+    High,
 }
 
 /// EN: Options for streaming Responses API requests.
@@ -2097,6 +2224,31 @@ fn validate_prompt(prompt: &ResponsePrompt) -> Result<(), LingerError> {
         if value.is_null() {
             return Err(LingerError::invalid_config(
                 "prompt variable values must not be null",
+            ));
+        }
+    }
+    Ok(())
+}
+
+fn validate_text_config(text: &ResponseTextConfig) -> Result<(), LingerError> {
+    if let Some(ResponseTextFormat::JsonSchema { name, schema, .. }) = &text.format {
+        validate_optional_string("text.format.name", Some(name))?;
+        if name.chars().count() > 64 {
+            return Err(LingerError::invalid_config(
+                "text.format.name must be at most 64 characters",
+            ));
+        }
+        if !name
+            .chars()
+            .all(|ch| ch.is_ascii_alphanumeric() || ch == '_' || ch == '-')
+        {
+            return Err(LingerError::invalid_config(
+                "text.format.name must contain only ASCII letters, digits, underscores, or dashes",
+            ));
+        }
+        if schema.is_null() {
+            return Err(LingerError::invalid_config(
+                "text.format.schema must not be null",
             ));
         }
     }
