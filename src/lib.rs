@@ -153,8 +153,8 @@ pub use crate::responses::{
     ResponseOutput, ResponseOutputMessage, ResponsePromptCacheRetention, ResponseReasoning,
     ResponseReasoningBuilder, ResponseReasoningEffort, ResponseReasoningSummary,
     ResponseServiceTier, ResponseStream, ResponseStreamEvent, ResponseStreamItem,
-    ResponseTextConfig, ResponseTextFormat, ResponseTruncation, ResponseUsage, StreamOptions,
-    StreamOptionsBuilder,
+    ResponseTextConfig, ResponseTextFormat, ResponseToolChoice, ResponseTruncation, ResponseUsage,
+    StreamOptions, StreamOptionsBuilder,
 };
 pub use crate::retry::{NoopRetrySleeper, RetryDecision, RetryPolicy, RetrySleeper};
 pub use crate::skills::{

@@ -36,6 +36,10 @@ pub struct CreateResponseRequest {
     /// 中文：模型生成响应时可以调用的可选工具列表。
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub tools: Vec<Value>,
+    /// EN: Optional mode controlling whether the model may call tools.
+    /// 中文：控制模型是否可以调用工具的可选模式。
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub tool_choice: Option<ResponseToolChoice>,
     /// EN: Optional upper bound for generated output tokens.
     /// 中文：生成输出 token 数量的可选上限。
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -130,6 +134,7 @@ pub struct CreateResponseRequestBuilder {
     personality: Option<String>,
     previous_response_id: Option<String>,
     tools: Vec<Value>,
+    tool_choice: Option<ResponseToolChoice>,
     max_output_tokens: Option<u32>,
     store: Option<bool>,
     metadata: BTreeMap<String, String>,
@@ -188,6 +193,13 @@ impl CreateResponseRequestBuilder {
     /// 中文：设置模型生成响应时可以调用的工具列表。
     pub fn tools(mut self, tools: impl IntoIterator<Item = Value>) -> Self {
         self.tools = tools.into_iter().collect();
+        self
+    }
+
+    /// EN: Sets how the model should select tools while generating the response.
+    /// 中文：设置模型生成响应时应如何选择工具。
+    pub fn tool_choice(mut self, tool_choice: ResponseToolChoice) -> Self {
+        self.tool_choice = Some(tool_choice);
         self
     }
 
@@ -374,6 +386,7 @@ impl CreateResponseRequestBuilder {
             personality: self.personality,
             previous_response_id: self.previous_response_id,
             tools: self.tools,
+            tool_choice: self.tool_choice,
             max_output_tokens: self.max_output_tokens,
             store: self.store,
             metadata: self.metadata,
@@ -446,6 +459,23 @@ pub enum ResponseTruncation {
     /// EN: Disable truncation and let oversized inputs fail.
     /// 中文：禁用截断，让超出上下文限制的输入失败。
     Disabled,
+}
+
+/// EN: Tool selection mode for a Responses API request.
+/// 中文：Responses API 请求的工具选择模式。
+#[derive(Clone, Copy, Debug, Deserialize, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+#[non_exhaustive]
+pub enum ResponseToolChoice {
+    /// EN: The model must not call tools and should generate a message.
+    /// 中文：模型不得调用工具，应直接生成消息。
+    None,
+    /// EN: The model may choose between generating a message and calling tools.
+    /// 中文：模型可以在生成消息和调用工具之间自动选择。
+    Auto,
+    /// EN: The model must call one or more tools.
+    /// 中文：模型必须调用一个或多个工具。
+    Required,
 }
 
 /// EN: Reasoning configuration for reasoning-capable Responses API models.
