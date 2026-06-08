@@ -147,9 +147,9 @@ pub use crate::realtime::{
 pub use crate::responses::{
     CompactResponseRequest, CompactResponseRequestBuilder, CreateResponseInputTokensRequest,
     CreateResponseInputTokensRequestBuilder, CreateResponseRequest, CreateResponseRequestBuilder,
-    Response, ResponseCompaction, ResponseContent, ResponseContextManagement,
-    ResponseContextManagementType, ResponseConversation, ResponseDeletion,
-    ResponseHostedToolChoice, ResponseInclude, ResponseInput, ResponseInputItem,
+    Response, ResponseAllowedToolsMode, ResponseCompaction, ResponseContent,
+    ResponseContextManagement, ResponseContextManagementType, ResponseConversation,
+    ResponseDeletion, ResponseHostedToolChoice, ResponseInclude, ResponseInput, ResponseInputItem,
     ResponseInputItemContent, ResponseInputItemMessage, ResponseInputItemsPage,
     ResponseInputMessage, ResponseInputMessageContent, ResponseInputTokens, ResponseModeration,
     ResponseOutput, ResponseOutputMessage, ResponsePromptCacheRetention, ResponseReasoning,

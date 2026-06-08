@@ -413,6 +413,9 @@ impl CreateResponseRequestBuilder {
             validate_moderation(moderation)?;
         }
         validate_json_items("tools", &self.tools)?;
+        if let Some(tool_choice) = &self.tool_choice {
+            validate_tool_choice(tool_choice)?;
+        }
         if self
             .personality
             .as_deref()
@@ -678,6 +681,16 @@ pub enum ResponseToolChoice {
     /// EN: Force the model to call the shell tool.
     /// 中文：强制模型调用 shell 工具。
     Shell,
+    /// EN: Constrain the model to a pre-defined set of allowed tools.
+    /// 中文：将模型限制为只能从预定义的允许工具集合中选择。
+    AllowedTools {
+        /// EN: Selection mode within the allowed tools set.
+        /// 中文：允许工具集合内的选择模式。
+        mode: ResponseAllowedToolsMode,
+        /// EN: Tool definitions the model may call.
+        /// 中文：模型可以调用的工具定义。
+        tools: Vec<Value>,
+    },
 }
 
 impl ResponseToolChoice {
@@ -714,6 +727,18 @@ impl ResponseToolChoice {
         Self::Mcp {
             server_label: server_label.into(),
             name: Some(name.into()),
+        }
+    }
+
+    /// EN: Creates an allowed-tools choice with the provided mode and tool definitions.
+    /// 中文：使用提供的模式和工具定义创建 allowed-tools 选择。
+    pub fn allowed_tools<I>(mode: ResponseAllowedToolsMode, tools: I) -> Self
+    where
+        I: IntoIterator<Item = Value>,
+    {
+        Self::AllowedTools {
+            mode,
+            tools: tools.into_iter().collect(),
         }
     }
 }
@@ -764,6 +789,13 @@ impl Serialize for ResponseToolChoice {
                 state.serialize_field("type", "shell")?;
                 state.end()
             }
+            Self::AllowedTools { mode, tools } => {
+                let mut state = serializer.serialize_struct("ResponseToolChoiceAllowedTools", 3)?;
+                state.serialize_field("type", "allowed_tools")?;
+                state.serialize_field("mode", mode)?;
+                state.serialize_field("tools", tools)?;
+                state.end()
+            }
         }
     }
 }
@@ -779,6 +811,8 @@ impl<'de> Deserialize<'de> for ResponseToolChoice {
             tool_type: String,
             name: Option<String>,
             server_label: Option<String>,
+            mode: Option<ResponseAllowedToolsMode>,
+            tools: Option<Vec<Value>>,
         }
 
         let value = Value::deserialize(deserializer)?;
@@ -821,6 +855,15 @@ impl<'de> Deserialize<'de> for ResponseToolChoice {
         if object.tool_type == "shell" {
             return Ok(Self::Shell);
         }
+        if object.tool_type == "allowed_tools" {
+            let mode = object
+                .mode
+                .ok_or_else(|| serde::de::Error::missing_field("mode"))?;
+            let tools = object
+                .tools
+                .ok_or_else(|| serde::de::Error::missing_field("tools"))?;
+            return Ok(Self::AllowedTools { mode, tools });
+        }
         if let Some(tool_type) = ResponseHostedToolChoice::from_wire_type(&object.tool_type) {
             return Ok(Self::HostedTool { tool_type });
         }
@@ -843,9 +886,24 @@ impl<'de> Deserialize<'de> for ResponseToolChoice {
                 "mcp",
                 "apply_patch",
                 "shell",
+                "allowed_tools",
             ],
         ))
     }
+}
+
+/// EN: Selection mode for an allowed tools Responses API tool choice.
+/// 中文：Responses API allowed tools 工具选择的选择模式。
+#[derive(Clone, Copy, Debug, Deserialize, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+#[non_exhaustive]
+pub enum ResponseAllowedToolsMode {
+    /// EN: Allow the model to choose among allowed tools or generate a message.
+    /// 中文：允许模型在允许工具中选择，或生成普通消息。
+    Auto,
+    /// EN: Require the model to call one or more allowed tools.
+    /// 中文：要求模型调用一个或多个允许工具。
+    Required,
 }
 
 /// EN: Built-in hosted tool type for a Responses API tool choice.
@@ -1909,6 +1967,13 @@ fn validate_json_items(name: &str, values: &[Value]) -> Result<(), LingerError> 
         return Err(LingerError::invalid_config(format!(
             "{name} must not contain null"
         )));
+    }
+    Ok(())
+}
+
+fn validate_tool_choice(tool_choice: &ResponseToolChoice) -> Result<(), LingerError> {
+    if let ResponseToolChoice::AllowedTools { tools, .. } = tool_choice {
+        validate_json_items("tool_choice.tools", tools)?;
     }
     Ok(())
 }
