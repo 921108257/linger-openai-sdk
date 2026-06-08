@@ -408,6 +408,9 @@ impl CreateResponseRequestBuilder {
         if let Some(context_management) = &self.context_management {
             validate_context_management(context_management)?;
         }
+        if let Some(moderation) = &self.moderation {
+            validate_moderation(moderation)?;
+        }
         validate_json_items("tools", &self.tools)?;
         if self
             .personality
@@ -1665,6 +1668,15 @@ fn validate_context_management(
     }) {
         return Err(LingerError::invalid_config(
             "context_management compact_threshold must be at least 1000",
+        ));
+    }
+    Ok(())
+}
+
+fn validate_moderation(moderation: &ResponseModeration) -> Result<(), LingerError> {
+    if moderation.model.trim().is_empty() {
+        return Err(LingerError::invalid_config(
+            "moderation model must not be empty",
         ));
     }
     Ok(())
