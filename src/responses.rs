@@ -675,6 +675,9 @@ pub enum ResponseToolChoice {
     /// EN: Force the model to call the apply_patch tool.
     /// 中文：强制模型调用 apply_patch 工具。
     ApplyPatch,
+    /// EN: Force the model to call the shell tool.
+    /// 中文：强制模型调用 shell 工具。
+    Shell,
 }
 
 impl ResponseToolChoice {
@@ -756,6 +759,11 @@ impl Serialize for ResponseToolChoice {
                 state.serialize_field("type", "apply_patch")?;
                 state.end()
             }
+            Self::Shell => {
+                let mut state = serializer.serialize_struct("ResponseToolChoiceShell", 1)?;
+                state.serialize_field("type", "shell")?;
+                state.end()
+            }
         }
     }
 }
@@ -810,6 +818,9 @@ impl<'de> Deserialize<'de> for ResponseToolChoice {
         if object.tool_type == "apply_patch" {
             return Ok(Self::ApplyPatch);
         }
+        if object.tool_type == "shell" {
+            return Ok(Self::Shell);
+        }
         if let Some(tool_type) = ResponseHostedToolChoice::from_wire_type(&object.tool_type) {
             return Ok(Self::HostedTool { tool_type });
         }
@@ -831,6 +842,7 @@ impl<'de> Deserialize<'de> for ResponseToolChoice {
                 "custom",
                 "mcp",
                 "apply_patch",
+                "shell",
             ],
         ))
     }
