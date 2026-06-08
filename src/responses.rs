@@ -672,6 +672,9 @@ pub enum ResponseToolChoice {
         /// 中文：要在 MCP 服务器上调用的可选工具名称。
         name: Option<String>,
     },
+    /// EN: Force the model to call the apply_patch tool.
+    /// 中文：强制模型调用 apply_patch 工具。
+    ApplyPatch,
 }
 
 impl ResponseToolChoice {
@@ -748,6 +751,11 @@ impl Serialize for ResponseToolChoice {
                 }
                 state.end()
             }
+            Self::ApplyPatch => {
+                let mut state = serializer.serialize_struct("ResponseToolChoiceApplyPatch", 1)?;
+                state.serialize_field("type", "apply_patch")?;
+                state.end()
+            }
         }
     }
 }
@@ -799,6 +807,9 @@ impl<'de> Deserialize<'de> for ResponseToolChoice {
                 name: object.name,
             });
         }
+        if object.tool_type == "apply_patch" {
+            return Ok(Self::ApplyPatch);
+        }
         if let Some(tool_type) = ResponseHostedToolChoice::from_wire_type(&object.tool_type) {
             return Ok(Self::HostedTool { tool_type });
         }
@@ -819,6 +830,7 @@ impl<'de> Deserialize<'de> for ResponseToolChoice {
                 "function",
                 "custom",
                 "mcp",
+                "apply_patch",
             ],
         ))
     }
