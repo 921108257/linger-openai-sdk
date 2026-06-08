@@ -1620,6 +1620,11 @@ fn validate_json_items(name: &str, values: &[Value]) -> Result<(), LingerError> 
 fn validate_context_management(
     context_management: &[ResponseContextManagement],
 ) -> Result<(), LingerError> {
+    if context_management.is_empty() {
+        return Err(LingerError::invalid_config(
+            "context_management must contain at least one entry",
+        ));
+    }
     if context_management.iter().any(|entry| {
         entry
             .compact_threshold
