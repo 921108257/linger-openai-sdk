@@ -56,6 +56,10 @@ pub struct CreateResponseRequest {
     /// 中文：可选的 nucleus sampling 值。
     #[serde(skip_serializing_if = "Option::is_none")]
     pub top_p: Option<f64>,
+    /// EN: Optional reasoning configuration for reasoning-capable models.
+    /// 中文：支持推理模型的可选推理配置。
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub reasoning: Option<ResponseReasoning>,
     /// EN: Optional context truncation strategy for the response.
     /// 中文：响应可选的上下文截断策略。
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -127,6 +131,7 @@ pub struct CreateResponseRequestBuilder {
     parallel_tool_calls: Option<bool>,
     temperature: Option<f64>,
     top_p: Option<f64>,
+    reasoning: Option<ResponseReasoning>,
     truncation: Option<ResponseTruncation>,
     prompt_cache_key: Option<String>,
     prompt_cache_retention: Option<ResponsePromptCacheRetention>,
@@ -213,6 +218,13 @@ impl CreateResponseRequestBuilder {
     /// 中文：设置 nucleus sampling 值。
     pub fn top_p(mut self, top_p: f64) -> Self {
         self.top_p = Some(top_p);
+        self
+    }
+
+    /// EN: Sets reasoning configuration for reasoning-capable models.
+    /// 中文：设置支持推理模型的推理配置。
+    pub fn reasoning(mut self, reasoning: ResponseReasoning) -> Self {
+        self.reasoning = Some(reasoning);
         self
     }
 
@@ -354,6 +366,7 @@ impl CreateResponseRequestBuilder {
             parallel_tool_calls: self.parallel_tool_calls,
             temperature: self.temperature,
             top_p: self.top_p,
+            reasoning: self.reasoning,
             truncation: self.truncation,
             prompt_cache_key: self.prompt_cache_key,
             prompt_cache_retention: self.prompt_cache_retention,
@@ -419,6 +432,107 @@ pub enum ResponseTruncation {
     /// EN: Disable truncation and let oversized inputs fail.
     /// 中文：禁用截断，让超出上下文限制的输入失败。
     Disabled,
+}
+
+/// EN: Reasoning configuration for reasoning-capable Responses API models.
+/// 中文：Responses API 中支持推理模型的推理配置。
+#[derive(Clone, Debug, Default, Deserialize, Serialize, PartialEq, Eq)]
+#[non_exhaustive]
+pub struct ResponseReasoning {
+    /// EN: Optional effort level for reasoning tokens.
+    /// 中文：推理 token 的可选努力等级。
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub effort: Option<ResponseReasoningEffort>,
+    /// EN: Optional summary mode for the model's reasoning.
+    /// 中文：模型推理过程的可选摘要模式。
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub summary: Option<ResponseReasoningSummary>,
+}
+
+impl ResponseReasoning {
+    /// EN: Starts building reasoning configuration.
+    /// 中文：开始构建推理配置。
+    pub fn builder() -> ResponseReasoningBuilder {
+        ResponseReasoningBuilder::default()
+    }
+}
+
+/// EN: Builder for Responses API reasoning configuration.
+/// 中文：Responses API 推理配置的构建器。
+#[derive(Clone, Debug, Default)]
+#[non_exhaustive]
+pub struct ResponseReasoningBuilder {
+    effort: Option<ResponseReasoningEffort>,
+    summary: Option<ResponseReasoningSummary>,
+}
+
+impl ResponseReasoningBuilder {
+    /// EN: Sets the reasoning effort level.
+    /// 中文：设置推理努力等级。
+    pub fn effort(mut self, effort: ResponseReasoningEffort) -> Self {
+        self.effort = Some(effort);
+        self
+    }
+
+    /// EN: Sets the reasoning summary mode.
+    /// 中文：设置推理摘要模式。
+    pub fn summary(mut self, summary: ResponseReasoningSummary) -> Self {
+        self.summary = Some(summary);
+        self
+    }
+
+    /// EN: Builds the reasoning configuration.
+    /// 中文：构建推理配置。
+    pub fn build(self) -> ResponseReasoning {
+        ResponseReasoning {
+            effort: self.effort,
+            summary: self.summary,
+        }
+    }
+}
+
+/// EN: Effort level for reasoning-capable models.
+/// 中文：支持推理模型的努力等级。
+#[derive(Clone, Copy, Debug, Deserialize, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+#[non_exhaustive]
+pub enum ResponseReasoningEffort {
+    /// EN: Disable reasoning when the selected model supports it.
+    /// 中文：在所选模型支持时禁用推理。
+    None,
+    /// EN: Use minimal reasoning effort.
+    /// 中文：使用最小推理努力。
+    Minimal,
+    /// EN: Use low reasoning effort.
+    /// 中文：使用低推理努力。
+    Low,
+    /// EN: Use medium reasoning effort.
+    /// 中文：使用中等推理努力。
+    Medium,
+    /// EN: Use high reasoning effort.
+    /// 中文：使用高推理努力。
+    High,
+    /// EN: Use extra-high reasoning effort when supported.
+    /// 中文：在支持时使用超高推理努力。
+    #[serde(rename = "xhigh")]
+    XHigh,
+}
+
+/// EN: Summary mode for reasoning output.
+/// 中文：推理输出的摘要模式。
+#[derive(Clone, Copy, Debug, Deserialize, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+#[non_exhaustive]
+pub enum ResponseReasoningSummary {
+    /// EN: Let the API choose the reasoning summary mode.
+    /// 中文：让 API 选择推理摘要模式。
+    Auto,
+    /// EN: Request a concise reasoning summary.
+    /// 中文：请求简洁的推理摘要。
+    Concise,
+    /// EN: Request a detailed reasoning summary.
+    /// 中文：请求详细的推理摘要。
+    Detailed,
 }
 
 /// EN: Service tier used to serve a Responses API request.
