@@ -60,6 +60,10 @@ pub struct CreateResponseRequest {
     /// 中文：用于滥用检测的可选稳定安全标识符。
     #[serde(skip_serializing_if = "Option::is_none")]
     pub safety_identifier: Option<String>,
+    /// EN: Optional additional output data to include in the model response.
+    /// 中文：要包含在模型响应中的可选额外输出数据。
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub include: Option<Vec<ResponseInclude>>,
     /// EN: Optional text generation configuration.
     /// 中文：可选的文本生成配置。
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -104,6 +108,7 @@ pub struct CreateResponseRequestBuilder {
     truncation: Option<ResponseTruncation>,
     prompt_cache_key: Option<String>,
     safety_identifier: Option<String>,
+    include: Option<Vec<ResponseInclude>>,
     text: Option<ResponseTextConfig>,
     extra: BTreeMap<String, Value>,
 }
@@ -193,6 +198,16 @@ impl CreateResponseRequestBuilder {
         self
     }
 
+    /// EN: Sets additional output data to include in the model response.
+    /// 中文：设置要包含在模型响应中的额外输出数据。
+    pub fn include<I>(mut self, include: I) -> Self
+    where
+        I: IntoIterator<Item = ResponseInclude>,
+    {
+        self.include = Some(include.into_iter().collect());
+        self
+    }
+
     /// EN: Sets text generation configuration.
     /// 中文：设置文本生成配置。
     pub fn text(mut self, text: ResponseTextConfig) -> Self {
@@ -266,11 +281,51 @@ impl CreateResponseRequestBuilder {
             truncation: self.truncation,
             prompt_cache_key: self.prompt_cache_key,
             safety_identifier: self.safety_identifier,
+            include: self.include,
             text: self.text,
             stream: None,
             extra: self.extra,
         })
     }
+}
+
+/// EN: Additional Responses API output data to include.
+/// 中文：Responses API 可额外包含的输出数据。
+#[derive(Clone, Copy, Debug, Deserialize, Serialize, PartialEq, Eq)]
+#[non_exhaustive]
+pub enum ResponseInclude {
+    /// EN: File search results from file search tool calls.
+    /// 中文：文件搜索工具调用的搜索结果。
+    #[serde(rename = "file_search_call.results")]
+    FileSearchCallResults,
+    /// EN: Web search results from web search tool calls.
+    /// 中文：网页搜索工具调用的搜索结果。
+    #[serde(rename = "web_search_call.results")]
+    WebSearchCallResults,
+    /// EN: Source links for web search actions.
+    /// 中文：网页搜索动作的来源链接。
+    #[serde(rename = "web_search_call.action.sources")]
+    WebSearchCallActionSources,
+    /// EN: Image URLs from input messages.
+    /// 中文：输入消息中的图像 URL。
+    #[serde(rename = "message.input_image.image_url")]
+    MessageInputImageImageUrl,
+    /// EN: Image URLs from computer call outputs.
+    /// 中文：computer call 输出中的图像 URL。
+    #[serde(rename = "computer_call_output.output.image_url")]
+    ComputerCallOutputOutputImageUrl,
+    /// EN: Code interpreter tool call outputs.
+    /// 中文：代码解释器工具调用输出。
+    #[serde(rename = "code_interpreter_call.outputs")]
+    CodeInterpreterCallOutputs,
+    /// EN: Encrypted reasoning content for stateless multi-turn use.
+    /// 中文：用于无状态多轮使用的加密推理内容。
+    #[serde(rename = "reasoning.encrypted_content")]
+    ReasoningEncryptedContent,
+    /// EN: Log probabilities for assistant output text.
+    /// 中文：assistant 输出文本的 logprobs。
+    #[serde(rename = "message.output_text.logprobs")]
+    MessageOutputTextLogprobs,
 }
 
 /// EN: Context truncation strategy for a Responses API request.

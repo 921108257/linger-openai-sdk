@@ -147,10 +147,10 @@ pub use crate::realtime::{
 pub use crate::responses::{
     CompactResponseRequest, CompactResponseRequestBuilder, CreateResponseInputTokensRequest,
     CreateResponseInputTokensRequestBuilder, CreateResponseRequest, CreateResponseRequestBuilder,
-    Response, ResponseCompaction, ResponseContent, ResponseDeletion, ResponseInput,
-    ResponseInputItem, ResponseInputItemContent, ResponseInputItemMessage, ResponseInputItemsPage,
-    ResponseInputMessage, ResponseInputMessageContent, ResponseInputTokens, ResponseOutput,
-    ResponseOutputMessage, ResponseStream, ResponseStreamEvent, ResponseStreamItem,
+    Response, ResponseCompaction, ResponseContent, ResponseDeletion, ResponseInclude,
+    ResponseInput, ResponseInputItem, ResponseInputItemContent, ResponseInputItemMessage,
+    ResponseInputItemsPage, ResponseInputMessage, ResponseInputMessageContent, ResponseInputTokens,
+    ResponseOutput, ResponseOutputMessage, ResponseStream, ResponseStreamEvent, ResponseStreamItem,
     ResponseTextConfig, ResponseTextFormat, ResponseTruncation, ResponseUsage, StreamOptions,
 };
 pub use crate::retry::{NoopRetrySleeper, RetryDecision, RetryPolicy, RetrySleeper};
