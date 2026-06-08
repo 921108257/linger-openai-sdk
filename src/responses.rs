@@ -567,6 +567,13 @@ impl ResponseContextManagement {
             compact_threshold: None,
         }
     }
+
+    /// EN: Sets the token threshold at which compaction should run.
+    /// 中文：设置触发压缩的 token 阈值。
+    pub fn compact_threshold(mut self, compact_threshold: u32) -> Self {
+        self.compact_threshold = Some(compact_threshold);
+        self
+    }
 }
 
 /// EN: Context management entry type.
