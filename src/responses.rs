@@ -826,6 +826,15 @@ impl From<ResponseApplyPatchTool> for ResponseTool {
     }
 }
 
+impl From<ResponseCustomTool> for ResponseTool {
+    fn from(tool: ResponseCustomTool) -> Self {
+        Self {
+            value: serde_json::to_value(tool)
+                .expect("serializing a response custom tool should not fail"),
+        }
+    }
+}
+
 impl From<ResponseCodeInterpreterTool> for ResponseTool {
     fn from(tool: ResponseCodeInterpreterTool) -> Self {
         Self {
@@ -986,6 +995,120 @@ impl Default for ResponseApplyPatchTool {
     fn default() -> Self {
         Self::new()
     }
+}
+
+/// EN: Custom tool definition for Responses API requests.
+/// 中文：Responses API 请求使用的 custom 工具定义。
+#[derive(Clone, Debug, Serialize, PartialEq)]
+#[non_exhaustive]
+pub struct ResponseCustomTool {
+    #[serde(rename = "type")]
+    kind: &'static str,
+    /// EN: Name used to identify this custom tool in tool calls.
+    /// 中文：在工具调用中识别此 custom 工具的名称。
+    pub name: String,
+    /// EN: Optional description used to provide model context.
+    /// 中文：用于向模型提供上下文的可选描述。
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub description: Option<String>,
+    /// EN: Optional input format for the custom tool.
+    /// 中文：custom 工具的可选输入格式。
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub format: Option<ResponseCustomToolFormat>,
+    /// EN: Whether this tool is deferred and loaded via tool search.
+    /// 中文：此工具是否通过工具搜索延迟加载。
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub defer_loading: Option<bool>,
+}
+
+impl ResponseCustomTool {
+    /// EN: Creates a custom tool with the provided name.
+    /// 中文：使用提供的名称创建 custom 工具。
+    pub fn new(name: impl Into<String>) -> Self {
+        Self {
+            kind: "custom",
+            name: name.into(),
+            description: None,
+            format: None,
+            defer_loading: None,
+        }
+    }
+
+    /// EN: Sets the custom tool description.
+    /// 中文：设置 custom 工具描述。
+    pub fn description(mut self, description: impl Into<String>) -> Self {
+        self.description = Some(description.into());
+        self
+    }
+
+    /// EN: Sets the custom tool input format.
+    /// 中文：设置 custom 工具输入格式。
+    pub fn format(mut self, format: ResponseCustomToolFormat) -> Self {
+        self.format = Some(format);
+        self
+    }
+
+    /// EN: Sets whether the custom tool is loaded via tool search.
+    /// 中文：设置 custom 工具是否通过工具搜索加载。
+    pub fn defer_loading(mut self, defer_loading: bool) -> Self {
+        self.defer_loading = Some(defer_loading);
+        self
+    }
+}
+
+/// EN: Input format for a Responses API custom tool.
+/// 中文：Responses API custom 工具的输入格式。
+#[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
+#[serde(tag = "type")]
+#[non_exhaustive]
+pub enum ResponseCustomToolFormat {
+    /// EN: Unconstrained text input.
+    /// 中文：不受约束的文本输入。
+    #[serde(rename = "text")]
+    Text,
+    /// EN: Grammar-constrained input.
+    /// 中文：受 grammar 约束的输入。
+    #[serde(rename = "grammar")]
+    Grammar {
+        /// EN: Grammar syntax used by the definition.
+        /// 中文：definition 使用的 grammar 语法。
+        syntax: ResponseCustomToolGrammarSyntax,
+        /// EN: Grammar definition.
+        /// 中文：grammar 定义。
+        definition: String,
+    },
+}
+
+impl ResponseCustomToolFormat {
+    /// EN: Creates an unconstrained text format.
+    /// 中文：创建不受约束的 text 格式。
+    pub fn text() -> Self {
+        Self::Text
+    }
+
+    /// EN: Creates a grammar-constrained format.
+    /// 中文：创建受 grammar 约束的格式。
+    pub fn grammar(syntax: ResponseCustomToolGrammarSyntax, definition: impl Into<String>) -> Self {
+        Self::Grammar {
+            syntax,
+            definition: definition.into(),
+        }
+    }
+}
+
+/// EN: Grammar syntax supported by Responses API custom tools.
+/// 中文：Responses API custom 工具支持的 grammar 语法。
+#[derive(Clone, Copy, Debug, Deserialize, Serialize, PartialEq, Eq)]
+#[non_exhaustive]
+pub enum ResponseCustomToolGrammarSyntax {
+    /// EN: Lark grammar syntax.
+    /// 中文：Lark grammar 语法。
+    #[serde(rename = "lark")]
+    Lark,
+    /// EN: Regex grammar syntax.
+    /// 中文：Regex grammar 语法。
+    #[serde(rename = "regex")]
+    Regex,
 }
 
 /// EN: Function tool definition for Responses API tool calling.
@@ -3478,6 +3601,7 @@ fn validate_tools(tools: &[Value]) -> Result<(), LingerError> {
         };
         match object.get("type").and_then(Value::as_str) {
             Some("function") => validate_function_tool(object)?,
+            Some("custom") => validate_custom_tool(object)?,
             Some("file_search") => validate_file_search_tool(object)?,
             Some("computer_use_preview") => validate_computer_use_preview_tool(object)?,
             Some("code_interpreter") => validate_code_interpreter_tool(object)?,
@@ -3493,6 +3617,68 @@ fn validate_tools(tools: &[Value]) -> Result<(), LingerError> {
         }
     }
     Ok(())
+}
+
+fn validate_custom_tool(object: &serde_json::Map<String, Value>) -> Result<(), LingerError> {
+    let name = object
+        .get("name")
+        .and_then(Value::as_str)
+        .unwrap_or_default();
+    validate_optional_string("custom tool name", Some(name))?;
+    validate_optional_string(
+        "custom tool description",
+        object.get("description").and_then(Value::as_str),
+    )?;
+    if let Some(description) = object.get("description") {
+        if !description.is_string() {
+            return Err(LingerError::invalid_config(
+                "custom tool description must be a string",
+            ));
+        }
+    }
+    if let Some(defer_loading) = object.get("defer_loading") {
+        if !defer_loading.is_boolean() {
+            return Err(LingerError::invalid_config(
+                "custom tool defer_loading must be a boolean",
+            ));
+        }
+    }
+    if let Some(format) = object.get("format") {
+        validate_custom_tool_format(format)?;
+    }
+    Ok(())
+}
+
+fn validate_custom_tool_format(format: &Value) -> Result<(), LingerError> {
+    let Some(format) = format.as_object() else {
+        return Err(LingerError::invalid_config(
+            "custom tool format must be a JSON object",
+        ));
+    };
+    match format.get("type").and_then(Value::as_str) {
+        Some("text") => Ok(()),
+        Some("grammar") => {
+            let syntax = format
+                .get("syntax")
+                .and_then(Value::as_str)
+                .ok_or_else(|| {
+                    LingerError::invalid_config("custom tool grammar format must include syntax")
+                })?;
+            if !matches!(syntax, "lark" | "regex") {
+                return Err(LingerError::invalid_config(
+                    "custom tool grammar syntax has an unsupported value",
+                ));
+            }
+            let definition = format
+                .get("definition")
+                .and_then(Value::as_str)
+                .unwrap_or_default();
+            validate_optional_string("custom tool grammar definition", Some(definition))
+        }
+        _ => Err(LingerError::invalid_config(
+            "custom tool format type has an unsupported value",
+        )),
+    }
 }
 
 fn validate_computer_use_preview_tool(
