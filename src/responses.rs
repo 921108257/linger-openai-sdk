@@ -853,6 +853,15 @@ impl From<ResponseToolSearchTool> for ResponseTool {
     }
 }
 
+impl From<ResponseShellTool> for ResponseTool {
+    fn from(tool: ResponseShellTool) -> Self {
+        Self {
+            value: serde_json::to_value(tool)
+                .expect("serializing a response shell tool should not fail"),
+        }
+    }
+}
+
 impl From<ResponseCodeInterpreterTool> for ResponseTool {
     fn from(tool: ResponseCodeInterpreterTool) -> Self {
         Self {
@@ -1270,6 +1279,76 @@ pub enum ResponseToolSearchExecution {
     /// 中文：在客户端执行工具搜索。
     #[serde(rename = "client")]
     Client,
+}
+
+/// EN: Shell tool definition for Responses API requests.
+/// 中文：Responses API 请求使用的 shell 工具定义。
+#[derive(Clone, Debug, Serialize, PartialEq)]
+#[non_exhaustive]
+pub struct ResponseShellTool {
+    #[serde(rename = "type")]
+    kind: &'static str,
+    /// EN: Optional shell execution environment.
+    /// 中文：可选 shell 执行环境。
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub environment: Option<Value>,
+}
+
+impl ResponseShellTool {
+    /// EN: Creates a shell tool without an environment hint.
+    /// 中文：创建不带环境提示的 shell 工具。
+    pub fn new() -> Self {
+        Self {
+            kind: "shell",
+            environment: None,
+        }
+    }
+
+    /// EN: Creates a shell tool that uses a local environment.
+    /// 中文：创建使用 local 环境的 shell 工具。
+    pub fn local() -> Self {
+        Self::new().environment(shell_environment_type("local"))
+    }
+
+    /// EN: Creates a shell tool that automatically creates a container.
+    /// 中文：创建自动创建 container 的 shell 工具。
+    pub fn container_auto() -> Self {
+        Self::new().environment(shell_environment_type("container_auto"))
+    }
+
+    /// EN: Creates a shell tool that references an existing container.
+    /// 中文：创建引用现有 container 的 shell 工具。
+    pub fn container_reference(container_id: impl Into<String>) -> Self {
+        let mut environment = serde_json::Map::new();
+        environment.insert(
+            "type".to_string(),
+            Value::String("container_reference".to_string()),
+        );
+        environment.insert(
+            "container_id".to_string(),
+            Value::String(container_id.into()),
+        );
+        Self::new().environment(Value::Object(environment))
+    }
+
+    /// EN: Sets a raw shell environment object for forward compatibility.
+    /// 中文：设置原始 shell environment 对象以保持前向兼容。
+    pub fn environment(mut self, environment: Value) -> Self {
+        self.environment = Some(environment);
+        self
+    }
+}
+
+impl Default for ResponseShellTool {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+fn shell_environment_type(kind: &'static str) -> Value {
+    let mut environment = serde_json::Map::new();
+    environment.insert("type".to_string(), Value::String(kind.to_string()));
+    Value::Object(environment)
 }
 
 /// EN: Function tool definition for Responses API tool calling.
@@ -3765,6 +3844,7 @@ fn validate_tools(tools: &[Value]) -> Result<(), LingerError> {
             Some("custom") => validate_custom_tool(object)?,
             Some("namespace") => validate_namespace_tool(object)?,
             Some("tool_search") => validate_tool_search_tool(object)?,
+            Some("shell") => validate_shell_tool(object)?,
             Some("file_search") => validate_file_search_tool(object)?,
             Some("computer_use_preview") => validate_computer_use_preview_tool(object)?,
             Some("code_interpreter") => validate_code_interpreter_tool(object)?,
@@ -3875,6 +3955,33 @@ fn validate_tool_search_tool(object: &serde_json::Map<String, Value>) -> Result<
         }
     }
     Ok(())
+}
+
+fn validate_shell_tool(object: &serde_json::Map<String, Value>) -> Result<(), LingerError> {
+    let Some(environment) = object.get("environment") else {
+        return Ok(());
+    };
+    if environment.is_null() {
+        return Ok(());
+    }
+    let Some(environment) = environment.as_object() else {
+        return Err(LingerError::invalid_config(
+            "shell environment must be a JSON object or null",
+        ));
+    };
+    match environment.get("type").and_then(Value::as_str) {
+        Some("local" | "container_auto") => Ok(()),
+        Some("container_reference") => {
+            let container_id = environment
+                .get("container_id")
+                .and_then(Value::as_str)
+                .unwrap_or_default();
+            validate_optional_string("shell container_id", Some(container_id))
+        }
+        _ => Err(LingerError::invalid_config(
+            "shell environment type has an unsupported value",
+        )),
+    }
 }
 
 fn validate_namespace_tool(object: &serde_json::Map<String, Value>) -> Result<(), LingerError> {

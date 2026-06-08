@@ -164,12 +164,12 @@ pub use crate::responses::{
     ResponseMcpConnector, ResponseMcpRequireApproval, ResponseMcpTool, ResponseMcpToolFilter,
     ResponseModeration, ResponseNamespaceTool, ResponseOutput, ResponseOutputMessage,
     ResponsePrompt, ResponsePromptCacheRetention, ResponseReasoning, ResponseReasoningBuilder,
-    ResponseReasoningEffort, ResponseReasoningSummary, ResponseServiceTier, ResponseStream,
-    ResponseStreamEvent, ResponseStreamItem, ResponseTextConfig, ResponseTextFormat,
-    ResponseTextJsonSchemaFormat, ResponseTextVerbosity, ResponseTool, ResponseToolChoice,
-    ResponseToolSearchExecution, ResponseToolSearchTool, ResponseTruncation, ResponseUsage,
-    ResponseWebSearchContextSize, ResponseWebSearchTool, ResponseWebSearchToolType, StreamOptions,
-    StreamOptionsBuilder,
+    ResponseReasoningEffort, ResponseReasoningSummary, ResponseServiceTier, ResponseShellTool,
+    ResponseStream, ResponseStreamEvent, ResponseStreamItem, ResponseTextConfig,
+    ResponseTextFormat, ResponseTextJsonSchemaFormat, ResponseTextVerbosity, ResponseTool,
+    ResponseToolChoice, ResponseToolSearchExecution, ResponseToolSearchTool, ResponseTruncation,
+    ResponseUsage, ResponseWebSearchContextSize, ResponseWebSearchTool, ResponseWebSearchToolType,
+    StreamOptions, StreamOptionsBuilder,
 };
 pub use crate::retry::{NoopRetrySleeper, RetryDecision, RetryPolicy, RetrySleeper};
 pub use crate::skills::{
