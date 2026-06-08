@@ -1,31 +1,23 @@
 # linger-openai-sdk
 
-Rust-native SDK for OpenAI APIs.
+Rust-native async SDK for OpenAI APIs.
 
-`linger-openai-sdk` provides typed request builders, typed responses, streaming
-support, multipart uploads, structured errors, conservative retry handling,
-redacted diagnostics, webhook verification, and a replaceable HTTP transport
+`linger-openai-sdk` provides typed request builders, typed responses, streaming,
+uploads, structured errors, conservative retries, and a pluggable HTTP transport
 boundary.
-
-This crate is designed to follow current OpenAI API behavior while keeping the
-implementation idiomatic for Rust: async APIs, explicit error types,
-feature-gated transport, and forward-compatible public models.
 
 ## Installation
 
 ```toml
 [dependencies]
+dotenvy = "0.15"
 linger-openai-sdk = "0.1"
+tokio = { version = "1", features = ["full"] }
 ```
 
-Default features enable the `reqwest` transport with `rustls`:
-
-```toml
-[dependencies]
-linger-openai-sdk = { version = "0.1", features = ["reqwest-transport", "rustls-tls"] }
-```
-
-To provide your own transport implementation:
+Default features enable the `reqwest` transport, `rustls`, and OS/system proxy
+discovery. Disable default features only when you want to provide your own
+transport:
 
 ```toml
 [dependencies]
@@ -37,19 +29,30 @@ Minimum supported Rust version: `1.82`.
 ## Quick Start
 
 ```rust
-use linger_openai_sdk::{Client, CreateResponseRequest, LingerError};
+use linger_openai_sdk::{
+    Client, ClientConfig, CreateResponseRequest, LingerError,
+};
 
-async fn run() -> Result<(), LingerError> {
+#[tokio::main]
+async fn main() -> Result<(), LingerError> {
+    let _ = dotenvy::dotenv();
+
     let api_key = std::env::var("OPENAI_API_KEY")
         .map_err(|_| LingerError::invalid_config("OPENAI_API_KEY is required"))?;
+    let model = std::env::var("OPENAI_MODEL").unwrap_or_else(|_| "gpt-5.4-mini".to_string());
 
-    let client = Client::new(api_key)?;
+    let mut config = ClientConfig::builder().api_key(api_key);
+    if let Ok(base_url) = std::env::var("OPENAI_BASE_URL") {
+        config = config.base_url(base_url);
+    }
+
+    let client = Client::with_config(config.build()?)?;
     let response = client
         .responses()
         .create(
             CreateResponseRequest::builder()
-                .model("gpt-4.1")
-                .input("Explain Rust in one sentence.")
+                .model(&model)
+                .input("Hello")
                 .build()?,
         )
         .await?;
@@ -59,77 +62,55 @@ async fn run() -> Result<(), LingerError> {
 }
 ```
 
-## Client Configuration
+Run the same core example from this repository:
 
-`Client::new` uses the default `reqwest` transport:
-
-```rust
-use linger_openai_sdk::Client;
-
-let client = Client::new("sk-...")?;
+```bash
+echo 'OPENAI_API_KEY="sk-..."' > .env
+cargo run --example responses_create
 ```
 
-Use `ClientConfig` when you need organization, project, base URL, or retry
-policy configuration. Custom configuration is passed together with a transport:
+The example runs the same simple Responses tests shown below.
 
-```rust
-use linger_openai_sdk::{
-    transport::ReqwestTransport,
-    Client, ClientConfig, RetryPolicy, SharedTransport,
-};
+On Windows PowerShell:
 
-let retry_policy = RetryPolicy {
-    max_retries: 2,
-    ..RetryPolicy::default()
-};
-
-let config = ClientConfig::builder()
-    .api_key("sk-...")
-    .organization("org_...")
-    .project("proj_...")
-    .base_url("https://api.openai.com")
-    .retry_policy(retry_policy)
-    .build()?;
-
-let client =
-    Client::with_config_and_transport(config, SharedTransport::new(ReqwestTransport::default()));
+```powershell
+Set-Content -Path .env -Value 'OPENAI_API_KEY="sk-..."'
+cargo run --example responses_create
 ```
 
-Lower-level connection, request, and read timeouts can be configured on a custom
-`reqwest::Client`, wrapped with `ReqwestTransport::new(client)`.
+Optional `.env` values:
 
-## Implemented API Areas
+```bash
+OPENAI_BASE_URL="https://api.openai.com"
+OPENAI_MODEL="gpt-5.4-mini"
+```
 
-The current crate covers the main user-facing OpenAI API surfaces:
+## Supported APIs
 
-- Responses, including streaming, input token counting, and compaction
-- Chat Completions and legacy Completions
-- Embeddings and Moderations
-- Models
-- Files and multipart Uploads
+- Responses
+- Chat Completions
+- Completions
+- Audio
+- Embeddings
+- Files and Uploads
 - Images
-- Audio speech, transcription, translation, voice consents, and custom voices
-- Videos, including create, edit, extend, remix, content download, and characters
-- Realtime sessions, transcription sessions, client secrets, and calls
-- Vector Stores, files, search, and file batches
-- Conversations and conversation items
-- Assistants and Threads APIs where implemented
+- Models
+- Moderations
+- Realtime
+- Assistants and Threads
+- Vector Stores
 - Batches
-- Fine-tuning jobs, checkpoints, permissions, and grader helpers
-- Evals and eval runs
-- Containers and container files
-- Skills and skill versions
-- ChatKit sessions and threads
-- Webhook signature verification
+- Fine-tuning
+- Evals
+- Containers
+- Skills
+- ChatKit
+- Webhooks
 
-Organization/Admin/Projects management APIs are outside the current supported
-scope. Live OpenAI API tests are opt-in only and are not required for normal
-crate builds.
+Organization, Admin, and Projects management APIs are outside the current
+supported scope.
 
 ## Streaming
-
-Streaming APIs return Rust streams whose items surface errors explicitly. The
-SDK parses Server-Sent Events incrementally instead of buffering a full stream.
 
 ```rust
 use futures_util::StreamExt;
@@ -140,15 +121,14 @@ async fn stream_response(client: &Client) -> Result<(), LingerError> {
         .responses()
         .create_stream(
             CreateResponseRequest::builder()
-                .model("gpt-4.1")
-                .input("Stream a short answer.")
+                .model("gpt-5.4-mini")
+                .input("Stream one short sentence.")
                 .build()?,
         )
         .await?;
 
     while let Some(item) = stream.next().await {
-        let item = item?;
-        if let Some(delta) = item.output_text_delta() {
+        if let Some(delta) = item?.output_text_delta() {
             print!("{delta}");
         }
     }
@@ -157,154 +137,141 @@ async fn stream_response(client: &Client) -> Result<(), LingerError> {
 }
 ```
 
-## Files and Uploads
+## Simple Responses Tests
 
-File-like inputs use explicit upload wrappers so content type, file name, and
-bytes are visible at the call site.
+The repository example runs these simple, non-destructive smoke tests:
+
+- create a response
+- retrieve the response by id
+- list the response input items
+- count input tokens
+- stream a short response
 
 ```rust
-use bytes::Bytes;
-use linger_openai_sdk::{CreateFileRequest, FileUpload, LingerError};
+use futures_util::StreamExt;
+use linger_openai_sdk::{
+    Client, CreateResponseInputTokensRequest, CreateResponseRequest, LingerError,
+};
 
-async fn upload_file(client: &linger_openai_sdk::Client) -> Result<(), LingerError> {
-    let file = FileUpload::from_bytes("training.jsonl", Bytes::from_static(b"{\"prompt\":\"...\"}\n"))?
-        .content_type("application/jsonl")?;
-
-    let uploaded = client
-        .files()
+async fn create_response(client: &Client, model: &str) -> Result<String, LingerError> {
+    let response = client
+        .responses()
         .create(
-            CreateFileRequest::builder()
-                .file(file)
-                .purpose("fine-tune")
+            CreateResponseRequest::builder()
+                .model(model)
+                .input("Hello")
                 .build()?,
         )
         .await?;
 
-    println!("{}", uploaded.id);
+    println!("response id: {}", response.id);
+    println!("response text: {}", response.output_text());
+    Ok(response.id)
+}
+
+async fn retrieve_response(client: &Client, response_id: &str) -> Result<(), LingerError> {
+    let response = client.responses().retrieve(response_id).await?;
+    println!("retrieved response id: {}", response.id);
+    Ok(())
+}
+
+async fn list_input_items(client: &Client, response_id: &str) -> Result<(), LingerError> {
+    let input_items = client.responses().list_input_items(response_id).await?;
+    println!("input item count: {}", input_items.data.len());
+    Ok(())
+}
+
+async fn count_input_tokens(client: &Client, model: &str) -> Result<(), LingerError> {
+    let tokens = client
+        .responses()
+        .count_input_tokens(
+            CreateResponseInputTokensRequest::builder()
+                .model(model)
+                .input("Count the input tokens in this short sentence.")
+                .build()?,
+        )
+        .await?;
+
+    println!("input tokens: {}", tokens.input_tokens);
+    Ok(())
+}
+
+async fn stream_response(client: &Client, model: &str) -> Result<(), LingerError> {
+    let mut stream = client
+        .responses()
+        .create_stream(
+            CreateResponseRequest::builder()
+                .model(model)
+                .input("Stream one short sentence.")
+                .build()?,
+        )
+        .await?;
+
+    print!("stream text: ");
+    while let Some(item) = stream.next().await {
+        if let Some(delta) = item?.output_text_delta() {
+            print!("{delta}");
+        }
+    }
+    println!();
+
     Ok(())
 }
 ```
 
-Large uploads can be created through `client.uploads()`, uploaded in parts, and
-completed with explicit part IDs.
+## Environment Variables
 
-## Errors
+Create a local `.env` file:
 
-All SDK methods return `Result<T, LingerError>`. Errors are structured and keep
-important diagnostics without flattening everything into strings.
-
-```rust
-use linger_openai_sdk::{ErrorKind, LingerError};
-
-fn inspect_error(error: LingerError) {
-    match error.kind() {
-        ErrorKind::Api(api) => {
-            eprintln!("status: {}", api.status);
-            eprintln!("request id: {:?}", api.request_id);
-            eprintln!("message: {}", api.error.message);
-            eprintln!("type: {:?}", api.error.r#type);
-            eprintln!("code: {:?}", api.error.code);
-            eprintln!("param: {:?}", api.error.param);
-        }
-        ErrorKind::Timeout { .. } => eprintln!("request timed out"),
-        ErrorKind::Transport { .. } => eprintln!("transport failed"),
-        ErrorKind::Serialization { .. } => eprintln!("serialization failed"),
-        ErrorKind::Streaming { .. } => eprintln!("streaming failed"),
-        ErrorKind::RetryExhausted(details) => {
-            eprintln!("attempts: {}", details.attempts);
-            eprintln!("last error: {:?}", details.last_error);
-        }
-        ErrorKind::InvalidConfig { .. } => eprintln!("invalid SDK configuration"),
-        _ => eprintln!("{error}"),
-    }
-}
+```bash
+OPENAI_API_KEY="sk-..."
 ```
 
-OpenAI API errors preserve HTTP status, request id, selected response headers,
-and OpenAI error fields such as `type`, `code`, `param`, and `message` where
-available.
+`.env` is ignored by git in this repository. Use `.env.example` as the committed
+template. You can also set the variable in the current shell:
 
-## Webhooks
-
-`WebhookVerifier` verifies OpenAI webhook signatures and can parse the payload
-after successful verification.
-
-```rust
-use linger_openai_sdk::{HeaderMap, LingerError, WebhookVerifier};
-use serde_json::Value;
-
-fn verify_webhook(headers: &HeaderMap, body: &[u8]) -> Result<Value, LingerError> {
-    let verifier = WebhookVerifier::new("whsec_...")?;
-    verifier.verify(headers, body)?;
-    verifier.parse(headers, body)
-}
+```bash
+export OPENAI_API_KEY="sk-..."
 ```
 
-Webhook secrets and authorization headers are redacted from diagnostics.
+```powershell
+$env:OPENAI_API_KEY = "sk-..."
+```
+
+If you set a persistent User or Machine environment variable on Windows, open a
+new terminal before running Cargo so the process inherits the new value.
+
+## Live Smoke Test
+
+```bash
+cargo run --example responses_create
+```
+
+The example loads `.env`, creates a client, and runs the simple Responses tests
+above using `OPENAI_MODEL` or `gpt-5.4-mini`.
+
+If the command returns an OpenAI API error such as `429 insufficient_quota` or a
+temporary `5xx` service error, the SDK reached the API and parsed the error
+correctly; check quota/billing or retry later for transient service errors. If
+it returns a transport error, check local network/proxy settings. The default
+features include `system-proxy` so reqwest can discover OS-level proxy settings
+where supported.
 
 ## Features
 
-| Feature | Enabled by default | Description |
+| Feature | Default | Description |
 | --- | --- | --- |
 | `reqwest-transport` | yes | Default HTTP transport backed by `reqwest`. |
-| `rustls-tls` | yes | Enables the `rustls` TLS backend for `reqwest`. |
-| `native-tls` | no | Enables the native TLS backend for `reqwest`. |
+| `rustls-tls` | yes | Uses `rustls` for TLS. |
+| `system-proxy` | yes | Lets reqwest discover OS/system proxy settings where supported. |
+| `native-tls` | no | Uses the platform native TLS backend instead of rustls. |
 
-Disable default features if you need a runtime-neutral build with a custom
-transport:
+## More Examples
 
-```toml
-[dependencies]
-linger-openai-sdk = { version = "0.1", default-features = false }
-```
-
-## Transport Boundary
-
-Custom integrations can implement `Transport`:
-
-```rust
-use linger_openai_sdk::{HttpRequest, HttpResponse, LingerError, Transport};
-use std::future::Future;
-use std::pin::Pin;
-
-struct MyTransport;
-
-impl Transport for MyTransport {
-    fn send(
-        &self,
-        request: HttpRequest,
-    ) -> Pin<Box<dyn Future<Output = Result<HttpResponse, LingerError>> + Send + '_>> {
-        Box::pin(async move {
-            let _ = request;
-            Err(LingerError::transport("custom transport is not wired yet"))
-        })
-    }
-}
-```
-
-## Safety and Diagnostics
-
-The SDK avoids logging secrets or sensitive payloads by default. Diagnostics
-prefer request ids, HTTP status, endpoint metadata, retry information, and
-OpenAI error fields over raw payload dumps.
-
-Redacted data includes API keys, authorization headers, webhook secrets, and
-sensitive organization/project headers.
-
-## Documentation
-
-The crate documentation is available on docs.rs after publication:
-
-https://docs.rs/linger-openai-sdk
-
-The repository also includes detailed English and Chinese usage guides:
-`README_EN.md` and `README_CN.md`.
+- [examples/responses_create.rs](examples/responses_create.rs)
+- [README_EN.md](README_EN.md)
+- [README_CN.md](README_CN.md)
 
 ## License
 
-Licensed under either of:
-
-- Apache License, Version 2.0
-- MIT license
-
-at your option.
+MIT OR Apache-2.0
