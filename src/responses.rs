@@ -817,6 +817,15 @@ impl From<ResponseImageGenerationTool> for ResponseTool {
     }
 }
 
+impl From<ResponseMcpTool> for ResponseTool {
+    fn from(tool: ResponseMcpTool) -> Self {
+        Self {
+            value: serde_json::to_value(tool)
+                .expect("serializing a response MCP tool should not fail"),
+        }
+    }
+}
+
 impl From<ResponseWebSearchTool> for ResponseTool {
     fn from(tool: ResponseWebSearchTool) -> Self {
         Self {
@@ -1411,6 +1420,300 @@ pub enum ResponseImageGenerationAction {
     /// EN: Let the API choose the action automatically.
     /// 中文：让 API 自动选择动作。
     Auto,
+}
+
+/// EN: MCP tool definition for Responses API remote MCP servers and connectors.
+/// 中文：Responses API 远程 MCP 服务器和连接器使用的 MCP 工具定义。
+#[derive(Clone, Debug, Serialize, PartialEq, Eq)]
+#[non_exhaustive]
+pub struct ResponseMcpTool {
+    #[serde(rename = "type")]
+    kind: &'static str,
+    /// EN: Label used to identify this MCP server in tool calls.
+    /// 中文：在工具调用中标识此 MCP 服务器的标签。
+    pub server_label: String,
+    /// EN: URL for a custom remote MCP server.
+    /// 中文：自定义远程 MCP 服务器 URL。
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub server_url: Option<String>,
+    /// EN: Built-in service connector identifier.
+    /// 中文：内置服务连接器标识。
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub connector_id: Option<ResponseMcpConnector>,
+    /// EN: Optional OAuth access token for the MCP server or connector.
+    /// 中文：MCP 服务器或连接器使用的可选 OAuth access token。
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub authorization: Option<String>,
+    /// EN: Optional MCP server description.
+    /// 中文：可选的 MCP 服务器描述。
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub server_description: Option<String>,
+    /// EN: Optional HTTP headers to send to the MCP server.
+    /// 中文：发送给 MCP 服务器的可选 HTTP header。
+    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+    pub headers: BTreeMap<String, String>,
+    /// EN: Optional allowed tool names or filter object.
+    /// 中文：可选的允许工具名称列表或过滤器对象。
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub allowed_tools: Option<ResponseMcpAllowedTools>,
+    /// EN: Optional approval policy for MCP tools.
+    /// 中文：MCP 工具的可选审批策略。
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub require_approval: Option<ResponseMcpRequireApproval>,
+    /// EN: Whether this MCP tool is deferred and discovered via tool search.
+    /// 中文：此 MCP 工具是否延迟并通过工具搜索发现。
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub defer_loading: Option<bool>,
+}
+
+impl ResponseMcpTool {
+    /// EN: Creates an MCP tool backed by a custom remote MCP server URL.
+    /// 中文：创建由自定义远程 MCP 服务器 URL 支持的 MCP 工具。
+    pub fn server_url(server_label: impl Into<String>, server_url: impl Into<String>) -> Self {
+        Self {
+            kind: "mcp",
+            server_label: server_label.into(),
+            server_url: Some(server_url.into()),
+            connector_id: None,
+            authorization: None,
+            server_description: None,
+            headers: BTreeMap::new(),
+            allowed_tools: None,
+            require_approval: None,
+            defer_loading: None,
+        }
+    }
+
+    /// EN: Creates an MCP tool backed by a built-in service connector.
+    /// 中文：创建由内置服务连接器支持的 MCP 工具。
+    pub fn connector(server_label: impl Into<String>, connector: ResponseMcpConnector) -> Self {
+        Self {
+            kind: "mcp",
+            server_label: server_label.into(),
+            server_url: None,
+            connector_id: Some(connector),
+            authorization: None,
+            server_description: None,
+            headers: BTreeMap::new(),
+            allowed_tools: None,
+            require_approval: None,
+            defer_loading: None,
+        }
+    }
+
+    /// EN: Sets an OAuth access token for the MCP server or connector.
+    /// 中文：设置 MCP 服务器或连接器使用的 OAuth access token。
+    pub fn authorization(mut self, authorization: impl Into<String>) -> Self {
+        self.authorization = Some(authorization.into());
+        self
+    }
+
+    /// EN: Sets an optional MCP server description.
+    /// 中文：设置可选的 MCP 服务器描述。
+    pub fn server_description(mut self, server_description: impl Into<String>) -> Self {
+        self.server_description = Some(server_description.into());
+        self
+    }
+
+    /// EN: Adds an HTTP header sent to the MCP server.
+    /// 中文：添加发送给 MCP 服务器的 HTTP header。
+    pub fn header(mut self, name: impl Into<String>, value: impl Into<String>) -> Self {
+        self.headers.insert(name.into(), value.into());
+        self
+    }
+
+    /// EN: Restricts MCP calls to the provided tool names.
+    /// 中文：将 MCP 调用限制为提供的工具名称。
+    pub fn allowed_tools<I, S>(mut self, tool_names: I) -> Self
+    where
+        I: IntoIterator<Item = S>,
+        S: Into<String>,
+    {
+        self.allowed_tools = Some(ResponseMcpAllowedTools::Names(
+            tool_names.into_iter().map(Into::into).collect(),
+        ));
+        self
+    }
+
+    /// EN: Restricts MCP calls using a filter object.
+    /// 中文：使用过滤器对象限制 MCP 调用。
+    pub fn allowed_tool_filter(mut self, filter: ResponseMcpToolFilter) -> Self {
+        self.allowed_tools = Some(ResponseMcpAllowedTools::Filter(filter));
+        self
+    }
+
+    /// EN: Sets the MCP tool approval policy.
+    /// 中文：设置 MCP 工具审批策略。
+    pub fn require_approval(mut self, require_approval: ResponseMcpRequireApproval) -> Self {
+        self.require_approval = Some(require_approval);
+        self
+    }
+
+    /// EN: Sets whether this MCP tool is deferred and discovered via tool search.
+    /// 中文：设置此 MCP 工具是否延迟并通过工具搜索发现。
+    pub fn defer_loading(mut self, defer_loading: bool) -> Self {
+        self.defer_loading = Some(defer_loading);
+        self
+    }
+}
+
+/// EN: Built-in MCP service connector identifiers.
+/// 中文：内置 MCP 服务连接器标识。
+#[derive(Clone, Copy, Debug, Deserialize, Serialize, PartialEq, Eq)]
+#[non_exhaustive]
+pub enum ResponseMcpConnector {
+    /// EN: Dropbox connector.
+    /// 中文：Dropbox 连接器。
+    #[serde(rename = "connector_dropbox")]
+    Dropbox,
+    /// EN: Gmail connector.
+    /// 中文：Gmail 连接器。
+    #[serde(rename = "connector_gmail")]
+    Gmail,
+    /// EN: Google Calendar connector.
+    /// 中文：Google Calendar 连接器。
+    #[serde(rename = "connector_googlecalendar")]
+    GoogleCalendar,
+    /// EN: Google Drive connector.
+    /// 中文：Google Drive 连接器。
+    #[serde(rename = "connector_googledrive")]
+    GoogleDrive,
+    /// EN: Microsoft Teams connector.
+    /// 中文：Microsoft Teams 连接器。
+    #[serde(rename = "connector_microsoftteams")]
+    MicrosoftTeams,
+    /// EN: Outlook Calendar connector.
+    /// 中文：Outlook Calendar 连接器。
+    #[serde(rename = "connector_outlookcalendar")]
+    OutlookCalendar,
+    /// EN: Outlook Email connector.
+    /// 中文：Outlook Email 连接器。
+    #[serde(rename = "connector_outlookemail")]
+    OutlookEmail,
+    /// EN: SharePoint connector.
+    /// 中文：SharePoint 连接器。
+    #[serde(rename = "connector_sharepoint")]
+    SharePoint,
+}
+
+/// EN: MCP allowed tools selector.
+/// 中文：MCP 允许工具选择器。
+#[derive(Clone, Debug, Serialize, PartialEq, Eq)]
+#[serde(untagged)]
+#[non_exhaustive]
+pub enum ResponseMcpAllowedTools {
+    /// EN: Explicit allowed tool names.
+    /// 中文：显式允许的工具名称。
+    Names(Vec<String>),
+    /// EN: Filter-based allowed tools.
+    /// 中文：基于过滤器的允许工具。
+    Filter(ResponseMcpToolFilter),
+}
+
+/// EN: MCP tool filter by names and read-only annotation.
+/// 中文：按名称和只读标注过滤 MCP 工具。
+#[derive(Clone, Debug, Default, Serialize, PartialEq, Eq)]
+#[non_exhaustive]
+pub struct ResponseMcpToolFilter {
+    /// EN: Optional tool names to match.
+    /// 中文：可选的匹配工具名称。
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub tool_names: Vec<String>,
+    /// EN: Optional read-only filter.
+    /// 中文：可选的只读过滤器。
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub read_only: Option<bool>,
+}
+
+impl ResponseMcpToolFilter {
+    /// EN: Creates an empty MCP tool filter.
+    /// 中文：创建空的 MCP 工具过滤器。
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    /// EN: Sets the tool names matched by this filter.
+    /// 中文：设置此过滤器匹配的工具名称。
+    pub fn tool_names<I, S>(mut self, tool_names: I) -> Self
+    where
+        I: IntoIterator<Item = S>,
+        S: Into<String>,
+    {
+        self.tool_names = tool_names.into_iter().map(Into::into).collect();
+        self
+    }
+
+    /// EN: Sets the read-only filter.
+    /// 中文：设置只读过滤器。
+    pub fn read_only(mut self, read_only: bool) -> Self {
+        self.read_only = Some(read_only);
+        self
+    }
+}
+
+/// EN: MCP approval policy.
+/// 中文：MCP 审批策略。
+#[derive(Clone, Debug, Serialize, PartialEq, Eq)]
+#[serde(untagged)]
+#[non_exhaustive]
+pub enum ResponseMcpRequireApproval {
+    /// EN: A single approval mode for all tools.
+    /// 中文：应用于全部工具的单一审批模式。
+    Mode(ResponseMcpApprovalMode),
+    /// EN: Filtered approval policy.
+    /// 中文：基于过滤器的审批策略。
+    Filter(ResponseMcpApprovalFilter),
+}
+
+/// EN: MCP approval mode for all tools.
+/// 中文：全部 MCP 工具的审批模式。
+#[derive(Clone, Copy, Debug, Deserialize, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+#[non_exhaustive]
+pub enum ResponseMcpApprovalMode {
+    /// EN: Always require approval.
+    /// 中文：始终要求审批。
+    Always,
+    /// EN: Never require approval.
+    /// 中文：从不要求审批。
+    Never,
+}
+
+/// EN: MCP approval filters for always and never approval sets.
+/// 中文：MCP always 和 never 审批集合的过滤器。
+#[derive(Clone, Debug, Default, Serialize, PartialEq, Eq)]
+#[non_exhaustive]
+pub struct ResponseMcpApprovalFilter {
+    /// EN: Tools that always require approval.
+    /// 中文：始终需要审批的工具。
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub always: Option<ResponseMcpToolFilter>,
+    /// EN: Tools that never require approval.
+    /// 中文：从不需要审批的工具。
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub never: Option<ResponseMcpToolFilter>,
+}
+
+impl ResponseMcpApprovalFilter {
+    /// EN: Creates an empty MCP approval filter.
+    /// 中文：创建空的 MCP 审批过滤器。
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    /// EN: Sets tools that always require approval.
+    /// 中文：设置始终需要审批的工具。
+    pub fn always(mut self, filter: ResponseMcpToolFilter) -> Self {
+        self.always = Some(filter);
+        self
+    }
+
+    /// EN: Sets tools that never require approval.
+    /// 中文：设置从不需要审批的工具。
+    pub fn never(mut self, filter: ResponseMcpToolFilter) -> Self {
+        self.never = Some(filter);
+        self
+    }
 }
 
 /// EN: Web search tool definition for Responses API built-in web search.
@@ -3025,6 +3328,7 @@ fn validate_tools(tools: &[Value]) -> Result<(), LingerError> {
             Some("file_search") => validate_file_search_tool(object)?,
             Some("code_interpreter") => validate_code_interpreter_tool(object)?,
             Some("image_generation") => validate_image_generation_tool(object)?,
+            Some("mcp") => validate_mcp_tool(object)?,
             Some(
                 "web_search"
                 | "web_search_2025_08_26"
@@ -3299,6 +3603,199 @@ fn validate_image_generation_mask(input_image_mask: &Value) -> Result<(), Linger
             "image_generation input_image_mask must not include both image_url and file_id",
         )),
     }
+}
+
+fn validate_mcp_tool(object: &serde_json::Map<String, Value>) -> Result<(), LingerError> {
+    let server_label = object
+        .get("server_label")
+        .and_then(Value::as_str)
+        .unwrap_or_default();
+    validate_optional_string("mcp server_label", Some(server_label))?;
+
+    let server_url = validate_mcp_optional_string(object, "server_url")?;
+    let connector_id = validate_mcp_optional_string(object, "connector_id")?;
+    match (server_url, connector_id) {
+        (Some(_), Some(_)) => {
+            return Err(LingerError::invalid_config(
+                "mcp tools must include only one of server_url or connector_id",
+            ));
+        }
+        (None, None) => {
+            return Err(LingerError::invalid_config(
+                "mcp tools must include server_url or connector_id",
+            ));
+        }
+        (Some(_), None) => {}
+        (None, Some(connector_id)) => validate_mcp_connector_id(connector_id)?,
+    }
+
+    validate_mcp_optional_string(object, "authorization")?;
+    validate_mcp_optional_string(object, "server_description")?;
+
+    if let Some(headers) = object.get("headers") {
+        validate_mcp_headers(headers)?;
+    }
+    if let Some(allowed_tools) = object.get("allowed_tools") {
+        validate_mcp_allowed_tools(allowed_tools)?;
+    }
+    if let Some(require_approval) = object.get("require_approval") {
+        validate_mcp_require_approval(require_approval)?;
+    }
+    if let Some(defer_loading) = object.get("defer_loading") {
+        if !defer_loading.is_boolean() {
+            return Err(LingerError::invalid_config(
+                "mcp defer_loading must be a boolean",
+            ));
+        }
+    }
+
+    Ok(())
+}
+
+fn validate_mcp_optional_string<'a>(
+    object: &'a serde_json::Map<String, Value>,
+    field: &str,
+) -> Result<Option<&'a str>, LingerError> {
+    let Some(value) = object.get(field) else {
+        return Ok(None);
+    };
+    let Some(value) = value.as_str() else {
+        return Err(LingerError::invalid_config(format!(
+            "mcp {field} must be a string"
+        )));
+    };
+    validate_optional_string(&format!("mcp {field}"), Some(value))?;
+    Ok(Some(value))
+}
+
+fn validate_mcp_connector_id(connector_id: &str) -> Result<(), LingerError> {
+    if matches!(
+        connector_id,
+        "connector_dropbox"
+            | "connector_gmail"
+            | "connector_googlecalendar"
+            | "connector_googledrive"
+            | "connector_microsoftteams"
+            | "connector_outlookcalendar"
+            | "connector_outlookemail"
+            | "connector_sharepoint"
+    ) {
+        Ok(())
+    } else {
+        Err(LingerError::invalid_config(
+            "mcp connector_id has an unsupported value",
+        ))
+    }
+}
+
+fn validate_mcp_headers(headers: &Value) -> Result<(), LingerError> {
+    if headers.is_null() {
+        return Err(LingerError::invalid_config("mcp headers must not be null"));
+    }
+    let headers = headers
+        .as_object()
+        .ok_or_else(|| LingerError::invalid_config("mcp headers must be a JSON object"))?;
+    for (name, value) in headers {
+        if name.trim().is_empty() {
+            return Err(LingerError::invalid_config(
+                "mcp header names must not be empty",
+            ));
+        }
+        if !value.is_string() {
+            return Err(LingerError::invalid_config(
+                "mcp header values must be strings",
+            ));
+        }
+    }
+    Ok(())
+}
+
+fn validate_mcp_allowed_tools(allowed_tools: &Value) -> Result<(), LingerError> {
+    if allowed_tools.is_null() {
+        return Err(LingerError::invalid_config(
+            "mcp allowed_tools must not be null",
+        ));
+    }
+    if let Some(tool_names) = allowed_tools.as_array() {
+        return validate_mcp_tool_names("mcp allowed_tools", tool_names);
+    }
+    validate_mcp_tool_filter("mcp allowed_tools", allowed_tools)
+}
+
+fn validate_mcp_require_approval(require_approval: &Value) -> Result<(), LingerError> {
+    if require_approval.is_null() {
+        return Err(LingerError::invalid_config(
+            "mcp require_approval must not be null",
+        ));
+    }
+    if let Some(mode) = require_approval.as_str() {
+        if matches!(mode, "always" | "never") {
+            return Ok(());
+        }
+        return Err(LingerError::invalid_config(
+            "mcp require_approval must be always, never, or a filter object",
+        ));
+    }
+    let approval = require_approval.as_object().ok_or_else(|| {
+        LingerError::invalid_config("mcp require_approval must be a string or object")
+    })?;
+    for field in ["always", "never"] {
+        if let Some(filter) = approval.get(field) {
+            validate_mcp_tool_filter(&format!("mcp require_approval.{field}"), filter)?;
+        }
+    }
+    for field in approval.keys() {
+        if !matches!(field.as_str(), "always" | "never") {
+            return Err(LingerError::invalid_config(
+                "mcp require_approval only supports always and never filters",
+            ));
+        }
+    }
+    Ok(())
+}
+
+fn validate_mcp_tool_filter(name: &str, filter: &Value) -> Result<(), LingerError> {
+    if filter.is_null() {
+        return Err(LingerError::invalid_config(format!(
+            "{name} must not be null"
+        )));
+    }
+    let filter = filter
+        .as_object()
+        .ok_or_else(|| LingerError::invalid_config(format!("{name} must be a JSON object")))?;
+    if let Some(tool_names) = filter.get("tool_names") {
+        let tool_names = tool_names.as_array().ok_or_else(|| {
+            LingerError::invalid_config(format!("{name}.tool_names must be an array"))
+        })?;
+        validate_mcp_tool_names(&format!("{name}.tool_names"), tool_names)?;
+    }
+    if let Some(read_only) = filter.get("read_only") {
+        if !read_only.is_boolean() {
+            return Err(LingerError::invalid_config(format!(
+                "{name}.read_only must be a boolean"
+            )));
+        }
+    }
+    for field in filter.keys() {
+        if !matches!(field.as_str(), "tool_names" | "read_only") {
+            return Err(LingerError::invalid_config(format!(
+                "{name} only supports tool_names and read_only"
+            )));
+        }
+    }
+    Ok(())
+}
+
+fn validate_mcp_tool_names(name: &str, tool_names: &[Value]) -> Result<(), LingerError> {
+    for tool_name in tool_names {
+        let Some(tool_name) = tool_name.as_str() else {
+            return Err(LingerError::invalid_config(format!(
+                "{name} must contain strings"
+            )));
+        };
+        validate_optional_string(name, Some(tool_name))?;
+    }
+    Ok(())
 }
 
 fn validate_web_search_tool(object: &serde_json::Map<String, Value>) -> Result<(), LingerError> {
