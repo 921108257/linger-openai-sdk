@@ -835,6 +835,15 @@ impl From<ResponseCustomTool> for ResponseTool {
     }
 }
 
+impl From<ResponseNamespaceTool> for ResponseTool {
+    fn from(tool: ResponseNamespaceTool) -> Self {
+        Self {
+            value: serde_json::to_value(tool)
+                .expect("serializing a response namespace tool should not fail"),
+        }
+    }
+}
+
 impl From<ResponseCodeInterpreterTool> for ResponseTool {
     fn from(tool: ResponseCodeInterpreterTool) -> Self {
         Self {
@@ -1109,6 +1118,61 @@ pub enum ResponseCustomToolGrammarSyntax {
     /// 中文：Regex grammar 语法。
     #[serde(rename = "regex")]
     Regex,
+}
+
+/// EN: Namespace tool definition for grouping function and custom tools.
+/// 中文：用于分组 function 和 custom 工具的 namespace 工具定义。
+#[derive(Clone, Debug, Serialize, PartialEq)]
+#[non_exhaustive]
+pub struct ResponseNamespaceTool {
+    #[serde(rename = "type")]
+    kind: &'static str,
+    /// EN: Namespace name used in tool calls.
+    /// 中文：工具调用中使用的 namespace 名称。
+    pub name: String,
+    /// EN: Description shown to the model.
+    /// 中文：展示给模型的描述。
+    pub description: String,
+    /// EN: Function or custom tools inside this namespace.
+    /// 中文：此 namespace 内的 function 或 custom 工具。
+    pub tools: Vec<Value>,
+}
+
+impl ResponseNamespaceTool {
+    /// EN: Creates an empty namespace tool that must receive nested tools before build.
+    /// 中文：创建空 namespace 工具，build 前必须加入嵌套工具。
+    pub fn new(name: impl Into<String>, description: impl Into<String>) -> Self {
+        Self {
+            kind: "namespace",
+            name: name.into(),
+            description: description.into(),
+            tools: Vec::new(),
+        }
+    }
+
+    /// EN: Adds a function or custom tool to this namespace.
+    /// 中文：向此 namespace 添加 function 或 custom 工具。
+    pub fn tool<T>(mut self, tool: T) -> Self
+    where
+        T: Into<ResponseTool>,
+    {
+        self.tools.push(tool.into().into_value());
+        self
+    }
+
+    /// EN: Replaces the nested tool list for this namespace.
+    /// 中文：替换此 namespace 的嵌套工具列表。
+    pub fn tools<I, T>(mut self, tools: I) -> Self
+    where
+        I: IntoIterator<Item = T>,
+        T: Into<ResponseTool>,
+    {
+        self.tools = tools
+            .into_iter()
+            .map(|tool| tool.into().into_value())
+            .collect();
+        self
+    }
 }
 
 /// EN: Function tool definition for Responses API tool calling.
@@ -3602,6 +3666,7 @@ fn validate_tools(tools: &[Value]) -> Result<(), LingerError> {
         match object.get("type").and_then(Value::as_str) {
             Some("function") => validate_function_tool(object)?,
             Some("custom") => validate_custom_tool(object)?,
+            Some("namespace") => validate_namespace_tool(object)?,
             Some("file_search") => validate_file_search_tool(object)?,
             Some("computer_use_preview") => validate_computer_use_preview_tool(object)?,
             Some("code_interpreter") => validate_code_interpreter_tool(object)?,
@@ -3679,6 +3744,84 @@ fn validate_custom_tool_format(format: &Value) -> Result<(), LingerError> {
             "custom tool format type has an unsupported value",
         )),
     }
+}
+
+fn validate_namespace_tool(object: &serde_json::Map<String, Value>) -> Result<(), LingerError> {
+    let name = object
+        .get("name")
+        .and_then(Value::as_str)
+        .unwrap_or_default();
+    validate_optional_string("namespace tool name", Some(name))?;
+    let description = object
+        .get("description")
+        .and_then(Value::as_str)
+        .unwrap_or_default();
+    validate_optional_string("namespace tool description", Some(description))?;
+    let tools = object
+        .get("tools")
+        .and_then(Value::as_array)
+        .ok_or_else(|| LingerError::invalid_config("namespace tools must include tools"))?;
+    if tools.is_empty() {
+        return Err(LingerError::invalid_config(
+            "namespace tools must not be empty",
+        ));
+    }
+    for tool in tools {
+        let Some(tool) = tool.as_object() else {
+            return Err(LingerError::invalid_config(
+                "namespace tools must contain objects",
+            ));
+        };
+        match tool.get("type").and_then(Value::as_str) {
+            Some("function") => validate_namespace_function_tool(tool)?,
+            Some("custom") => validate_custom_tool(tool)?,
+            _ => {
+                return Err(LingerError::invalid_config(
+                    "namespace tools may only contain function or custom tools",
+                ));
+            }
+        }
+    }
+    Ok(())
+}
+
+fn validate_namespace_function_tool(
+    object: &serde_json::Map<String, Value>,
+) -> Result<(), LingerError> {
+    let name = object
+        .get("name")
+        .and_then(Value::as_str)
+        .unwrap_or_default();
+    validate_optional_string("namespace function tool name", Some(name))?;
+    if let Some(description) = object.get("description") {
+        if !(description.is_string() || description.is_null()) {
+            return Err(LingerError::invalid_config(
+                "namespace function tool description must be a string or null",
+            ));
+        }
+    }
+    if let Some(parameters) = object.get("parameters") {
+        if !(parameters.is_object() || parameters.is_null()) {
+            return Err(LingerError::invalid_config(
+                "namespace function tool parameters must be a JSON object or null",
+            ));
+        }
+    }
+    if let Some(strict) = object.get("strict") {
+        if !(strict.is_boolean() || strict.is_null()) {
+            return Err(LingerError::invalid_config(
+                "namespace function tool strict must be a boolean or null",
+            ));
+        }
+    }
+    if let Some(defer_loading) = object.get("defer_loading") {
+        if !defer_loading.is_boolean() {
+            return Err(LingerError::invalid_config(
+                "namespace function tool defer_loading must be a boolean",
+            ));
+        }
+    }
+    Ok(())
 }
 
 fn validate_computer_use_preview_tool(
