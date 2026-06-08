@@ -61,6 +61,10 @@ pub struct CreateResponseRequest {
     /// 中文：是否存储生成的响应以便稍后检索。
     #[serde(skip_serializing_if = "Option::is_none")]
     pub store: Option<bool>,
+    /// EN: Whether to run the model response in the background.
+    /// 中文：是否在后台运行模型响应。
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub background: Option<bool>,
     /// EN: Optional metadata attached to the generated response.
     /// 中文：附加到生成响应的可选元数据。
     #[serde(skip_serializing_if = "BTreeMap::is_empty")]
@@ -157,6 +161,7 @@ pub struct CreateResponseRequestBuilder {
     tool_choice: Option<ResponseToolChoice>,
     max_output_tokens: Option<u32>,
     store: Option<bool>,
+    background: Option<bool>,
     metadata: BTreeMap<String, String>,
     parallel_tool_calls: Option<bool>,
     temperature: Option<f64>,
@@ -259,6 +264,13 @@ impl CreateResponseRequestBuilder {
     /// 中文：设置是否存储生成的响应以便稍后检索。
     pub fn store(mut self, store: bool) -> Self {
         self.store = Some(store);
+        self
+    }
+
+    /// EN: Sets whether the response should run in the background.
+    /// 中文：设置响应是否应在后台运行。
+    pub fn background(mut self, background: bool) -> Self {
+        self.background = Some(background);
         self
     }
 
@@ -469,6 +481,7 @@ impl CreateResponseRequestBuilder {
             tool_choice: self.tool_choice,
             max_output_tokens: self.max_output_tokens,
             store: self.store,
+            background: self.background,
             metadata: self.metadata,
             parallel_tool_calls: self.parallel_tool_calls,
             temperature: self.temperature,
