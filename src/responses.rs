@@ -56,6 +56,10 @@ pub struct CreateResponseRequest {
     /// 中文：用于相似请求提示缓存分桶的可选键。
     #[serde(skip_serializing_if = "Option::is_none")]
     pub prompt_cache_key: Option<String>,
+    /// EN: Optional retention policy for prompt cache entries created by this request.
+    /// 中文：此请求创建的提示缓存条目的可选保留策略。
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub prompt_cache_retention: Option<ResponsePromptCacheRetention>,
     /// EN: Optional stable safety identifier for abuse detection.
     /// 中文：用于滥用检测的可选稳定安全标识符。
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -111,6 +115,7 @@ pub struct CreateResponseRequestBuilder {
     top_p: Option<f64>,
     truncation: Option<ResponseTruncation>,
     prompt_cache_key: Option<String>,
+    prompt_cache_retention: Option<ResponsePromptCacheRetention>,
     safety_identifier: Option<String>,
     service_tier: Option<ResponseServiceTier>,
     include: Option<Vec<ResponseInclude>>,
@@ -193,6 +198,16 @@ impl CreateResponseRequestBuilder {
     /// 中文：设置用于相似请求提示缓存分桶的键。
     pub fn prompt_cache_key(mut self, prompt_cache_key: impl Into<String>) -> Self {
         self.prompt_cache_key = Some(prompt_cache_key.into());
+        self
+    }
+
+    /// EN: Sets the prompt cache retention policy for this request.
+    /// 中文：设置此请求的提示缓存保留策略。
+    pub fn prompt_cache_retention(
+        mut self,
+        prompt_cache_retention: ResponsePromptCacheRetention,
+    ) -> Self {
+        self.prompt_cache_retention = Some(prompt_cache_retention);
         self
     }
 
@@ -292,6 +307,7 @@ impl CreateResponseRequestBuilder {
             top_p: self.top_p,
             truncation: self.truncation,
             prompt_cache_key: self.prompt_cache_key,
+            prompt_cache_retention: self.prompt_cache_retention,
             safety_identifier: self.safety_identifier,
             service_tier: self.service_tier,
             include: self.include,
@@ -373,6 +389,21 @@ pub enum ResponseServiceTier {
     /// EN: Use priority processing when available for the request.
     /// 中文：在请求可用时使用 priority 处理。
     Priority,
+}
+
+/// EN: Retention policy for prompt cache entries created by a Responses API request.
+/// 中文：Responses API 请求创建的提示缓存条目的保留策略。
+#[derive(Clone, Copy, Debug, Deserialize, Serialize, PartialEq, Eq)]
+#[non_exhaustive]
+pub enum ResponsePromptCacheRetention {
+    /// EN: Keep the cached prefix in memory only.
+    /// 中文：仅在内存中保留缓存前缀。
+    #[serde(rename = "in_memory")]
+    InMemory,
+    /// EN: Keep cached prefixes active for up to 24 hours where supported.
+    /// 中文：在支持时让缓存前缀最多保持 24 小时活跃。
+    #[serde(rename = "24h")]
+    TwentyFourHours,
 }
 
 /// EN: Request body for `POST /v1/responses/input_tokens`.

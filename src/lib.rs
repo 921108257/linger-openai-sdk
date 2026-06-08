@@ -150,9 +150,9 @@ pub use crate::responses::{
     Response, ResponseCompaction, ResponseContent, ResponseDeletion, ResponseInclude,
     ResponseInput, ResponseInputItem, ResponseInputItemContent, ResponseInputItemMessage,
     ResponseInputItemsPage, ResponseInputMessage, ResponseInputMessageContent, ResponseInputTokens,
-    ResponseOutput, ResponseOutputMessage, ResponseServiceTier, ResponseStream,
-    ResponseStreamEvent, ResponseStreamItem, ResponseTextConfig, ResponseTextFormat,
-    ResponseTruncation, ResponseUsage, StreamOptions,
+    ResponseOutput, ResponseOutputMessage, ResponsePromptCacheRetention, ResponseServiceTier,
+    ResponseStream, ResponseStreamEvent, ResponseStreamItem, ResponseTextConfig,
+    ResponseTextFormat, ResponseTruncation, ResponseUsage, StreamOptions,
 };
 pub use crate::retry::{NoopRetrySleeper, RetryDecision, RetryPolicy, RetrySleeper};
 pub use crate::skills::{
