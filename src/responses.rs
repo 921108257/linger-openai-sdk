@@ -629,7 +629,7 @@ impl ResponseModeration {
 
 /// EN: Tool selection mode or specific tool for a Responses API request.
 /// 中文：Responses API 请求的工具选择模式或指定工具。
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 #[non_exhaustive]
 pub enum ResponseToolChoice {
     /// EN: The model must not call tools and should generate a message.
@@ -648,6 +648,13 @@ pub enum ResponseToolChoice {
         /// 中文：要调用的托管工具类型。
         tool_type: ResponseHostedToolChoice,
     },
+    /// EN: Force the model to call a named function tool.
+    /// 中文：强制模型调用指定名称的 function 工具。
+    Function {
+        /// EN: Function name to call.
+        /// 中文：要调用的 function 名称。
+        name: String,
+    },
 }
 
 impl ResponseToolChoice {
@@ -655,6 +662,12 @@ impl ResponseToolChoice {
     /// 中文：为提供的内置工具类型创建 hosted tool 选择。
     pub fn hosted_tool(tool_type: ResponseHostedToolChoice) -> Self {
         Self::HostedTool { tool_type }
+    }
+
+    /// EN: Creates a function tool choice for the provided function name.
+    /// 中文：为提供的 function 名称创建工具选择。
+    pub fn function(name: impl Into<String>) -> Self {
+        Self::Function { name: name.into() }
     }
 }
 
@@ -672,6 +685,12 @@ impl Serialize for ResponseToolChoice {
                 state.serialize_field("type", tool_type)?;
                 state.end()
             }
+            Self::Function { name } => {
+                let mut state = serializer.serialize_struct("ResponseToolChoiceFunction", 2)?;
+                state.serialize_field("type", "function")?;
+                state.serialize_field("name", name)?;
+                state.end()
+            }
         }
     }
 }
@@ -682,9 +701,10 @@ impl<'de> Deserialize<'de> for ResponseToolChoice {
         D: serde::Deserializer<'de>,
     {
         #[derive(Deserialize)]
-        struct HostedTool {
+        struct ObjectToolChoice {
             #[serde(rename = "type")]
-            tool_type: ResponseHostedToolChoice,
+            tool_type: String,
+            name: Option<String>,
         }
 
         let value = Value::deserialize(deserializer)?;
@@ -699,10 +719,33 @@ impl<'de> Deserialize<'de> for ResponseToolChoice {
                 )),
             };
         }
-        let hosted_tool = HostedTool::deserialize(value).map_err(serde::de::Error::custom)?;
-        Ok(Self::HostedTool {
-            tool_type: hosted_tool.tool_type,
-        })
+        let object = ObjectToolChoice::deserialize(value).map_err(serde::de::Error::custom)?;
+        if object.tool_type == "function" {
+            let name = object
+                .name
+                .ok_or_else(|| serde::de::Error::missing_field("name"))?;
+            return Ok(Self::Function { name });
+        }
+        if let Some(tool_type) = ResponseHostedToolChoice::from_wire_type(&object.tool_type) {
+            return Ok(Self::HostedTool { tool_type });
+        }
+        Err(serde::de::Error::unknown_variant(
+            &object.tool_type,
+            &[
+                "none",
+                "auto",
+                "required",
+                "file_search",
+                "web_search_preview",
+                "computer",
+                "computer_use_preview",
+                "computer_use",
+                "web_search_preview_2025_03_11",
+                "image_generation",
+                "code_interpreter",
+                "function",
+            ],
+        ))
     }
 }
 
@@ -743,6 +786,22 @@ pub enum ResponseHostedToolChoice {
     /// 中文：代码解释器托管工具。
     #[serde(rename = "code_interpreter")]
     CodeInterpreter,
+}
+
+impl ResponseHostedToolChoice {
+    fn from_wire_type(value: &str) -> Option<Self> {
+        match value {
+            "file_search" => Some(Self::FileSearch),
+            "web_search_preview" => Some(Self::WebSearchPreview),
+            "computer" => Some(Self::Computer),
+            "computer_use_preview" => Some(Self::ComputerUsePreview),
+            "computer_use" => Some(Self::ComputerUse),
+            "web_search_preview_2025_03_11" => Some(Self::WebSearchPreview2025_03_11),
+            "image_generation" => Some(Self::ImageGeneration),
+            "code_interpreter" => Some(Self::CodeInterpreter),
+            _ => None,
+        }
+    }
 }
 
 /// EN: Reasoning configuration for reasoning-capable Responses API models.
